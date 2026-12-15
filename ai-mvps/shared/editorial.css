@@ -1,0 +1,142 @@
+@font-face{ font-family: 'Fira Code'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(./firacode-400-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(./firasans-400-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(./firasans-500-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(./firasans-600-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url(./firasans-700-normal.woff2) format('woff2'); }
+@font-face { font-family: Manrope; font-weight: 400 800; font-display: swap; src: url('./manrope-400-normal.woff2') format('woff2') }
+@font-face { font-family: Fraunces; font-weight: 500; font-display: swap; src: url('./fraunces-500-normal.woff2') format('woff2') }
+
+:root {
+  --ink: #20251f;
+  --muted: #57594e;
+  --paper: #fffdf8;
+  --line: #d5d0c3;
+  --tint: #f5e7da;
+  --soft: #eee9dd;
+  --accent: #a53519;
+  --teal: #276d64;
+  --title: Fraunces, Georgia, serif;
+  color: var(--ink);
+  background: #fbf7ef;
+  font: 500 16px/1.6 Manrope, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body { margin: 0 auto; width: min(86%, 1240px); min-height: 100vh; display: flex; flex-direction: column; overflow-wrap: anywhere }
+main { flex: 1 }
+h1, h2, h3, p, blockquote { margin: 0 }
+h1, h2, h3 { font: 500 1.6rem/1.15 var(--title); letter-spacing: -.035em; text-wrap: balance }
+h1 { font-size: clamp(2.4rem, 4.5vw, 4.4rem); margin-top: 12px; letter-spacing: -.05em }
+h2 { display: flex; align-items: center; gap: 12px; font-size: clamp(1.65rem, 2.2vw, 2.2rem); padding-bottom: 18px; border-bottom: 1px solid var(--line) }
+p, small, footer { color: var(--muted) }
+small { font-size: 14px; font-weight: 500 }
+svg { flex: none; color: var(--accent) }
+a, button { color: inherit; font: inherit; font-weight: 750; font-size: 15px; text-decoration: none; cursor: pointer; touch-action: manipulation; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; transition: background-color .18s, color .18s, border-color .18s }
+a:hover, button:hover, summary:hover { color: var(--accent) }
+button { background: transparent; border: 1px solid #958f81; border-radius: 40px; justify-content: center; padding: 9px 17px; line-height: 1.35 }
+button:hover { background: var(--tint); border-color: var(--accent) }
+button svg, a svg { color: currentColor }
+button.plain { border: 0; padding: 0 6px; background: none }
+button:disabled { cursor: not-allowed; opacity: .6 }
+button.primary, button[aria-pressed=true] { color: #fffaf2; background: var(--accent); border-color: var(--accent) }
+button.primary { min-height: 50px; padding: 12px 23px }
+button.primary:hover:not(:disabled) { background: #81260e }
+:focus-visible { outline: 3px solid var(--teal); outline-offset: 4px }
+::selection { background: #edd7c7 }
+.skip { position: absolute; top: -100px; padding: 10px; background: var(--ink); color: var(--paper) }
+.skip:focus { top: 0 }
+.top, footer, .actions, .intro, .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap }
+.top { min-height: 92px; border-bottom: 1px solid var(--line); font-size: 14px; padding: 12px 0; column-gap: 28px }
+.time { font-variant-numeric: tabular-nums }
+.expired { color: var(--accent) }
+.brand { font: 500 23px/1 var(--title); gap: 12px; letter-spacing: -.045em; margin-right: auto }
+.mark { width: 36px; aspect-ratio: 1; background: url('./mark-editorial.svg') center/contain no-repeat }
+:root[data-template=interactive] {
+  --ink: #eef5f2;
+  --muted: #afc2c8;
+  --paper: #172932;
+  --line: #32454e;
+  --tint: #1c3838;
+  --soft: #21343d;
+  --accent: #90eaca;
+  --teal: #93c9ff;
+  --title: 'Fira Sans', sans-serif;
+  color-scheme: dark;
+  background: #101c23;
+  font: 400 16px/1.6 var(--title);
+}
+[data-template=interactive] .mark { background-image: url('./mark-interactive.svg') }
+[data-template=interactive] :is(h1,h2,h3,.brand) { font-weight: 600; letter-spacing: -.03em }
+[data-template=interactive] :is(.eyebrow,.time) { font: 500 12px/1.6 'Fira Code', monospace; letter-spacing: .06em }
+[data-template=interactive] .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; box-shadow: 0 0 0 4px #90eaca18 }
+[data-template=interactive] button { border-radius: 7px; font-weight: 500 }
+[data-template=interactive] :is(button.primary,button[aria-pressed=true]) { color: #102720 }
+[data-template=interactive] button.primary:hover:not(:disabled) { background: #b1f8df }
+[data-template=interactive] :is(input,textarea,select) { background: #101c23; border-color: #65838f; font-family: var(--title); font-weight: 400 }
+[data-template=interactive] :is(.drop,blockquote,.distribution,.criterion .check) { background: #101c23 }
+[data-template=interactive] :is(.drop:hover,.drop.active) { background: var(--tint) }
+[data-template=interactive] .preview { background: radial-gradient(ellipse,#395d5a,#12272f 80%) }
+[data-template=interactive] .warning { color: #ffdbb2; border-color: #edbe78; background: #392f27 }
+[data-template=interactive] #output { background: transparent }
+[data-template=interactive] ::selection { background: var(--accent); color: #102720 }
+.back { margin-top: 16px }
+.intro { margin: 30px 0 36px; gap: 20px }
+.intro p { max-width: 48ch; font-size: 15px; line-height: 1.7 }
+.eyebrow { display: flex; align-items: center; gap: 12px; color: var(--accent); text-transform: uppercase; font-size: 12px; font-weight: 800; letter-spacing: .13em }
+.eyebrow::before { content: ''; width: 26px; height: 2px; background: currentColor }
+.workspace { display: grid; grid-template-columns: .94fr 1.06fr; gap: 24px; align-items: start }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: clamp(22px, 2.4vw, 36px); min-width: 0; scroll-margin: 20px }
+.panel, .stack { display: flex; flex-direction: column; gap: 20px }
+.stack { gap: 12px }
+.actions { gap: 9px; justify-content: flex-start }
+.actions button, .row button { font-size: 14px }
+label, legend, strong, summary { font-weight: 750 }
+label { display: grid; gap: 7px; font-size: 15px }
+input, textarea, select { font: 500 16px/1.55 Manrope,sans-serif; color: inherit; border: 1px solid #918b7d; background: #fffefa; padding: 10px 13px; border-radius: 5px; width: 100%; max-width: 100%; min-width: 0 }
+textarea { resize: vertical; min-height: 92px }
+input[type=checkbox] { width: 18px; height: 18px; margin: 4px 0; accent-color: var(--accent); flex-shrink: 0 }
+.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 600; cursor: pointer; padding: 6px 0 }
+.drop, .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; min-height: 172px; padding: 24px }
+.drop { border: 1px dashed #918b7d; border-radius: 6px; font-weight: 750; cursor: pointer; background: #fbf7ef }
+.drop svg { margin: 4px }
+.drop:hover, .drop.active { border-color: var(--accent); background: var(--tint) }
+.empty { min-height: 288px; gap: 16px }
+.empty p { max-width: 34ch }
+.warning { padding: 14px 16px; border-left: 3px solid var(--accent); background: var(--tint); font-size: 15px; color: #70270f }
+.exports { padding-top: 18px; border-top: 1px solid var(--line) }
+.exports span { color: var(--teal); font-size: 14px }
+.chips { display: flex; flex-wrap: wrap; gap: 6px }
+.chips span { font-size: 14px; padding: 4px 10px; background: var(--soft); border-radius: 5px }
+summary { cursor: pointer; color: var(--accent); padding: 10px 0 }
+blockquote { padding: 12px 16px; background: #f5f0e7; border-left: 3px solid var(--teal); white-space: pre-wrap }
+footer { margin: 48px 0 26px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px }
+footer a { color: var(--accent) }
+.spinner { animation: spin .85s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+@media(max-width: 1090px) {
+  body { width: 92% }
+  .intro { margin: 18px 0 28px; gap: 14px }
+  .intro p { max-width: 78ch }
+}
+@media(max-width: 840px) {
+  .workspace { grid-template-columns: 1fr; gap: 16px }
+  .empty { min-height: 160px }
+  .top { min-height: 72px }
+}
+@media(max-width: 600px) {
+  body { width: calc(100% - 36px) }
+  .top { gap: 4px 12px; min-height: 68px; font-size: 13px }
+  .top > :nth-child(2) { order: 3; width: 100%; min-height: 0 }
+  .brand { font-size: 19px; gap: 7px }
+  .mark { width: 29px }
+  .back { margin-top: 8px }
+  .intro { margin: 14px 0 22px }
+  .intro p { font-size: 14px }
+  .panel { padding: 18px; gap: 16px }
+  .actions button { font-size: 14px; padding: 9px 13px }
+  .empty { padding: 12px }
+  footer { margin: 30px 0 18px }
+}
+@media(prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important }
+}

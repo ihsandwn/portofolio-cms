@@ -35,14 +35,16 @@ new class extends Component
     </header>
 
     <x-danger-button
+        type="button" aria-haspopup="dialog"
         x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'confirm-user-deletion')"
     >{{ __('Delete Account') }}</x-danger-button>
 
-    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable>
-        <form wire:submit="deleteUser" class="p-6">
+    <x-modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" aria-labelledby="deletion-title"
+             x-data="{ attempted: false }" x-on:close="attempted = false; $wire.password = ''">
+        <form wire:submit="deleteUser" x-on:submit="attempted = true">
 
-            <h2 class="text-lg font-headline font-medium text-on-background">
+            <h2 id="deletion-title" class="text-lg font-headline font-medium text-on-background">
                 {{ __('Are you sure you want to delete your account?') }}
             </h2>
 
@@ -51,26 +53,27 @@ new class extends Component
             </p>
 
             <div class="mt-6">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
+                <x-input-label for="password" value="{{ __('Password') }}" />
 
                 <x-text-input
                     wire:model="password"
                     id="password"
                     name="password"
                     type="password"
-                    class="mt-1 block w-3/4"
-                    placeholder="{{ __('Password') }}"
+                    class="mt-1 block w-full"
+                    autocomplete="current-password"
+                    required
                 />
 
-                <x-input-error :messages="$errors->get('password')" class="mt-2" />
+                <x-input-error :messages="$errors->get('password')" class="mt-2" x-show="attempted" role="alert" />
             </div>
 
-            <div class="mt-6 flex justify-end">
-                <x-secondary-button x-on:click="$dispatch('close')">
+            <div class="mt-6 flex flex-wrap justify-end gap-3">
+                <x-secondary-button x-on:click="$el.closest('dialog').close()">
                     {{ __('Cancel') }}
                 </x-secondary-button>
 
-                <x-danger-button class="ms-3">
+                <x-danger-button>
                     {{ __('Delete Account') }}
                 </x-danger-button>
             </div>

@@ -1,73 +1,31 @@
-'use client';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+import { MAX_REVIEWS } from '@/lib/schemas';
+import type { LabState } from '../../shared/Lab';
 
-import { useState } from 'react';
-import { Send, Loader2 } from 'lucide-react';
-import type { Language } from '@/lib/schemas';
-
-interface TextInputProps {
-    onAnalyze: (text: string) => void;
-    loading: boolean;
-    language: Language;
-}
-
-const examples: Record<Language, string[]> = {
-    en: [
-        "I absolutely love this product! It's amazing and exceeded all my expectations.",
-        'This is terrible. Worst experience ever. Very disappointed.',
-        'The weather is nice today. Going to the park.',
-    ],
-    id: [
-        'Saya sangat menyukai produk ini! Hasilnya melebihi harapan saya.',
-        'Ini sangat buruk. Pengalaman terburuk dan sangat mengecewakan.',
-        'Cuaca hari ini cerah. Saya akan pergi ke taman.',
-    ],
-};
-
-export default function TextInput({ onAnalyze, loading, language }: TextInputProps) {
-    const [text, setText] = useState('');
-    const copy = language === 'en'
-        ? { label: 'Text to analyze', placeholder: 'Enter text to analyze sentiment...', analyzing: 'Analyzing...', analyze: 'Analyze Sentiment', example: 'Try an example:' }
-        : { label: 'Teks untuk dianalisis', placeholder: 'Masukkan teks untuk dianalisis...', analyzing: 'Menganalisis...', analyze: 'Analisis Sentimen', example: 'Coba contoh:' };
-
-    const handleSubmit = (event: React.FormEvent) => {
-        event.preventDefault();
-        if (text.trim() && !loading) onAnalyze(text);
-    };
-
-    return (
-        <div className="space-y-4">
-            <form onSubmit={handleSubmit} className="space-y-3">
-                <label htmlFor="sentiment-text" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {copy.label}
-                </label>
-                <textarea
-                    id="sentiment-text"
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                    placeholder={copy.placeholder}
-                    disabled={loading}
-                    rows={8}
-                    maxLength={5000}
-                    aria-describedby="character-count"
-                    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 resize-none"
-                />
-                <div id="character-count" className="text-sm text-gray-500 dark:text-gray-400">
-                    {text.length} / 5000
-                </div>
-                <button type="submit" disabled={!text.trim() || loading} className="w-full px-6 py-3 bg-gradient-to-r from-blue-900 to-blue-500 text-white rounded-xl hover:from-blue-800 hover:to-blue-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 font-medium shadow-lg">
-                    {loading ? <><Loader2 aria-hidden="true" className="w-5 h-5 animate-spin" />{copy.analyzing}</> : <><Send aria-hidden="true" className="w-5 h-5" />{copy.analyze}</>}
-                </button>
-            </form>
-            <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-2">{copy.example}</p>
-                <div className="space-y-2">
-                    {examples[language].map((example) => (
-                        <button key={example} type="button" onClick={() => setText(example)} disabled={loading} className="w-full text-left px-3 py-2 text-sm bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 text-gray-700 dark:text-gray-300">
-                            {example}
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </div>
-    );
+export default function TextInput({ lab, text, count, onChange, analyze }: {
+  lab: LabState; text: string; count: number; onChange: (value: string) => void; analyze: () => void;
+}) {
+  const { t, busy } = lab;
+  const example = t(
+    'The glaze on this mug is beautiful.\nBoth handles arrived chipped. The box had no padding.\nMy gift arrived two days late.\nQuick response from support, thank you!\nThe box was crushed. Please add padding.',
+    'Glasir cangkir ini indah sekali.\nKedua gagang retak saat diterima. Kardusnya tanpa pelindung.\nHadiah saya terlambat dua hari.\nLayanan pelanggan cepat menanggapi, terima kasih!\nKardus penyok. Tolong tambah pelindung.'
+  );
+  const tooMany = count > MAX_REVIEWS;
+  return <>
+    <label>{t('One review per line', 'Satu ulasan per baris')}
+      <textarea value={text} maxLength={5000} rows={10} disabled={busy} aria-describedby="limit"
+        aria-invalid={tooMany} onChange={e => onChange(e.target.value)}
+        placeholder={t('Paste customer feedback…', 'Tempel ulasan pelanggan…')} />
+    </label>
+    <div className="row">
+      <small id="limit">{count} / {MAX_REVIEWS} {t('reviews', 'ulasan')} · {text.length} / 5,000</small>
+      {text ? <button className="plain" disabled={busy} type="button" onClick={() => onChange('')}>
+        <RotateCcw size={16} aria-hidden />{t('Clear', 'Hapus')}
+      </button> : <button className="plain" type="button" onClick={() => onChange(example)}>{t('Try Lagoon reviews', 'Coba contoh Lagoon')}</button>}
+    </div>
+    {tooMany && <p role="alert" className="warning">{t('Remove extra lines before analyzing.', 'Kurangi jumlah baris sebelum menganalisis.')}</p>}
+    <button type="button" className="primary" disabled={busy || !count || tooMany} onClick={analyze}>
+      {busy ? t('Analyzing…', 'Menganalisis…') : t('Analyze reviews', 'Analisis ulasan')}<ArrowRight aria-hidden size={18} />
+    </button>
+  </>;
 }

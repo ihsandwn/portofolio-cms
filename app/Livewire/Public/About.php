@@ -9,7 +9,7 @@ class About extends Component
 {
     public function render()
     {
-        $page = Page::where('slug', 'about')->firstOrFail();
+        $page = Page::where('slug', 'about')->where('is_active', true)->firstOrFail();
 
         return view('livewire.public.about', [
             'page' => $page

@@ -1,22 +1,19 @@
 @props(['url'])
-
 @php
-    // Simple logic to convert YouTube watch URL to embed
-    // Improve regex for robustness as needed
-    $embedUrl = $url;
-    if (str_contains($url, 'youtube.com/watch?v=')) {
-        $videoId = explode('v=', $url)[1];
-        $videoId = explode('&', $videoId)[0]; // Remove extra params
-        $embedUrl = "https://www.youtube.com/embed/" . $videoId;
-    } elseif (str_contains($url, 'youtu.be/')) {
-        $videoId = explode('youtu.be/', $url)[1];
-        $embedUrl = "https://www.youtube.com/embed/" . $videoId;
+    $embed = null;
+    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+    if (in_array($host, ['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'], true)) {
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $id = $path === 'watch' ? ($query['v'] ?? '') : basename($path);
+        if (is_string($id) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $id)) {
+            $embed = 'https://www.youtube.com/embed/'.$id;
+        }
+    } elseif (in_array($host, ['vimeo.com','www.vimeo.com','player.vimeo.com'], true) && ctype_digit(basename($path))) {
+        $embed = 'https://player.vimeo.com/video/'.basename($path);
     }
-    // Add Vimeo logic here if needed
 @endphp
-
-<div class="blog-video mb-8">
-    <div class="aspect-w-16 aspect-h-9 overflow-hidden border border-outline-variant/20 bg-inverse-surface">
-        <iframe src="{{ $embedUrl }}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen class="w-full h-full"></iframe>
-    </div>
-</div>
+@if($embed)
+    <iframe class="article-video" loading="lazy" title="{{ __('Article video') }}" src="{{ $embed }}"
+            referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+@endif

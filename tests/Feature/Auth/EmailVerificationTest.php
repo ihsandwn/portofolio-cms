@@ -40,7 +40,18 @@ class EmailVerificationTest extends TestCase
 
         Event::assertDispatched(Verified::class);
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+        $response->assertRedirect(route('profile', absolute: false).'?verified=1');
+    }
+
+    public function test_expired_verification_link_is_rejected(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinute(), [
+            'id' => $user->id, 'hash' => sha1($user->email),
+        ]);
+        $this->travel(61)->seconds();
+        $this->actingAs($user)->get($url)->assertForbidden();
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_email_is_not_verified_with_invalid_hash(): void

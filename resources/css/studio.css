@@ -1,0 +1,146 @@
+body.studio, body.account {
+    --bg: #fbf7ef;
+    --fg: #20251f;
+    --font: Manrope, sans-serif;
+    --muted: #57594e;
+    --soft: #ede6d8;
+    --rail: #f3ecdf;
+    --track: #eee9dd;
+    --field: #fffefa;
+    --border: #918b7d;
+    --focus: #276d64;
+    --ink: #fffaf2;
+    --hover: #81260e;
+    background: var(--bg);
+    color: var(--fg);
+    font: 500 1rem/1.55 var(--font);
+    --rule: #d5d0c3;
+    --paper: #fffdf8;
+    --accent: #a53519;
+    --title: Fraunces, Georgia, serif;
+    --pad: clamp(24px, 4vw, 62px);
+    overflow-wrap: anywhere;
+    min-height: 100vh;
+}
+
+:is(.studio, .account) :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+.studio-skip { position: fixed; left: 24px; top: -100px; padding: 12px 20px; background: #20251f; color: white; z-index: 50 }
+.studio-skip:focus { top: 10px }
+:is(.studio,.account) :is(h1,h2,h3) { font-family: var(--title); font-weight: 500; letter-spacing: -.032em; line-height: 1.14 }
+:is(.studio,.account) h1 { font-size: clamp(2rem, 3.6vw, 3.5rem) }
+:is(.studio,.account) h2 { font-size: clamp(1.45rem, 2vw, 2rem) }
+:is(.studio,.account) h3 { font-size: 1.36rem }
+:is(.studio,.account) .brand { display: inline-flex; align-items: center; gap: 10px; font: 500 21px/1 var(--title); letter-spacing: -.04em }
+:is(.studio,.account) .brand img { width: 32px; height: auto; flex-shrink: 0 }
+.studio-nav { position: fixed; z-index: 10; inset: 0 auto 0 0; width: 265px; overflow-y: auto; background: var(--rail); border-right: 1px solid var(--rule); padding: 0 18px 32px }
+.studio-close { display: none }
+.studio-nav .brand { height: 82px; margin-left: 4px }
+.studio-nav nav p, .account .kicker { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase }
+.studio-nav nav p { margin: 21px 14px 7px }
+.studio-nav nav a { display: flex; align-items: center; gap: 14px; padding: 11px 14px; font-size: 15px; font-weight: 700; border-radius: 7px }
+.studio-nav nav a:last-child { margin-top: 26px; border-top: 1px solid var(--rule); border-radius: 0 }
+.studio-nav nav a:hover { background: var(--paper); color: var(--accent) }
+.studio-nav nav a[aria-current] { background: #20251f; color: var(--paper) }
+.studio-body { margin-left: 265px }
+.studio-bar, .studio-heading, .studio-row { display: flex; align-items: center; gap: 20px }
+.studio-bar { min-height: 82px; border-bottom: 1px solid var(--rule); padding: 10px var(--pad); font-weight: 700; font-size: 14px }
+.studio-bar > span { font: 500 24px/1.15 var(--title); letter-spacing: -.03em }
+.studio-bar .lang { margin-left: auto }
+.studio-bar :is(button,a), .account .studio-link, .studio .studio-button, .studio .studio-ghost {
+    display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-height: 44px
+}
+.studio-bar :is(button,a):hover, .studio-row:hover { color: var(--accent) }
+.studio-bar .studio-toggle { display: none }
+.studio-body main { max-width: 1440px; margin: auto; padding: var(--pad) var(--pad) 72px }
+.studio-heading { justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap }
+.studio-tabs { display: inline-flex; border-radius: 30px; padding: 3px; background: var(--soft) }
+.studio-tabs button { padding: 10px 18px; border-radius: inherit; font-size: 14px; font-weight: 700 }
+.studio-tabs button[aria-pressed=true] { background: var(--paper); color: var(--accent); box-shadow: 0 1px 4px #20251f18 }
+.studio-panel, .studio-totals, .studio div.bg-surface-container-lowest.border { border: 1px solid var(--rule); background: var(--paper); border-radius: 10px; min-width: 0 }
+.studio-panel { padding: clamp(20px, 2.4vw, 36px) }
+.studio-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); font-size: 15px; font-weight: 700 }
+.studio-totals > div { padding: clamp(16px, 2.4vw, 34px) }
+.studio-totals > div + div { border-left: 1px solid var(--rule) }
+.studio-totals strong { display: block; color: var(--accent); font: 500 clamp(2.2rem, 4vw, 4rem)/1.1 var(--title); margin-top: 10px }
+.usage-row { display: grid; align-items: center; grid-template-columns: 1.3fr 1fr .8fr 1fr; gap: 18px; padding: 16px 0; font-size: 14px; font-variant-numeric: tabular-nums }
+.usage-row:first-of-type { margin-top: 15px }
+.usage-row + .usage-row, .studio-row { border-top: 1px solid var(--rule) }
+.usage-row:last-child { padding-bottom: 0 }
+.usage-row span:first-child { font-size: 16px; font-weight: 700 }
+.usage-row meter { width: 100%; height: 18px }
+.usage-row meter::-webkit-meter-bar { background: var(--track); border: none }
+.usage-row meter::-webkit-meter-optimum-value { background: var(--accent) }
+.usage-row meter::-moz-meter-bar { background: var(--accent) }
+.studio-row { padding: 16px 4px }
+.studio-row svg { flex-shrink: 0; color: var(--accent) }
+.studio-row svg:last-child { margin-left: auto }
+:is(.studio, .account) :is(input, textarea, select):not([type=checkbox],[type=radio],[type=file],[type=hidden]) {
+    font-size: 16px; line-height: 1.5; min-height: 46px; background-color: var(--field); border: 1px solid var(--border); border-radius: 6px; max-width: 100%
+}
+:is(.studio, .account) :is(input,textarea,select):focus { border-color: var(--accent); box-shadow: none }
+:is(.studio, .account) :is(button,a,label,thead).font-label, .studio .font-label.uppercase {
+    font: 700 14px/1.5 var(--font); letter-spacing: normal; text-transform: none
+}
+:is(.studio,.account) :is(button,a).font-label { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 24px }
+:is(.studio,.account) :is(button,a).bg-primary, .studio .studio-button, .studio .studio-ghost {
+    background: var(--accent); color: var(--ink); font-size: 14px; font-weight: 750; border-radius: 28px; padding: 10px 19px; min-height: 44px
+}
+.studio .studio-ghost { color: var(--fg); border: 1px solid var(--border); background: transparent }
+:is(.studio,.account) :is(button,a).bg-primary:hover, .studio :is(.studio-button,.studio-ghost):hover { background: var(--hover); color: var(--ink) }
+.studio div:has(>table) { overflow-x: auto; max-width: 100%; border-radius: 10px }
+.studio table { min-width: 650px }
+.studio table :is(td,th) { padding: 14px 18px; vertical-align: middle }
+.studio table th { color: var(--muted); font-size: 13px }
+.studio td .font-label.border { font-size: 12px; border-radius: 5px; white-space: nowrap }
+.studio button:focus-visible { opacity: 1 }
+.studio .grid > *, .account .grid > * { min-width: 0 }
+.account .entry { max-width: 528px; padding: 0 18px; margin: clamp(36px,9vh,106px) auto }
+.account .studio-link { margin-top: 20px; font-size: 14px; font-weight: 700; color: var(--accent) }
+.account .studio-link:hover { text-decoration: underline }
+.account h1 { margin: 10px 0 30px }
+.account h2 { margin-bottom: 10px }
+.account .settings-page { max-width: 1100px; margin: var(--pad) auto; padding: 0 var(--pad) }
+.account dialog.studio-panel { width: min(92vw, 34rem); max-height: 90dvh; margin: auto; color: var(--fg) }
+.account dialog::backdrop { background: #081016a6 }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+@media(max-width:1000px) {
+    .studio-nav.open { width: min(308px, 92vw); box-shadow: 0 0 0 100vmax #0a141970 }
+    .studio-logo { display: flex; justify-content: space-between; align-items: center }
+    .studio-logo .brand { margin: 0; font-size: 18px; gap: 6px }
+    .studio-close { display: grid; place-items: center; width: 44px; height: 44px; flex: none }
+    .studio-nav:not(.open) { display: none }
+    .studio-body { margin-left: 0 }
+    .studio-bar .studio-toggle { display: inline-flex }
+}
+@media(max-width:720px) {
+    body.studio, body.account { --pad: 18px }
+    .studio-bar { min-height: 68px; gap: 10px }
+    .studio-bar > span { font-size: 18px }
+    .studio-bar .brand { font-size: 17px; gap: 6px }
+    .studio-bar .brand img { width: 26px }
+    .studio-bar svg { flex-shrink: 0 }
+    .studio-bar :is(button,a):not(.brand) { gap: 4px; min-width: 30px }
+    .studio-body main, .account .settings-page { padding-top: 20px }
+    .studio table, .studio tbody, .studio tbody tr, .studio tbody td { display: block; width: 100%; min-width: 0 }
+    .studio table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .studio tbody tr { padding: 14px 18px }
+    .studio tbody tr + tr { border-top: 1px solid var(--rule) }
+    .studio tbody td { padding: 5px 0; white-space: normal; text-align: left }
+    .studio tbody td:first-child { font-size: 16px; font-weight: 750; color: var(--fg) }
+    .studio tbody td[data-label] { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap }
+    .studio tbody td[data-label]::before { content: attr(data-label); min-width: 84px; color: var(--muted); font-size: 13px; font-weight: 700 }
+    .studio tbody td:last-child:not([colspan]) { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding-bottom: 0 }
+    .studio tbody td:last-child :is(button,a) { min-height: 44px; margin-inline: 0 }
+    .studio-totals, .profile-grid { grid-template-columns: 1fr }
+    .studio-totals > div { display:flex; align-items:center; justify-content:space-between; padding:12px 20px }
+    .studio-totals strong { margin: 0 }
+    .studio-totals > div + div { border: none; border-top: 1px solid var(--rule) }
+    .usage-row { grid-template-columns: 1fr 1fr; gap: 8px }
+    .usage-row span:nth-last-child(-n+2) { font-size: 13px }
+    .studio main .p-6 { padding: 16px }
+    :is(.studio,.account) main .flex:not(.flex-col) { flex-wrap: wrap; row-gap: 10px }
+    .studio main :is(input,select) { max-width: 100% }
+    .studio main button.opacity-0 { opacity: 1 }
+    .account .entry form .flex { justify-content: space-between }
+    .account .entry form button { margin-left: 0 }
+}

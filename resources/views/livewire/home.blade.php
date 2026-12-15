@@ -1,246 +1,98 @@
-@php
-    use Illuminate\Support\Str;
-    $aboutPlain = $aboutPage && $aboutPage->content
-        ? trim(preg_replace('/\s+/', ' ', strip_tags($aboutPage->content)))
-        : '';
-    $philosophyQuote = $hero['hero_philosophy'] ?? null;
-    if (! $philosophyQuote && $aboutPlain !== '') {
-        $philosophyQuote = Str::limit($aboutPlain, 280);
-    }
-    $philosophyQuote = $philosophyQuote ?: __('Philosophy fallback quote');
-    $heroSubline = $hero['hero_subline'] ?? __('Hero subline default');
-@endphp
-<div class="flex flex-col">
-    <section class="order-1 relative pt-28 pb-12 md:pt-32 md:pb-16" aria-labelledby="hero-heading">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="grid grid-cols-12 gap-y-12 md:gap-x-12 items-start mb-20 md:mb-28">
-                <div class="col-span-12 md:col-span-7">
-                    <div class="mb-4 inline-flex items-center gap-2">
-                        <span class="h-px w-8 bg-primary" aria-hidden="true"></span>
-                        <p class="font-label text-[11px] uppercase tracking-[0.2em] text-primary font-bold">
-                            <span class="inline-flex items-center gap-2">
-                                <span class="w-1.5 h-1.5 bg-primary animate-pulse" aria-hidden="true"></span>
-                                {{ $hero['hero_badge'] ?? __('Contact Me') }}
-                            </span>
-                        </p>
-                    </div>
-                    <h1 id="hero-heading" class="font-headline font-extrabold text-4xl md:text-[48px] leading-[1.1] tracking-tighter text-on-background mb-8">
-                        <span class="block">
-                            {{ $hero['hero_title_prefix'] ?? __('Building the') }}
-                            @if(!empty($hero['hero_title_highlight']))
-                                <span class="text-primary">{{ $hero['hero_title_highlight'] }}</span>
-                            @endif
-                            {{ $hero['hero_title_suffix'] ?? __('Future of Intelligent Web Systems.') }}
-                        </span>
-                        <span class="block mt-3 max-w-lg text-xl font-medium leading-tight tracking-tight text-secondary md:text-2xl">{{ $heroSubline }}</span>
-                    </h1>
-                    <p class="max-w-md text-sm leading-relaxed text-secondary mb-10">
-                        {{ $hero['hero_description'] ?? __('Hero description default') }}
-                    </p>
-                    <div class="flex flex-wrap gap-4">
-                        <a href="#portfolio" class="inline-flex min-h-11 items-center justify-center gap-2 bg-primary text-on-primary px-6 py-3 text-xs font-label font-bold uppercase tracking-widest hover:bg-primary-dim transition-colors duration-blueprint">
-                            {{ $hero['hero_cta_projects'] ?? __('Selected Work') }}
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                        </a>
-                        <a href="https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center gap-2 border border-outline px-6 py-3 text-xs font-label font-bold uppercase tracking-widest text-on-background hover:bg-surface-container transition-colors duration-blueprint">
-                            {{ $hero['hero_cta_linkedin'] ?? __('LinkedIn') }}
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                        </a>
-                    </div>
-                </div>
-                <div class="col-span-12 md:col-span-5 relative aspect-square border border-outline-variant/30 flex items-center justify-center p-8 blueprint-grid bg-surface-container-lowest/40">
-                    <div class="absolute top-0 left-0 w-4 h-4 border-t border-l border-primary pointer-events-none" aria-hidden="true"></div>
-                    <div class="absolute bottom-0 right-0 w-4 h-4 border-b border-r border-primary pointer-events-none" aria-hidden="true"></div>
-                    <svg class="w-full h-full max-w-[min(100%,220px)] text-outline-variant/60" fill="none" stroke="currentColor" stroke-width="0.5" viewBox="0 0 200 200" aria-hidden="true">
-                        <rect height="120" width="120" x="40" y="40"></rect>
-                        <circle cx="100" cy="100" r="40"></circle>
-                        <line x1="40" x2="160" y1="40" y2="160"></line>
-                        <line x1="160" x2="40" y1="40" y2="160"></line>
-                        <path d="M20,100 L180,100" stroke-dasharray="4,4"></path>
-                        <path d="M100,20 L100,180" stroke-dasharray="4,4"></path>
-                        <rect class="text-primary" height="30" stroke-width="1" width="30" x="85" y="85"></rect>
-                        <circle cx="40" cy="40" fill="currentColor" r="3"></circle>
-                        <circle cx="160" cy="40" fill="currentColor" r="3"></circle>
-                        <circle cx="40" cy="160" fill="currentColor" r="3"></circle>
-                        <circle cx="160" cy="160" fill="currentColor" r="3"></circle>
-                    </svg>
-                    <div class="absolute bottom-4 left-4 font-label text-[10px] text-outline uppercase tracking-tighter" aria-hidden="true">
-                        Ref: FIG_01 // SYSTEM_TOPOLOGY
-                    </div>
-                </div>
+<div>
+    @php
+        $work = $portfolios->where('type', '!=', 'ai_agent');
+        $lab = $portfolios->where('type', 'ai_agent');
+        $interactive = config('app.template_type') === 'interactive';
+        $listing = $interactive ? $lab->first(fn ($p) => $p->labTool() === 'image-caption') : null;
+        // Keep edited CMS text when changing the starter copy for a different template.
+        $copy = function ($key, $editorial, $alternate) use ($hero, $interactive) {
+            $text = (string) ($hero[$key] ?? __($editorial));
+            return $interactive && $text === __($editorial) ? __($alternate) : $text;
+        };
+    @endphp
+    <section class="hero {{ config('app.template_type') }}">
+        <div class="intro">
+            <div class="label">{{ $hero['hero_badge'] ?? __('Senior full-stack engineer') }}</div>
+            <h1>{{ $copy('hero_title_prefix', 'Hi, I’m Ichsan', 'Web systems.') }}<br><em>{{ $copy('hero_title_highlight', 'Dwi Nugraha.', 'Practical AI.') }}</em> {{ $hero['hero_title_suffix'] ?? '' }}</h1>
+            @if(isset($hero['hero_subline']))<p class="mb-3">{{ $hero['hero_subline'] }}</p>@endif
+            <p>{{ $copy('hero_description', 'I build web platforms for public data, hiring and logistics. Try my AI tools for everyday retail work.', 'I’m Ichsan. Try four AI tools for a growing retailer, from checking supplier terms to writing product listings.') }}</p>
+            <div class="actions">
+                @if($interactive)
+                    <a href="{{ route('ai-lab.index') }}" class="action primary"><x-icon name="FlaskConical" /> {{ __('Explore AI Lab') }} <x-icon name="ArrowRight" /></a>
+                    <a href="#portfolio" class="action ghost">{{ $copy('hero_cta_projects','Explore my work','View work') }} <x-icon name="ArrowDownRight" /></a>
+                @else
+                    <a href="#portfolio" class="action primary">{{ $hero['hero_cta_projects'] ?? __('Explore my work') }} <x-icon name="ArrowDownRight" /></a>
+                    <a href="{{ route('ai-lab.index') }}" class="action ghost"><x-icon name="FlaskConical" /> {{ __('Try AI Lab') }}</a>
+                @endif
             </div>
         </div>
+        @if($listing)
+            <div class="scan-card" x-data="{ view: 1 }">
+                <div class="scan-head"><x-icon name="ScanLine" /> AI Lab <span>/</span> {{ __('Product listing') }} <small>{{ __('Sample') }}</small></div>
+                <div class="scanner">
+                    <i></i><i></i><i></i><i></i>
+                    <img class="mug" width="1000" height="900" alt="{{ __('Sea-green mug') }}" src="{{ asset('editorial/mug1.webp') }}"
+                         x-bind:src="@js(asset('editorial')) + '/mug' + view + '.webp'">
+                    <span class="target first">{{ __('Glaze') }}</span><span class="target second">{{ __('Handle') }}</span>
+                    <div class="views">
+                        @foreach([1,0,2] as $camera)
+                            <button type="button" x-on:click="view={{ $camera }}" x-bind:aria-pressed="view === {{ $camera }}"
+                                    aria-label="{{ __('Product view :number', ['number' => $loop->iteration]) }}"></button>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="scan-foot">
+                    <div><small>Lagoon / 01</small><strong>{{ __('Sea-green mug') }}</strong></div>
+                    <a href="{{ route('ai-lab.show', $listing->slug) }}" class="action mini">{{ __('Try sample') }} <x-icon name="ArrowUpRight" /></a>
+                </div>
+            </div>
+        @else
+            <figure class="desk"><img src="{{ asset('editorial/desk.svg') }}" width="640" height="524" alt="{{ __('Ink drawing of a vintage computer, keyboard, plant and coffee mug.') }}"></figure>
+        @endif
     </section>
-
-    <section id="services" class="order-3 pb-20 md:pb-28 border-t border-outline-variant/20" aria-labelledby="expertise-heading">
-        <div class="max-w-7xl mx-auto px-6 pt-16 md:pt-20">
-            <div class="flex justify-between items-end mb-12 border-b border-outline-variant/20 pb-4">
-                <h2 id="expertise-heading" class="font-label text-xs font-bold uppercase tracking-[0.3em] text-on-background">{{ __('Core Expertise') }}</h2>
-                <span class="font-label text-[11px] text-outline">{{ __('Technical specification') }}</span>
+    @foreach($interactive ? ['ai-lab','portfolio'] : ['portfolio','ai-lab'] as $section)
+        @continue($section === 'ai-lab' && $lab->isEmpty())
+        <section class="band" id="{{ $section }}">
+            <div class="section-head">
+                <h2>{{ $section === 'portfolio' ? __('Selected projects') : __('Inside AI Lab') }}</h2>
+                <a href="{{ route($section.'.index') }}" class="text-link">{{ $section === 'portfolio' ? __('All projects') : __('Explore all tools') }} <x-icon name="ArrowRight" /></a>
             </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-px bg-outline-variant/20 border border-outline-variant/20">
-                @foreach($services as $service)
-                    <article class="bg-surface p-8 group hover:bg-surface-container-lowest transition-colors duration-blueprint">
-                        <div class="text-primary mb-4 [&_svg]:w-[18px] [&_svg]:h-[18px] [&_svg]:shrink-0">
-                            @safeSvg($service->icon ?? '')
-                        </div>
-                        <h3 class="font-headline font-bold text-sm mb-2 uppercase tracking-tight text-on-background">{{ $service->title }}</h3>
-                        <p class="text-xs text-secondary leading-relaxed">{{ $service->description }}</p>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    <section id="about" class="order-4 border-t border-outline-variant/30 bg-surface-container-low/40" aria-labelledby="about-heading">
-        <div class="max-w-7xl mx-auto px-6 py-16 md:py-20">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-12 border-b border-outline-variant/20 pb-16 mb-12">
-                <div class="md:col-span-4">
-                    <h2 class="font-label text-xs font-bold uppercase tracking-[0.3em] text-primary mb-8">{{ __('Architect profile') }}</h2>
-                    <div class="space-y-6">
-                        <div>
-                            <span class="font-label text-[10px] text-secondary block uppercase mb-1">{{ __('Location') }}</span>
-                            <span class="text-sm font-medium text-on-background">{{ $hero['profile_location'] ?? __('Profile location default') }}</span>
-                        </div>
-                        <div>
-                            <span class="font-label text-[10px] text-secondary block uppercase mb-1">{{ __('Availability') }}</span>
-                            <span class="text-sm font-medium text-on-background">{{ $hero['profile_availability'] ?? __('Profile availability default') }}</span>
-                        </div>
-                        <div>
-                            <span class="font-label text-[10px] text-secondary block uppercase mb-1">{{ __('Selected projects') }}</span>
-                            <span class="text-sm font-medium text-on-background mono-num">{{ $portfolioTotal }}</span>
-                        </div>
-                    </div>
+            @if($section === 'portfolio')
+                <div class="work-grid">
+                    @forelse($work as $project)
+                        <x-project-card :project="$project" />
+                    @empty
+                        <p>{{ __('No projects published yet.') }}</p>
+                    @endforelse
                 </div>
-                <div class="md:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div class="bg-surface-container p-6 border-l-2 border-primary">
-                        <h3 class="font-label text-[11px] font-bold uppercase mb-4 text-on-background">{{ __('Adaptive philosophy') }}</h3>
-                        <p class="text-[12px] leading-relaxed text-secondary italic">
-                            &ldquo;{{ $philosophyQuote }}&rdquo;
-                        </p>
-                    </div>
-                    <div class="bg-surface-container p-6 border-l-2 border-outline">
-                        <h3 class="font-label text-[11px] font-bold uppercase mb-4 text-on-background">{{ __('Tech stack (partial)') }}</h3>
-                        <div class="flex flex-wrap gap-2">
-                            @forelse($techChips as $chip)
-                                <span class="bg-surface-container-lowest px-2 py-1 text-[10px] font-label border border-outline-variant/30 text-on-background">{{ $chip }}</span>
-                            @empty
-                                <span class="text-xs text-secondary">{{ __('No tech tags yet') }}</span>
-                            @endforelse
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            @if($aboutPage)
-                <h2 id="about-heading" class="font-headline text-2xl md:text-3xl font-bold text-on-background mb-8">{{ $aboutPage->title ?? __('About Me') }}</h2>
-                <div class="content-section text-secondary space-y-4 max-w-3xl">
-                    @safeHtml($aboutPage->content ?? '')
-                </div>
+            @else
+                <x-lab-cards :projects="$lab" />
             @endif
-        </div>
-    </section>
-
-    <section id="portfolio" class="order-2 py-20 md:py-28 bg-surface-container-low border-t border-outline-variant/20" aria-labelledby="portfolio-heading">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
-                <div>
-                    <h2 id="portfolio-heading" class="font-headline text-2xl md:text-3xl font-bold text-on-background mb-2">{{ __('Selected Work') }}</h2>
-                    <p class="text-secondary text-sm max-w-xl">{{ __('Selected Work Description') }}</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" wire:click="setFilter('all')" class="px-4 py-2 min-h-11 font-label text-[11px] tracking-widest uppercase transition-colors duration-blueprint {{ $filter === 'all' ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-secondary hover:bg-outline-variant hover:text-on-background' }}">
-                        {{ __('All') }}
-                    </button>
-                    <button type="button" wire:click="setFilter('web')" class="px-4 py-2 min-h-11 font-label text-[11px] tracking-widest uppercase transition-colors duration-blueprint {{ $filter === 'web' ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-secondary hover:bg-outline-variant hover:text-on-background' }}">
-                        {{ __('Web Dev') }}
-                    </button>
-                    <button type="button" wire:click="setFilter('ai')" class="px-4 py-2 min-h-11 font-label text-[11px] tracking-widest uppercase transition-colors duration-blueprint {{ $filter === 'ai' ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-secondary hover:bg-outline-variant hover:text-on-background' }}">
-                        {{ __('AI Solutions') }}
-                    </button>
-                </div>
-            </div>
-
-            <div wire:loading wire:target="setFilter" class="border border-outline-variant/20 bg-surface-container-lowest divide-y divide-outline-variant/10" aria-hidden="true">
-                @foreach(range(1, 4) as $_)
-                    <div class="p-5 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6">
-                        <div class="md:col-span-2"><div class="h-3 bg-surface-container-high animate-pulse rounded-sm w-16"></div></div>
-                        <div class="md:col-span-7 space-y-3">
-                            <div class="h-4 bg-surface-container-high animate-pulse rounded-sm w-48"></div>
-                            <div class="h-3 bg-surface-container animate-pulse rounded-sm w-full max-w-md"></div>
-                        </div>
-                        <div class="md:col-span-3"><div class="h-3 bg-surface-container-high animate-pulse rounded-sm w-24 md:ml-auto"></div></div>
-                    </div>
-                @endforeach
-            </div>
-
-            <div wire:loading.remove wire:target="setFilter" class="border border-outline-variant/20 bg-surface-container-lowest divide-y divide-outline-variant/10">
-                @foreach($portfolios as $portfolio)
-                    @php
-                        $href = $portfolio->type === 'ai_agent' ? route('ai-lab.show', $portfolio->slug) : route('portfolio.show', $portfolio->slug);
-                        $uid = $portfolio->completed_at
-                            ? $portfolio->completed_at->format('Y.m')
-                            : $portfolio->created_at->format('Y.m');
-                        $role = data_get($portfolio->meta_data, 'role')
-                            ?? ($portfolio->type === 'ai_agent' ? __('AI Solutions') : __('Development'));
-                    @endphp
-                    <article class="group p-5 md:p-6 hover:bg-surface-container-low transition-colors duration-blueprint">
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 md:items-start">
-                            <div class="md:col-span-2 font-label text-xs text-outline mono-num">{{ $uid }}</div>
-                            <div class="md:col-span-7 min-w-0">
-                                <div class="flex items-start gap-4">
-                                    <div class="w-10 h-10 shrink-0 bg-surface-container-highest flex items-center justify-center border border-outline-variant/20 text-outline">
-                                        @if($portfolio->type === 'ai_agent')
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                                        @else
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-                                        @endif
-                                    </div>
-                                    <div class="min-w-0">
-                                        <h3 class="font-headline font-bold text-on-background tracking-tight leading-snug">{{ $portfolio->title }}</h3>
-                                        <p class="text-secondary text-sm mt-1.5 leading-relaxed line-clamp-2">{{ $portfolio->description }}</p>
-                                        <p class="mt-2 font-label text-[11px] uppercase tracking-wider text-outline">{{ $role }}</p>
-                                        @if($portfolio->tech_stack)
-                                            <div class="mt-3 flex flex-wrap gap-2">
-                                                @foreach(collect($portfolio->tech_stack)->take(6) as $tech)
-                                                    <span class="px-2 py-0.5 bg-surface-container-high text-on-surface-variant font-label text-[11px]">{{ is_string($tech) ? strtoupper($tech) : $tech }}</span>
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="md:col-span-3 md:text-right">
-                                <a href="{{ $href }}" wire:navigate class="inline-flex min-h-11 items-center gap-1 text-primary hover:text-primary-dim transition-colors group/link font-label text-[11px] tracking-widest uppercase">
-                                    {{ __('View Case Study') }}
-                                    <svg class="w-3.5 h-3.5 shrink-0 transform group-hover/link:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M7 7h10v10"></path></svg>
-                                </a>
-                            </div>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    <section id="ai-lab" class="order-5 py-20 md:py-28 border-t border-outline-variant/20" aria-labelledby="ailab-heading">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="border border-outline-variant/20 bg-surface-container-lowest p-8 md:p-12">
-                <p class="font-label text-[11px] uppercase tracking-[0.2em] text-primary font-bold mb-6">{{ __('Experimental') }}</p>
-                <h2 id="ailab-heading" class="font-headline text-2xl md:text-3xl font-bold text-on-background mb-6">{{ $aiPage->title ?? __('AI Lab') }}</h2>
-                <div class="content-section text-secondary space-y-4 mb-10">
-                    @safeHtml($aiPage->content ?? '')
-                </div>
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 p-6 bg-surface-container-low border border-outline-variant/20">
-                    <div>
-                        <h3 class="text-xl font-headline font-semibold text-on-background mb-1">{{ __('CTA Heading') }}</h3>
-                        <p class="text-secondary text-sm">{{ __('CTA Description') }}</p>
-                    </div>
-                    <a href="mailto:ichsanworkthings@gmail.com" class="shrink-0 inline-flex min-h-11 items-center justify-center px-6 py-3 bg-primary text-on-primary font-label text-[11px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint">
-                        {{ __('Start a Conversation') }}
+        </section>
+    @endforeach
+    @if($services->isNotEmpty())
+        <section class="band split" id="services">
+            <h2>{{ __('Core Expertise') }}</h2>
+            <div>
+                @foreach($services->take(4) as $service)
+                    <a href="{{ route('services.index') }}#service-{{ $service->id }}" class="link-row">
+                        <span class="service-icon" aria-hidden="true">@safeSvg($service->icon ?? '')</span>
+                        <strong>{{ $service->title }}</strong><x-icon name="ArrowUpRight" />
                     </a>
-                </div>
+                @endforeach
             </div>
-        </div>
-    </section>
+        </section>
+    @endif
+    @if($aboutPage)
+        <section class="band split" id="about">
+            <h2>{{ $aboutPage->title }}</h2>
+            <div>
+                <p>{{ $hero['hero_philosophy'] ?? Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string)$aboutPage->content))), 240) }}</p>
+                @if(isset($hero['profile_location']))<p>{{ $hero['profile_location'] }} · {{ $hero['profile_availability'] ?? '' }}</p>@endif
+                <a data-contact class="text-link mr-4" href="https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114" rel="noopener noreferrer" target="_blank">{{ $hero['hero_cta_linkedin'] ?? 'LinkedIn' }} <x-icon name="ArrowUpRight" /></a>
+                <a href="{{ route('about') }}" class="text-link">{{ __('More about me') }} <x-icon name="ArrowRight" /></a>
+            </div>
+        </section>
+    @endif
+    <x-contact-cta />
 </div>

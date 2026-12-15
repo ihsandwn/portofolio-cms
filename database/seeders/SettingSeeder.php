@@ -13,8 +13,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_badge',
                 'value' => [
-                    'en' => 'Available for AI & Architecture Consulting',
-                    'id' => 'Tersedia untuk Konsultasi AI & Arsitektur',
+                    'en' => 'Senior full-stack engineer',
+                    'id' => 'Senior full-stack engineer',
                 ],
                 'type' => 'text',
                 'group' => 'home',
@@ -22,8 +22,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_title_prefix',
                 'value' => [
-                    'en' => 'Building the',
-                    'id' => 'Membangun',
+                    'en' => 'Hi, I’m Ichsan',
+                    'id' => 'Halo, saya Ichsan',
                 ],
                 'type' => 'text',
                 'group' => 'home',
@@ -31,8 +31,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_title_highlight',
                 'value' => [
-                    'en' => 'Future',
-                    'id' => 'Masa Depan',
+                    'en' => 'Dwi Nugraha.',
+                    'id' => 'Dwi Nugraha.',
                 ],
                 'type' => 'text',
                 'group' => 'home',
@@ -40,8 +40,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_title_suffix',
                 'value' => [
-                    'en' => 'of Intelligent Web Systems.',
-                    'id' => 'Sistem Web Cerdas.',
+                    'en' => '',
+                    'id' => '',
                 ],
                 'type' => 'text',
                 'group' => 'home',
@@ -49,8 +49,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_description',
                 'value' => [
-                    'en' => 'Senior Full-Stack Architect with 9+ years of experience, now engineering autonomous agents and scalable AI solutions for the enterprise.',
-                    'id' => 'Arsitek Full-Stack Senior dengan pengalaman 9+ tahun, kini merancang agen otonom dan solusi AI yang scalable untuk perusahaan.',
+                    'en' => 'I build web platforms for public data, hiring and logistics. Try my AI tools for everyday retail work.',
+                    'id' => 'Saya membangun platform web untuk data publik, rekrutmen, dan logistik. Coba alat AI saya untuk pekerjaan ritel sehari-hari.',
                 ],
                 'type' => 'text',
                 'group' => 'home',
@@ -58,8 +58,8 @@ class SettingSeeder extends Seeder
             [
                 'key' => 'hero_cta_projects',
                 'value' => [
-                    'en' => 'View Projects',
-                    'id' => 'Lihat Proyek',
+                    'en' => 'Explore my work',
+                    'id' => 'Lihat karya',
                 ],
                 'type' => 'text',
                 'group' => 'home',

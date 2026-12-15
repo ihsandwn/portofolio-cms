@@ -3,14 +3,14 @@
 @endphp
 <div class="max-w-4xl mx-auto space-y-6">
     <div>
-        <h2 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ $role ? __('Edit Role') : __('Create Role') }}</h2>
+        <h1 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ $role ? __('Edit Role') : __('Create Role') }}</h1>
         <p class="text-secondary mt-1">{{ __('Manage role scope and permissions.') }}</p>
     </div>
 
     <form wire:submit="save" class="bg-surface-container-lowest border border-outline-variant/20 p-6 md:p-8 space-y-6">
         <div>
-            <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Role Name') }}</label>
-            <input wire:model="name" type="text" class="{{ $f }}" @if($role && $role->name === 'super-admin') disabled @endif>
+            <label for="field-name" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Role Name') }}</label>
+            <input id="field-name" wire:model="name" type="text" class="{{ $f }}" @if($role && $role->name === 'super-admin') disabled @endif>
             @error('name') <span class="text-error text-xs mt-1">{{ $message }}</span> @enderror
         </div>
 

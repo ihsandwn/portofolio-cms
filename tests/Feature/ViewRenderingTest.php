@@ -183,12 +183,14 @@ class ViewRenderingTest extends TestCase
         $this->assertStringContainsString('AI Laboratory', $html);
         $this->assertStringContainsString('Experimental Zone', $html);
         $this->assertStringContainsString('See Demonstration', $html);
-        $this->assertStringContainsString('These are experimental demos, not production services.', $html);
+        $this->assertStringContainsString('These are experimental demos. Samples run in your browser.', $html);
+        $this->assertStringContainsString('Gemini processes the data you submit during a live session.', $html);
     }
 
     public function testAiLabShowRendersEnglish(): void
     {
         App::setLocale('en');
+        $this->configureHr();
         $p = $this->makePortfolio([
             'slug' => 'hr-screening',
             'type' => 'ai_agent',
@@ -224,6 +226,7 @@ class ViewRenderingTest extends TestCase
     public function testAiLabShowRendersIndonesian(): void
     {
         App::setLocale('id');
+        $this->configureHr();
         $p = $this->makePortfolio([
             'slug' => 'hr-screening-id',
             'type' => 'ai_agent',
@@ -255,5 +258,12 @@ class ViewRenderingTest extends TestCase
         $this->assertStringContainsString('Email Anda hanya disimpan untuk mencatat permintaan akses demo ini', $html);
 
         App::setLocale('en');
+    }
+
+    private function configureHr(): void
+    {
+        config(['services.ai_lab.cache_store' => 'array', 'services.ai_lab.apps.hr-screening' => [
+            'url' => 'https://example.com/hr-screening', 'secret' => str_repeat('h', 48),
+        ]]);
     }
 }

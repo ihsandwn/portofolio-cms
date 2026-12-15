@@ -25,7 +25,7 @@ Use a separate Neon branch/DB for Preview if you want isolation; run the schema 
 | `DOCUMENT_TTL_MS` | `1800000` (optional) |
 | `MAX_FILE_SIZE` | `4000000` (optional; Vercel body limit is ~4.5 MB) |
 
-Plus existing vars for the Laravel access flow (`LARAVEL_API_URL`, `NEXT_PUBLIC_LARAVEL_API_URL`, session/rate-limit vars) - keep as they are.
+Configure `LARAVEL_API_URL`, `NEXT_PUBLIC_LARAVEL_API_URL` and `MVP_APP_SECRET` as described in the [access guide](../../docs/ai-lab-auth.md). Include the sibling `ai-mvps/shared` directory in the build.
 Delete `GEMINI_EMBEDDING_MODEL` if set (e.g. `text-embedding-004`); the app reads `EMBEDDING_MODEL`.
 Do NOT change `EMBEDDING_MODEL` to a model with a different dimension without migrating `document_chunks.embedding`.
 
@@ -35,9 +35,9 @@ Env changes apply only to new deployments. Push, or Deployments -> Redeploy (cle
 ## 5. Verify
 1. `GET /api/health` -> `{"status":"ok","storage":"postgres",...}`. `503` means `DATABASE_URL` wrong or schema missing; read Function logs.
 2. Open via the Laravel access flow, upload a small PDF -> 200 with `document.id`.
-3. Ask several questions in a row (hits different instances) -> answers with `Sources: p.N`, no 404.
+3. Ask several questions and check the cited pages and expandable excerpts in the session brief.
 4. Neon SQL Editor: `SELECT id, filename, expires_at FROM documents;` and `SELECT count(*) FROM document_chunks;` show rows.
-5. Wait past TTL, ask again -> 404 `Document unavailable` (expected); expired rows are purged on the next upload.
+5. If the document TTL is shorter than the live session, asking after document expiry returns 404. A session that has already ended returns 401. Expired rows are purged on a subsequent upload.
 6. Upload file > 4 MB -> 400/413, not 500.
 7. Redeploy, ask about a document uploaded before it (within TTL) -> still works.
 

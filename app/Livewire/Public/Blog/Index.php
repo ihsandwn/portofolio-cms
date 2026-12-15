@@ -12,7 +12,7 @@ class Index extends Component
 
     public function render()
     {
-        $posts = BlogPost::published()
+        $posts = BlogPost::published()->with('author')
             ->latest('published_at')
             ->paginate(9);
 
@@ -20,7 +20,7 @@ class Index extends Component
             'posts' => $posts
         ])->layout('components.layouts.app', [
             'title' => 'Blog',
-            'description' => 'Latest articles, tutorials, and updates.'
+            'description' => __('Notes on web platforms, working with data, and practical uses of AI.')
         ]);
     }
 }

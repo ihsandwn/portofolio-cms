@@ -1,76 +1,90 @@
 'use client';
 
-import { useState } from 'react';
-import { Image as ImageIcon, Tag } from 'lucide-react';
-import type { CaptionResponse, Language } from '@/lib/schemas';
-import ImageUploader from '@/components/ImageUploader';
+import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { ArrowRight, ClipboardCheck, RotateCcw, ScanLine } from 'lucide-react';
+import { Empty, Lab, Message, post, useLab } from '../../shared/Lab';
+import { UploadField } from '../../shared/UploadField';
+import { CaptionResponseSchema, ChannelSchema, type Channel, type CaptionResponse } from '@/lib/schemas';
 import CaptionResults from '@/components/CaptionResults';
-import LanguageToggle from '@/components/LanguageToggle';
 
 export default function Home() {
-  const [result, setResult] = useState<CaptionResponse | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [language, setLanguage] = useState<Language>('en');
-
-  const handleLanguageChange = (lang: Language) => {
-    setLanguage(lang);
-    setResult(null);
-    setImageUrl(null);
+  const lab = useLab();
+  const { t, busy, language, setError } = lab;
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [channel, setChannel] = useState<Channel>('storefront');
+  const [drafts, setDrafts] = useState<Partial<Record<Channel, CaptionResponse>>>({});
+  const result = drafts[channel];
+  const channels = {
+    storefront: t('Storefront', 'Toko daring'),
+    social: t('Social post', 'Media sosial'),
+    marketplace: 'Marketplace',
   };
 
-  const handleCaptionGenerated = (data: CaptionResponse, url: string) => {
-    setResult(data);
-    setImageUrl(url);
-  };
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
-  return (
-    <main className="min-h-screen p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        <header className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex-1" />
-            <div className="text-center flex-1">
-              <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-900 via-blue-600 to-blue-400 bg-clip-text text-transparent mb-2">
-                {language === 'en' ? 'Image Captioner' : 'Caption Gambar'}
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 text-lg">
-                {language === 'en' ? 'AI-powered image analysis and categorization' : 'Analisis dan kategorisasi gambar dengan AI'}
-              </p>
-              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" role="note">
-                {language === 'en'
-                  ? 'Images are sent for AI processing. Do not upload private or sensitive photos.'
-                  : 'Gambar dikirim untuk diproses AI. Jangan unggah foto pribadi atau sensitif.'}
-              </p>
-            </div>
-            <div className="flex-1 flex justify-end">
-              <LanguageToggle language={language} onLanguageChange={handleLanguageChange} />
-            </div>
-          </div>
-        </header>
+  function selectFile(next: File | null) {
+    setFile(next);
+    setPreview('');
+    setDrafts({});
+  }
 
-        <div className="grid lg:grid-cols-2 gap-6">
-          <section className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 mb-4">
-              <ImageIcon className="w-5 h-5 text-blue-500" aria-hidden="true" />
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">{language === 'en' ? 'Upload Image' : 'Unggah Gambar'}</h2>
-            </div>
-            <ImageUploader onCaptionGenerated={handleCaptionGenerated} loading={loading} setLoading={setLoading} language={language} />
-          </section>
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    lab.run(async () => {
+      const data = new FormData();
+      data.set('file', file);
+      data.set('language', language);
+      data.set('channel', channel);
+      const response = await post('/api/caption', data);
+      const draft = CaptionResponseSchema.parse(await response.json());
+      setDrafts(prev => ({ ...prev, [channel]: draft }));
+    });
+  }
 
-          <section className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 mb-4">
-              <Tag className="w-5 h-5 text-blue-900" aria-hidden="true" />
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">{language === 'en' ? 'Analysis Results' : 'Hasil Analisis'}</h2>
-            </div>
-            <CaptionResults result={result} imageUrl={imageUrl} language={language} />
-          </section>
+  return <Lab lab={lab} title={t('Product listing', 'Deskripsi produk')} note={t(
+    'Gemini processes the photo when you submit. Use a public product image. Check product claims with your supplier.',
+    'Gemini memproses foto saat Anda mengirimnya. Gunakan foto produk publik. Periksa klaim produk dengan pemasok.'
+  )}>
+    <form className="panel" onSubmit={submit}>
+      <h2><ScanLine aria-hidden />{t('Product photo', 'Foto produk')}</h2>
+      <div className="stack">
+        <strong id="channels">{t('Sales channel', 'Kanal penjualan')}</strong>
+        <div className="actions" role="group" aria-labelledby="channels">
+          {ChannelSchema.options.map(key => <button type="button" key={key} disabled={busy}
+            aria-pressed={channel === key} onClick={() => { setChannel(key); setError(0); }}>
+            {channels[key]}
+          </button>)}
         </div>
-
-        <footer className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>Powered by Gemini AI</p>
-        </footer>
       </div>
-    </main>
-  );
+      {preview && <Image className="preview" unoptimized src={preview} width={600} height={400}
+        alt={t('Selected product photo', 'Foto produk yang dipilih')} />}
+      <UploadField lab={lab} file={file} image onChange={selectFile} />
+      <Message lab={lab} invalid={t('Use a valid image with a matching extension.', 'Gunakan gambar dengan format dan ekstensi yang sesuai.')} />
+      <button className="primary" disabled={!file || busy}>
+        {busy ? t('Writing…', 'Menulis…') : result ? t('Regenerate this draft', 'Buat ulang draf ini') : t('Create listing', 'Buat deskripsi')}
+        <ArrowRight size={18} aria-hidden />
+      </button>
+      {file && <>
+        <small>{t('Switch channels to keep separate drafts. A new photo clears all drafts.', 'Pilih kanal lain untuk menyimpan draf terpisah. Foto baru menghapus semua draf.')}</small>
+        <button className="plain" disabled={busy} type="button" onClick={() => {
+          selectFile(null); setError(0); setChannel('storefront');
+        }}><RotateCcw size={16} aria-hidden />{t('Start over', 'Mulai ulang')}</button>
+      </>}
+    </form>
+    <section className="panel" id="output" tabIndex={-1} aria-labelledby="draft" aria-busy={busy}>
+      <h2 id="draft"><ClipboardCheck aria-hidden />{t('Listing draft', 'Draf produk')}</h2>
+      {result && !busy ? <CaptionResults result={result} t={t} channelName={channels[channel]}
+        update={draft => setDrafts(prev => ({ ...prev, [channel]: draft }))} />
+        : <Empty lab={lab}>{t('Create editable product copy, search tags and alt text for the selected channel.',
+          'Buat deskripsi produk, tag pencarian, dan teks alternatif yang dapat diubah untuk kanal pilihan.')}</Empty>}
+    </section>
+  </Lab>;
 }

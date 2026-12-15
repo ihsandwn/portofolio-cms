@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { dirname } from 'node:path';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -29,7 +30,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  turbopack: { root: __dirname },
+  turbopack: { root: dirname(__dirname) },
   poweredByHeader: false,
   async headers() {
     return [{ source: '/(.*)', headers: securityHeaders }];

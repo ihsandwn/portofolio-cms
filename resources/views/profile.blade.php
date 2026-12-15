@@ -1,29 +1,10 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-headline font-semibold text-xl text-on-background leading-tight">
-            {{ __('Profile') }}
-        </h2>
+        <span class="kicker">{{ __('Account') }}</span><h1>{{ __('Profile') }}</h1>
     </x-slot>
-
-    <div class="py-12 bg-surface">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <div class="p-4 sm:p-8 bg-surface-container-lowest border border-outline-variant/20">
-                <div class="max-w-xl">
-                    <livewire:profile.update-profile-information-form />
-                </div>
-            </div>
-
-            <div class="p-4 sm:p-8 bg-surface-container-lowest border border-outline-variant/20">
-                <div class="max-w-xl">
-                    <livewire:profile.update-password-form />
-                </div>
-            </div>
-
-            <div class="p-4 sm:p-8 bg-surface-container-lowest border border-outline-variant/20">
-                <div class="max-w-xl">
-                    <livewire:profile.delete-user-form />
-                </div>
-            </div>
-        </div>
+    <div class="profile-grid">
+        <div class="studio-panel"><livewire:profile.update-profile-information-form /></div>
+        <div class="studio-panel"><livewire:profile.update-password-form /></div>
     </div>
+    <div class="studio-panel mt-6"><livewire:profile.delete-user-form /></div>
 </x-app-layout>

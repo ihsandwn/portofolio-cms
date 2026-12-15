@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chunkPages, cosineSimilarity, retrieveChunks } from './rag';
+import { calculateDeadline, chunkPages, citedExcerpts, cosineSimilarity, retrieveChunks } from './rag';
 import { hasPdfMagicBytes } from './pdf-processor';
 import { RateLimiter } from './rate-limit';
 
@@ -41,5 +41,24 @@ describe('input and resource controls', () => {
     expect(limiter.check('user-a').allowed).toBe(true);
     expect(limiter.check('user-a').allowed).toBe(true);
     expect(limiter.check('user-a').allowed).toBe(false);
+  });
+});
+
+describe('supplier worksheet', () => {
+  it('uses only retrieved pages, never exposes vectors or accepts ungrounded page references', () => {
+    const matches = [
+      { page: 2, index: 7, score: 0.8, text: 'Pay in 14 days.', embedding: [1] },
+      { page: 4, index: 8, score: 0.6, text: 'Send photos.' },
+    ];
+    expect(citedExcerpts('Payment [p. 2] [p.2]', matches)).toEqual([{ page: 2, index: 7, text: 'Pay in 14 days.' }]);
+    expect(citedExcerpts('Claims [p. 3] and [p. 2]', matches)).toEqual([]);
+    expect(citedExcerpts('NO_EVIDENCE', matches)).toEqual([]);
+  });
+
+  it('adds whole hours and days, including leap days, rejecting incomplete input', () => {
+    expect(calculateDeadline('2028-02-28T09:30', '1', 'days')).toBe('2028-02-29 09:30');
+    expect(calculateDeadline('2026-12-31T23:00', '3', 'hours')).toBe('2027-01-01 02:00');
+    expect(calculateDeadline('2026-02-30T09:30', '4', 'days')).toBe('');
+    expect(calculateDeadline('2026-02-28T09:30', '-4', 'hours')).toBe('');
   });
 });

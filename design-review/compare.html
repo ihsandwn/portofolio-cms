@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Design review · Ichsan Dwi Nugraha</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;background:#dfe3e5;color:#f4f5f6;font:500 14px 'Fira Sans',sans-serif}
+header,.pair,button,a{display:flex;align-items:center;justify-content:center;gap:8px}
+header{background:#171b1f;padding:6px 20px;gap:16px;border-bottom:1px solid #ffffff26}
+strong{font-weight:600;margin-right:auto}
+button,a,select{color:inherit;background:transparent;border:0;font:inherit;cursor:pointer;border-radius:6px;padding:0 13px;height:44px;text-decoration:none}
+select{max-width:195px;background:#2b3035;border-right:8px solid transparent}
+a:hover,button:hover{background:#333b42}
+.pair{gap:2px;padding:2px;border-radius:8px;background:#252a30}
+button[aria-pressed=true]{background:#fff;color:#171b1f}
+a:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid #fac891;outline-offset:2px}
+iframe{border:0;background:#fbf7ef;width:100%;flex:1;min-height:0;margin:auto;display:block}
+body.mobile iframe{width:min(100%,390px);max-height:844px;box-shadow:0 10px 36px #0002}
+svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:930px){strong{display:none}header{gap:8px;padding:6px}button,a,select{padding:0 10px}}
+@media(max-width:720px){.wide,#device{display:none}select{flex:1;min-width:0;font-size:13px}button,a{min-width:44px}}
+</style>
+</head>
+<body>
+<header aria-label="Design review">
+<strong>Design review</strong>
+<div class="pair" role="group" id="design" aria-label="Design">
+  <button data-design="a" aria-label="A · Editorial">A <span class="wide">Editorial</span></button>
+  <button data-design="b" aria-label="B · Interactive">B <span class="wide">Interactive</span></button>
+</div>
+<select id="page" aria-label="Preview screen">
+<option value="home">Home</option><option value="work">Selected work</option>
+<optgroup label="Case studies"><option value="portal">Satu Data BKPM</option><option value="jobs">HRIS &amp; Job Portal</option><option value="shipping">Shipping operations</option></optgroup>
+<option value="lab">AI Lab</option>
+<optgroup label="Retail samples"><option value="pdf">Supplier terms</option><option value="reviews">Customer feedback</option><option value="photo">Product listing</option><option value="hr">Interview prep</option></optgroup>
+<optgroup label="More pages"><option value="about">About</option><option value="services">Services</option><option value="writing">Writing</option><option value="article">Article</option><option value="contact">Contact</option></optgroup>
+<optgroup label="Account"><option value="login">Sign in</option><option value="reset">Reset password</option><option value="account">Account</option><option value="profile">Profile</option></optgroup>
+<optgroup label="Admin"><option value="admin">CMS dashboard</option><option value="editor">Content editor</option></optgroup>
+</select>
+<div id="device" class="pair" role="group" aria-label="Viewport">
+  <button title="Desktop" aria-label="Desktop" data-width="desktop"></button>
+  <button title="Mobile" aria-label="Mobile" data-width="mobile"></button>
+</div>
+<a id="expand" aria-label="Open full screen in a new tab" title="Open full screen" target="_blank" rel="noopener"></a>
+</header>
+<iframe id="preview" title="Interactive site prototype" allow="clipboard-write 'self'"></iframe>
+<script src="assets/icons.js"></script>
+<script>
+const frame = document.querySelector('#preview'), screenSelect = document.querySelector('#page')
+let style, route, mobile
+const valid = page => [...screenSelect.options].some(o=>o.value===page)
+function readLink(){
+  const [design, page, size] = location.hash.slice(1).split('/')
+  style = design === 'b' ? 'b' : 'a'
+  route = valid(page) ? page : 'home'
+  mobile = size === 'mobile'
+  navigate()
+}
+for(const [selector, icon] of Object.entries({'[data-width="desktop"]':'Monitor','[data-width="mobile"]':'Smartphone','#expand':'ArrowUpRight'})){
+  document.querySelector(selector).innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[icon]+'</svg>'
+}
+function sync() {
+  document.querySelector('link[rel=icon]').href='assets/mark-'+(style==='b'?'interactive':'editorial')+'.svg'
+  document.body.classList.toggle('mobile',mobile)
+  document.querySelectorAll('[data-design]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.design===style))
+  document.querySelectorAll('[data-width]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.width==='mobile')===mobile))
+  screenSelect.value = route
+  const hash = '#'+style+'/'+route
+  document.querySelector('#expand').href = 'index.html'+hash
+  history.replaceState(null,'',hash+(mobile?'/mobile':''))
+}
+function navigate(){
+  sync()
+  frame.src=document.querySelector('#expand').href
+}
+document.querySelector('#design').onclick=e=>{
+  const choice=e.target.closest('button')
+  if(!choice || style===choice.dataset.design) return
+  style=choice.dataset.design
+  navigate()
+}
+document.querySelector('#device').onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  mobile=button.dataset.width==='mobile'
+  sync()
+}
+screenSelect.onchange=()=>{route=screenSelect.value; navigate()}
+window.addEventListener('message',e=>{
+  const localFile = location.protocol==='file:' && e.origin==='null'
+  if(e.source!==frame.contentWindow || (!localFile && e.origin!==location.origin) || !valid(e.data?.page)) return
+  style=e.data.style==='b'?'b':'a'
+  route=e.data.page
+  sync()
+})
+window.addEventListener('hashchange',readLink)
+readLink()
+</script>
+</body>
+</html>

@@ -32,7 +32,7 @@ class AuthenticationTest extends TestCase
 
         $component
             ->assertHasNoErrors()
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect(route('profile', absolute: false));
 
         $this->assertAuthenticated();
     }
@@ -54,17 +54,36 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_navigation_menu_can_be_rendered(): void
+    public function test_only_super_admin_can_open_admin_dashboard(): void
     {
+        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
         $user = User::factory()->create();
-
-        $this->actingAs($user);
-
-        $response = $this->get('/dashboard');
-
-        $response
+        $url = route('admin.dashboard');
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs($user)->get($url)->assertForbidden();
+        $user->assignRole('super-admin');
+        $this->get($url)
             ->assertOk()
-            ->assertSeeVolt('layout.navigation');
+            ->assertSee(route('admin.portfolios.index'))
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_mvp_token_lifecycle_is_scoped_to_its_owner_and_ability(): void
+    {
+        $this->getJson('/api/user')->assertUnauthorized();
+        $user = User::factory()->create();
+        $other = User::factory()->create()->createToken('tablet', ['mvp-access']);
+        $unrelated = $user->createToken('mvp archive', ['read']);
+        $issued = $this->actingAs($user)->postJson('/api/mvp/token', ['device_name' => 'phone'])
+            ->assertOk()->assertJsonPath('user.id', $user->id)->json('token');
+        auth()->forgetGuards();
+        $this->withToken($issued)->getJson('/api/validate-token')
+            ->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->deleteJson('/api/mvp/tokens')->assertOk();
+        auth()->forgetGuards();
+        $this->getJson('/api/user')->assertUnauthorized();
+        $this->assertModelExists($other->accessToken);
+        $this->assertModelExists($unrelated->accessToken);
     }
 
     public function test_users_can_logout(): void

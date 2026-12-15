@@ -20,6 +20,10 @@ class AiLabShowValidationMessageTest extends TestCase
         parent::setUp();
         config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:', 'cache.default' => 'array']);
         DB::purge('sqlite');
+        config(['services.ai_lab.cache_store' => 'array']);
+        foreach (['pdf-rag-chatbot', 'sentiment-analyzer'] as $tool) {
+            config(["services.ai_lab.apps.$tool" => ['url' => "https://$tool.example", 'secret' => hash('sha256', $tool)]]);
+        }
         Schema::create('portfolios', function (Blueprint $table) { $table->id(); $table->string('slug'); $table->string('type')->nullable(); $table->string('url')->nullable(); $table->timestamps(); });
         Schema::create('access_requests', function (Blueprint $table) { $table->id(); $table->unsignedBigInteger('portfolio_id'); $table->string('email'); $table->string('token')->nullable(); $table->string('status'); $table->timestamp('expires_at')->nullable(); $table->string('ip_address')->nullable(); $table->timestamps(); });
         Portfolio::create(['slug' => 'pdf-rag-chatbot', 'type' => 'ai_agent', 'url' => 'http://localhost:3000']);
@@ -84,5 +88,24 @@ class AiLabShowValidationMessageTest extends TestCase
         }
 
         $this->assertSame(3, AccessRequest::where('email', 'visitor@example.org')->count());
+    }
+
+    public function test_legacy_links_share_the_monthly_allowance_and_email_case_is_ignored(): void
+    {
+        $this->travelTo(now()->startOfMonth()->addDay());
+        Portfolio::create(['slug' => 'pdf-rag-chatbot-beta', 'type' => 'ai_agent', 'url' => config('services.ai_lab.apps.pdf-rag-chatbot.url')]);
+        foreach (['pdf-rag-chatbot', 'pdf-rag-chatbot-beta', 'pdf-rag-chatbot'] as $index => $slug) {
+            $component = new Show();
+            $component->mount($slug);
+            $component->email = $index ? 'RETAIL@example.org' : 'retail@example.org';
+            $component->requestAccess();
+            $this->assertSame($index < 2, $component->accessRequested);
+        }
+        $this->assertSame(2, AccessRequest::where('email', 'retail@example.org')->count());
+        $this->assertTrue(AccessRequest::first()->expires_at->equalTo(now()->addMinutes(10)));
+
+        $this->travel(1)->month();
+        $component->requestAccess();
+        $this->assertTrue($component->accessRequested);
     }
 }

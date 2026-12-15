@@ -8,6 +8,8 @@ use App\Livewire\Public\Blog\Show;
 use App\Models\BlogPost;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 use Spatie\Permission\Models\Role;
@@ -43,8 +45,36 @@ class BlogModuleTest extends TestCase
         $this->assertEquals('Test Blog Post', (string)$post->title);
         
         $post = BlogPost::where('slug', 'test-blog-post')->first();
-        $this->assertCount(1, $post->content_blocks);
-        $this->assertEquals('text', $post->content_blocks[0]['type']);
+        $this->assertCount(1, $post->blocks);
+        $this->assertEquals('text', $post->blocks[0]['type']);
+    }
+
+    public function test_blog_uploads_are_validated_before_storage_and_survive_edits(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::findOrCreate('super-admin'));
+        $editor = Livewire::actingAs($admin)->test(CreateEdit::class)
+            ->set('title', 'Resources')->set('slug', 'resources')
+            ->call('addBlock', 'gallery')->call('addBlock', 'pdf');
+        $editor->set('content_blocks.0.images', [UploadedFile::fake()->create('notes.txt', 1, 'text/plain')])
+            ->set('content_blocks.1.file', UploadedFile::fake()->create('photo.jpg', 1, 'image/jpeg'))
+            ->call('save')->assertHasErrors(['content_blocks.0.images.0', 'content_blocks.1.file']);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $editor->call('removeImage', 0, 0)
+            ->set('content_blocks.0.images', [UploadedFile::fake()->image('cover.png')])
+            ->set('content_blocks.1.file', UploadedFile::fake()->create('guide.pdf', 5, 'application/pdf'))
+            ->call('save')->assertHasNoErrors();
+        $blocks = BlogPost::sole()->blocks;
+        Storage::disk('public')->assertExists([$blocks[0]['images'][0], $blocks[1]['file']]);
+        $editor->call('save')->assertHasNoErrors();
+        $this->assertSame($blocks, BlogPost::sole()->blocks);
+        $editor->call('moveBlockDown', 0)->assertSet('content_blocks.0.type', 'pdf')
+            ->call('moveBlockUp', 1)->call('removeBlock', 0)
+            ->set('content_blocks.0.file', 'different.pdf')
+            ->call('save')->assertHasErrors('content_blocks.0.file');
+        $this->assertSame($blocks, BlogPost::sole()->blocks);
+        $this->assertCount(2, Storage::disk('public')->allFiles());
     }
 
     public function test_public_can_view_blog_post()

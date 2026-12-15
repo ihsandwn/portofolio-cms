@@ -3,7 +3,7 @@ import { analyzeSentiment } from '@/lib/gemini';
 import { accessTokenSchema, getClientIp, verifySession } from '@/lib/auth';
 import { analyzeRateLimiter } from '@/lib/rate-limit';
 import { isAllowedOrigin } from '@/lib/origin';
-import { analyzeRequestSchema, sentimentResultSchema } from '@/lib/schemas';
+import { analyzeRequestSchema, matchesInput, sentimentResultSchema, splitReviews } from '@/lib/schemas';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,7 +13,7 @@ function errorResponse(error: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
-    if (!isAllowedOrigin(request.headers.get('origin'), request.nextUrl.origin)) {
+    if (!isAllowedOrigin(request.headers.get('origin'), request.nextUrl.origin, request.headers.get('host'))) {
         return errorResponse('Forbidden', 403);
     }
 
@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
             await analyzeSentiment(fields.data.text, fields.data.language)
         );
 
-        if (!sentiment.success) {
-            console.error('[ANALYZE] Invalid AI response', sentiment.error.flatten());
+        if (!sentiment.success || !matchesInput(sentiment.data, splitReviews(fields.data.text))) {
+            console.error('[ANALYZE] Invalid AI response');
             return errorResponse('Analysis could not be completed.', 502);
         }
 
@@ -51,9 +51,9 @@ export async function POST(request: NextRequest) {
             success: true,
             ...sentiment.data,
             analyzedAt: new Date().toISOString(),
-        });
-    } catch (error) {
-        console.error('[ANALYZE] Request failed', error);
+        }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+        console.error('[ANALYZE] Request failed');
         return errorResponse('Analysis could not be completed.', 500);
     }
 }

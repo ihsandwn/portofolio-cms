@@ -26,10 +26,11 @@ class Index extends Component
 
     public function render()
     {
-        $posts = BlogPost::query()
+        $posts = BlogPost::with('author')
             ->when($this->search, function ($query) {
-                $query->where('title', 'like', '%' . $this->search . '%')
-                      ->orWhere('slug', 'like', '%' . $this->search . '%');
+                $query->whereLike('title->en', '%'.$this->search.'%')
+                    ->orWhereLike('title->id', '%'.$this->search.'%')
+                    ->orWhereLike('slug', '%'.$this->search.'%');
             })
             ->latest()
             ->paginate(10);

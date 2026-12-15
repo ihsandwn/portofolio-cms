@@ -1,170 +1,28 @@
-# AI/Agentic Products
+# AI Lab
 
-This directory contains all AI/Agentic products that integrate with the Laravel CMS Portfolio.
+Try four tasks for Lagoon, a fictional retailer launching a mug collection. On Laravel's `/ai-lab`, the public samples use local fixtures. They require no email, model call, upload or Next.js server.
 
-## Structure
+## Live tools
 
-```
-ai-mvps/
-├── pdf-rag-chatbot/        # MVP 1: PDF RAG Chatbot
-├── sentiment-analyzer/     # MVP 2: Sentiment Analysis Agent
-├── image-caption/          # MVP 3: Image Caption & Categorizer
-└── hr-screening/           # MVP 4: Automated HR Screening Agent
-```
+| App | Local port | One-session output |
+| --- | --- | --- |
+| [Product listing](image-caption/README.md) | 3002 | Editable channel drafts, tags, alt text and facts to check |
+| [Supplier terms](pdf-rag-chatbot/README.md) | 3000 | Page excerpts, deadline calculator and supplier checklist |
+| [Customer feedback](sentiment-analyzer/README.md) | 3001 | Topic and sentiment filters, actions and reply drafts in CSV |
+| [Interview prep](hr-screening/README.md) | 3003 | Job criteria, résumé evidence, gaps and selected questions for human review |
 
-## MVP Projects
+Each app imports controls, English and Indonesian labels, styles and fonts from [shared](shared). Copy or download your output before leaving. Keep confidential and personally identifying material out of the demo. See [storage and retention](DATABASE_INTEGRATION.md).
 
-Each MVP is a standalone Next.js application with:
-- Independent deployment on Vercel
-- Verified authentication with Laravel CMS (server-side token revalidation)
-- Public health endpoint; protected app pages and API routes
-- Baseline process-local rate limiting (shared store required for production)
+Set [`TEMPLATE_TYPE`](../README.md#choose-a-design) only in Laravel's root `.env`. Each tool receives the selected design during session verification and renders the matching layout and favicon on the server. The middleware caches verified responses for at most 15 seconds. Reload open tabs to see changes.
 
-## Getting Started
+## Local setup
 
-1. Copy the shared `.env.example` template into each MVP directory as `.env.local`
-2. Fill in your credentials (never commit real secrets)
-3. Start development: `npm run dev`
+1. Configure the Laravel app and run its migrations. On a fresh database, seed the portfolio. On existing installations, keep CMS content and check the four project URLs. Use one distinct origin per tool.
+2. Configure Laravel's `AI_LAB_CACHE_STORE` and the four URL and secret pairs in [the handoff guide](../docs/ai-lab-auth.md). Each Next app needs its own gitignored `.env.local`. Set `LARAVEL_API_URL` and `NEXT_PUBLIC_LARAVEL_API_URL` to the Laravel origin without `/api`. Set `MVP_APP_SECRET` to the matching server-only secret and `GEMINI_API_KEY` to a valid key. `GEMINI_MODEL` selects the model.
+3. For supplier terms, configure `DATABASE_URL`, apply [db/schema.sql](pdf-rag-chatbot/db/schema.sql) and use a 3072-dimensional embedding model. See [Neon setup](pdf-rag-chatbot/VERCEL-NEON-SETUP.md).
+4. Run `npm ci` and `npm run dev` inside each app directory. Keep the sibling `shared/` directory available during builds, including on Vercel. See [deployment settings](../docs/DEPLOYMENT-PRODUCTION.md).
+5. Open Laravel's `/ai-lab`, select a sample and choose **Try with your data**. Each grant lasts 10 minutes. Two grants are available per email and tool per calendar month. Legacy links to the same tool share that limit. An unconfigured tool still offers its public sample.
 
-### Ports
+## Checks
 
-| MVP | Port | Start from |
-| :--- | :--- | :--- |
-| PDF RAG Chatbot | 3000 | `ai-mvps/pdf-rag-chatbot` |
-| Sentiment Analyzer | 3001 | `ai-mvps/sentiment-analyzer` |
-| Image Caption | 3002 | `ai-mvps/image-caption` |
-| HR Screening | 3003 | `ai-mvps/hr-screening` |
-
-### Opening an MVP on localhost
-
-Middleware gates every page on an `mvp-access-*` cookie. That cookie is normally set by
-the Laravel `/ai-lab` handoff, so hitting `http://localhost:3000` directly used to redirect
-straight back to `http://localhost:8000/ai-lab` and the UI never rendered.
-
-One way in — the Laravel handoff (no bypass exists):
-
-Run `php artisan serve` (port 8000) with the `AI_LAB_*` variables set (see the
-Laravel `.env.example`), open `/ai-lab`, pick a product, submit the access form
-(max 2 sessions per email per product per calendar month, each grant valid
-10 minutes), and follow the generated link. The app exchanges the single-use
-code server-to-server and sets an `HttpOnly` session cookie whose lifetime is
-clamped to the Laravel grant expiry. There is no dev bypass: unauthenticated
-page visits redirect back to `/ai-lab`, and API calls without a Laravel-verified
-session answer 401. Do not invent `MVP_*` flags to skip this — no code reads them.
-
-### Environment variables
-
-| Variable | Purpose |
-| :--- | :--- |
-| `GEMINI_API_KEY` | Google Gemini credential. All four MVPs need a working key. |
-| `GEMINI_MODEL` | Chat/vision model, default `gemini-2.5-flash`. |
-| `EMBEDDING_MODEL` | PDF RAG only. `gemini-embedding-001`. (`text-embedding-004` was retired and returns 404.) |
-| `NEXT_PUBLIC_LARAVEL_API_URL` | Where an unauthenticated visitor is sent. |
-| `LARAVEL_API_URL` | Server-only base URL of Laravel, used for exchange/verify calls. |
-| `MVP_APP_SECRET` | Server-only shared secret. Must equal the matching `AI_LAB_*_SECRET` in the Laravel `.env` (>= 32 chars), or auth fails closed. |
-
-### Testing each MVP
-
-Run the automated checks from each MVP directory:
-
-```bash
-npm run lint
-npm run typecheck
-npm test
-```
-
-Then exercise the UI in a browser with the dev server running:
-
-- **PDF RAG Chatbot** (`:3000`) — drop a PDF on the left panel (max 10MB). The panel turns
-  green with the filename, then ask a question on the right. Answers cite pages like `[p. 1]`.
-  Upload and chat share one in-process store, so both must run against the same dev server.
-- **Sentiment Analyzer** (`:3001`) — paste text, hit analyze, check the sentiment label,
-  confidence, emotion bars and explanation. Toggle EN/ID and re-run.
-- **Image Caption** (`:3002`) — drop a real JPG, PNG, WebP or GIF (max 10MB). Extension and
-  magic bytes must agree, so a JPEG renamed `.png` is rejected by design. Expect title,
-  caption, categories, objects, colours and mood.
-- **HR Screening** (`:3003`) — paste a job description, then upload a PDF resume. Expect an
-  overall score, recommendation, matched/missing skills and a summary.
-
-Health endpoints are public and need no cookie:
-
-```bash
-curl http://localhost:3000/api/health
-curl http://localhost:3001/api/health
-curl http://localhost:3002/api/health
-curl http://localhost:3003/api/health
-```
-
-## Integration with Laravel CMS
-
-All MVPs connect to Laravel CMS at: `http://localhost:8000/api`
-
-API Endpoints:
-- `GET /api/validate-token` - Validate Sanctum token
-- `POST /api/mvp/token` - Create new token
-- `DELETE /api/mvp/tokens` - Revoke tokens
-- `GET /api/mvp/health` - Health check
-
-## 🚀 Vercel Deployment Guide
-
-This guide covers how to deploy all 4 AI products to Vercel from your existing repository.
-
-### 📋 Prerequisites
-
-1.  **Vercel Account**: [Sign up here](https://vercel.com/signup).
-2.  **GitHub Repository**: Ensure your project is pushed to GitHub.
-3.  **Production CMS URL**: You need the URL of your live Laravel Portfolio (e.g., `https://your-portfolio.com`).
-
-### � Deployment Steps (Repeat for EACH App)
-
-You will create **4 separate projects** in Vercel, one for each AI MVP.
-
-#### 1. Import Project
-1.  Go to the [Vercel Dashboard](https://vercel.com/dashboard) and click **"Add New..."** -> **"Project"**.
-2.  Import your **CMS Portfolio Repository** (the one containing `ai-mvps`).
-
-#### 2. Configure Project (CRITICAL PART)
-*> Do not click "Deploy" yet! You must modify the settings first.*
-
-**A. Project Name**
-Give it a clear name, e.g., `ai-pdf-rag`, `ai-sentiment`, etc.
-
-**B. Root Directory (The Magic Step)**
-Since your apps are inside a subdirectory, you must tell Vercel where to look.
-1.  Click **Edit** next to "Root Directory".
-2.  Select the specific folder for the app you are deploying:
-    *   **PDF Chatbot**: `ai-mvps/pdf-rag-chatbot`
-    *   **Sentiment**: `ai-mvps/sentiment-analyzer`
-    *   **Image Caption**: `ai-mvps/image-caption`
-    *   **HR Screening**: `ai-mvps/hr-screening`
-
-**C. Environment Variables**
-Add the following variables in the "Environment Variables" section:
-
-| Variable | Value |
-| :--- | :--- |
-| `GEMINI_API_KEY` | Your Gemini API Key (copy from local `.env`) |
-| `NEXT_PUBLIC_LARAVEL_API_URL` | **Your Production CMS URL** (e.g., `https://your-portfolio.com`) **NOT localhost** |
-
-#### 3. Deploy
-Click **Deploy**. Vercel will build the app.
-
----
-
-### 🔄 Post-Deployment Updates (In Laravel CMS)
-
-Once deployed, Vercel will give you a domain for each app (e.g., `https://ai-pdf-rag.vercel.app`). You must update your Laravel CMS Database so it redirects valid tokens to the correct live URL.
-
-1.  Open your **Production Database** (e.g., via phpMyAdmin, Sequel Ace, or `php artisan tinker`).
-2.  Find the `portfolios` table.
-3.  Update the `url` column for each AI Product to match its new Vercel URL:
-    *   **PDF RAG**: `http://localhost:3000` ➔ `https://ai-pdf-rag.vercel.app`
-    *   **Sentiment**: `http://localhost:3001` ➔ `https://ai-sentiment.vercel.app`
-    *   **Image Caption**: `http://localhost:3002` ➔ `https://ai-image-caption.vercel.app`
-    *   **HR Screening**: `http://localhost:3003` ➔ `https://ai-hr-screening.vercel.app`
-
-### ✅ Verification
-1.  Go to your Live Portfolio.
-2.  Click **"Request Access"** for an AI Tool.
-3.  The link should verify you on Laravel and redirect you securely to the Vercel App.
-4.  The Vercel App should verify the cookie and let you in!
+Run `npm test`, `npm run lint`, `npm run typecheck` and `npm run build` in each app. All four expose `GET /api/health`. The PDF health check also needs the database. The process-local request limits supplement Laravel's grant allowance and reset on restart.

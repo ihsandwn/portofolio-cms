@@ -1,17 +1,24 @@
 import { z } from 'zod';
 
+export const ChannelSchema = z.enum(['storefront', 'social', 'marketplace']);
+export type Channel = z.infer<typeof ChannelSchema>;
+
 export const CaptionSchema = z.object({
-  title: z.string().min(1).max(200),
-  caption: z.string().min(1).max(2000),
-  categories: z.array(z.string().min(1).max(80)).max(5),
-  objects: z.array(z.string().min(1).max(80)).max(20),
-  colors: z.array(z.string().min(1).max(40)).max(10),
-  mood: z.string().min(1).max(300),
-});
+  altText: z.string().trim().min(1).max(320),
+  tags: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
+  verify: z.array(z.string().trim().min(1).max(180)).min(1).max(6),
+  title: z.string().trim().min(1).max(200),
+  caption: z.string().trim().min(1).max(2000),
+  categories: z.array(z.string().trim().min(1).max(80)).max(5),
+  objects: z.array(z.string().trim().min(1).max(80)).max(20),
+  colors: z.array(z.string().trim().min(1).max(40)).max(10),
+  mood: z.string().trim().min(1).max(300),
+}).strict();
 
 export const CaptionResponseSchema = CaptionSchema.extend({
   success: z.literal(true),
-  filename: z.string().min(1).max(255),
+  channel: ChannelSchema,
+  filename: z.string().trim().min(1).max(255),
   captionedAt: z.string().datetime(),
 });
 

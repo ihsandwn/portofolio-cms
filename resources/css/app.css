@@ -1,3 +1,6 @@
+@import "./editorial.css";
+@import "./studio.css";
+@import "./interactive.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,38 +12,15 @@
     font-feature-settings: "tnum" 1;
 }
 
-.blueprint-grid {
-    background-image: radial-gradient(circle, rgb(171 179 183 / 0.35) 1px, transparent 1px);
-    background-size: 40px 40px;
-}
+@font-face{ font-family: 'Fira Code'; font-style: normal; font-weight: 400 500; font-display: swap; src: url(../fonts/firacode-400-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/firasans-400-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url(../fonts/firasans-500-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 600; font-display: swap; src: url(../fonts/firasans-600-normal.woff2) format('woff2'); }
+@font-face{ font-family: 'Fira Sans'; font-style: normal; font-weight: 700; font-display: swap; src: url(../fonts/firasans-700-normal.woff2) format('woff2'); }
+@font-face{font-family:Manrope;font-weight:400 800;font-display:swap;src:url('../fonts/manrope-400-normal.woff2') format('woff2')}
+@font-face{font-family:Fraunces;font-weight:500;font-display:swap;src:url('../fonts/fraunces-500-normal.woff2') format('woff2')}
+@font-face{font-family:Fraunces;font-style:italic;font-weight:500;font-display:swap;src:url('../fonts/fraunces-500-italic.woff2') format('woff2')}
 
-.content-section h3 {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: rgb(43 52 55);
-}
-
-.content-section h4 {
-    font-size: 1.125rem;
-    font-weight: 500;
-    color: rgb(88 96 100);
-}
-
-.content-section p {
-    line-height: 1.75;
-    color: rgb(43 52 55);
-}
-
-.content-section ul {
-    list-style-type: disc;
-    padding-left: 1.5rem;
-}
-
-.content-section li {
-    margin-top: 0.5rem;
-}
-
-/* Markdown / rich text blocks (replaces dark-only prose-invert) */
 .prose-blueprint {
     @apply max-w-none text-on-background leading-relaxed;
 }
@@ -48,7 +28,7 @@
 .prose-blueprint h1,
 .prose-blueprint h2,
 .prose-blueprint h3 {
-    @apply font-headline font-bold text-on-background mt-8 mb-3;
+    @apply font-headline font-medium text-on-background mt-8 mb-3;
 }
 
 .prose-blueprint h2 {

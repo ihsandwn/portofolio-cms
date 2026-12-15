@@ -9,25 +9,36 @@ export const requestFieldsSchema = z.object({
 });
 export type RequestFields = z.infer<typeof requestFieldsSchema>;
 
+const criterion = z.object({
+    criterion: z.string().trim().min(3).max(500),
+    evidence: z.string().trim().min(3).max(500).nullable(),
+    gap: z.string().trim().min(1).max(300).nullable(),
+    question: z.string().trim().min(5).max(400),
+}).strict();
+
 export const screeningResultSchema = z.object({
-    overallScore: z.number().int().min(0).max(100),
-    recommendation: z.enum(['Highly Recommended', 'Recommended', 'Maybe', 'Not Recommended', 'Sangat Direkomendasikan', 'Direkomendasikan', 'Mungkin', 'Tidak Direkomendasikan']),
-    matchedSkills: z.array(z.string().trim().min(1).max(100)).max(50),
-    missingSkills: z.array(z.string().trim().min(1).max(100)).max(50),
-    experience: z.object({
-        years: z.number().nonnegative().max(100),
-        relevance: z.string().min(1).max(32),
-    }),
-    education: z.object({
-        level: z.string().min(1).max(64),
-        relevance: z.string().min(1).max(32),
-    }),
-    strengths: z.array(z.string().trim().min(1).max(200)).max(30),
-    concerns: z.array(z.string().trim().min(1).max(200)).max(30),
-    summary: z.string().trim().min(1).max(3000),
+    criteria: z.array(criterion).min(1).max(8),
 }).strict();
 
 export type ScreeningResult = z.infer<typeof screeningResultSchema>;
+
+// Allow layout whitespace from PDFs, never paraphrased or invented quotations.
+export function verifyQuotes(data: ScreeningResult, job: string, resume: string): ScreeningResult {
+    const clean = (value: string) => value.replace(/\s+/g, ' ').trim();
+    const description = clean(job);
+    const source = clean(resume);
+    const seen = new Set<string>();
+    const criteria = data.criteria.flatMap(row => {
+        const key = clean(row.criterion);
+        if (!description.includes(key) || seen.has(key)) return [];
+        seen.add(key);
+        if (row.evidence && !source.includes(clean(row.evidence))) {
+            return [{ ...row, evidence: null, gap: null }];
+        }
+        return [row];
+    });
+    return screeningResultSchema.parse({ criteria });
+}
 
 export const screeningApiResponseSchema = screeningResultSchema.extend({
     success: z.literal(true),

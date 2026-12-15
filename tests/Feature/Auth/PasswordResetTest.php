@@ -26,7 +26,8 @@ class PasswordResetTest extends TestCase
     {
         Notification::fake();
 
-        $user = User::factory()->create();
+        $this->seed();
+        $user = User::role('super-admin')->sole();
 
         Volt::test('pages.auth.forgot-password')
             ->set('email', $user->email)

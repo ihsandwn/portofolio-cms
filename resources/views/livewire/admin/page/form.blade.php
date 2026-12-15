@@ -9,15 +9,15 @@
 
     <form wire:submit="save" class="space-y-8" x-data="{ lang: 'en' }">
         <div class="flex gap-0.5 p-0.5 bg-surface-container-high border border-outline-variant/20 w-fit">
-            <button type="button" @click="lang = 'en'" :class="lang === 'en' ? 'bg-primary text-on-primary' : 'text-secondary hover:text-on-background'" class="px-4 py-2 font-label text-[10px] uppercase tracking-wider transition-colors duration-blueprint">English</button>
-            <button type="button" @click="lang = 'id'" :class="lang === 'id' ? 'bg-primary text-on-primary' : 'text-secondary hover:text-on-background'" class="px-4 py-2 font-label text-[10px] uppercase tracking-wider transition-colors duration-blueprint">Indonesia</button>
+            <button type="button" @click="lang = 'en'" x-bind:aria-pressed="lang === 'en'" :class="lang === 'en' ? 'bg-primary text-on-primary' : 'text-secondary hover:text-on-background'" class="px-4 py-2 font-label text-[10px] uppercase tracking-wider transition-colors duration-blueprint">English</button>
+            <button type="button" @click="lang = 'id'" x-bind:aria-pressed="lang === 'id'" :class="lang === 'id' ? 'bg-primary text-on-primary' : 'text-secondary hover:text-on-background'" class="px-4 py-2 font-label text-[10px] uppercase tracking-wider transition-colors duration-blueprint">Indonesia</button>
         </div>
 
         <div class="bg-surface-container-lowest p-6 border border-outline-variant/20 space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Slug') }}</label>
-                    <input type="text" wire:model="slug" class="{{ $f }}">
+                    <label for="field-slug" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Slug') }}</label>
+                    <input id="field-slug" type="text" wire:model="slug" class="{{ $f }}">
                     @error('slug') <span class="text-error text-xs">{{ $message }}</span> @enderror
                 </div>
                 <div class="flex items-center pt-6">
@@ -30,13 +30,13 @@
 
             <div x-show="lang === 'en'" class="space-y-6">
                 <div>
-                    <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Title (EN)') }}</label>
-                    <input type="text" wire:model.live="title.en" class="{{ $f }}">
+                    <label for="field-title-en" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Title (EN)') }}</label>
+                    <input id="field-title-en" type="text" wire:model.live="title.en" class="{{ $f }}">
                     @error('title.en') <span class="text-error text-xs">{{ $message }}</span> @enderror
                 </div>
                 <div>
-                    <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Content (EN)') }}</label>
-                    <textarea wire:model="content.en" rows="10" class="{{ $f }} font-mono text-sm"></textarea>
+                    <label for="field-content-en" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Content (EN)') }}</label>
+                    <textarea id="field-content-en" wire:model="content.en" rows="10" class="{{ $f }} font-mono text-sm"></textarea>
                     <p class="text-xs text-secondary mt-1">{{ __('HTML is supported.') }}</p>
                     @error('content.en') <span class="text-error text-xs">{{ $message }}</span> @enderror
                 </div>
@@ -44,12 +44,12 @@
 
             <div x-show="lang === 'id'" class="space-y-6" style="display: none;">
                 <div>
-                    <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Title (ID)') }}</label>
-                    <input type="text" wire:model="title.id" class="{{ $f }}">
+                    <label for="field-title-id" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Title (ID)') }}</label>
+                    <input id="field-title-id" type="text" wire:model="title.id" class="{{ $f }}">
                 </div>
                 <div>
-                    <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Content (ID)') }}</label>
-                    <textarea wire:model="content.id" rows="10" class="{{ $f }} font-mono text-sm"></textarea>
+                    <label for="field-content-id" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Content (ID)') }}</label>
+                    <textarea id="field-content-id" wire:model="content.id" rows="10" class="{{ $f }} font-mono text-sm"></textarea>
                     <p class="text-xs text-secondary mt-1">{{ __('HTML is supported.') }}</p>
                 </div>
             </div>

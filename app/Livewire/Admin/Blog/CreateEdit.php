@@ -3,9 +3,10 @@
 namespace App\Livewire\Admin\Blog;
 
 use App\Models\BlogPost;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use Illuminate\Support\Str;
 
 class CreateEdit extends Component
 {
@@ -23,18 +24,6 @@ class CreateEdit extends Component
         'description' => '',
         'keywords' => '',
         'og_image' => '',
-    ];
-
-    protected $rules = [
-        'title' => 'required|min:3',
-        'slug' => 'required|unique:blog_posts,slug',
-        'content_blocks' => 'array',
-        'content_blocks.*.type' => 'required',
-        'content_blocks.*.data' => 'nullable', // Text
-        'content_blocks.*.url' => 'nullable|url', // Video
-        'content_blocks.*.images' => 'nullable', // Gallery
-        'content_blocks.*.file' => 'nullable', // PDF
-        'content_blocks.*.title' => 'nullable', // PDF Title
     ];
 
     public function mount($id = null)
@@ -62,19 +51,53 @@ class CreateEdit extends Component
             $this->seo_meta = array_merge([
                 'title' => '', 'description' => '', 'keywords' => '', 'og_image' => ''
             ], $this->post->seo_meta ?? []);
-        } else {
-            // Default empty block
-            // $this->addBlock('text');
         }
     }
 
-    // ... (keep intermediate methods: updatedTitle, addBlock, removeBlock, moveBlockUp/Down) ...
+    public function addBlock(string $type): void
+    {
+        abort_unless(in_array($type, ['text', 'gallery', 'video', 'pdf'], true), 422);
+        $this->content_blocks[] = $type === 'text' ? ['type' => 'text', 'data' => ''] : ['type' => $type];
+    }
+
+    public function removeBlock(int $index): void
+    {
+        if (isset($this->content_blocks[$index])) {
+            array_splice($this->content_blocks, $index, 1);
+        }
+    }
+
+    public function moveBlockUp(int $index): void
+    {
+        if (isset($this->content_blocks[$index], $this->content_blocks[$index - 1])) {
+            [$this->content_blocks[$index - 1], $this->content_blocks[$index]] =
+                [$this->content_blocks[$index], $this->content_blocks[$index - 1]];
+        }
+    }
+
+    public function moveBlockDown(int $index): void
+    {
+        $this->moveBlockUp($index + 1);
+    }
 
     public function save()
     {
+        abort_unless(auth()->user()?->hasRole('super-admin'), 403);
+        $saved = collect($this->post?->blocks);
+        $images = $saved->pluck('images')->flatten()->filter();
+        $files = $saved->pluck('file')->filter();
         $this->validate([
-            'title' => 'required',
+            'title' => 'required|string',
             'slug' => 'required|unique:blog_posts,slug,' . ($this->post->id ?? 'NULL'),
+            'content_blocks' => 'array',
+            'content_blocks.*.type' => 'required|in:text,gallery,image,video,pdf',
+            'content_blocks.*.images' => 'nullable|array',
+            'content_blocks.*.images.*' => Rule::forEach(fn ($image) => is_string($image)
+                ? [Rule::in($images)]
+                : ['image', 'max:12288']),
+            'content_blocks.*.file' => Rule::forEach(fn ($file) => is_string($file)
+                ? [Rule::in($files)]
+                : ['nullable', 'file', 'mimes:pdf', 'max:12288']),
         ]);
 
         // Process file uploads in content blocks
@@ -83,10 +106,10 @@ class CreateEdit extends Component
             $newBlock = $block;
 
             // Handle Gallery
-            if ($block['type'] === 'gallery' && isset($block['images']) && is_array($block['images'])) {
+            if (in_array($block['type'], ['gallery', 'image'], true) && isset($block['images'])) {
                 $imagePaths = [];
                 foreach ($block['images'] as $img) {
-                    if ($img instanceof \Illuminate\Http\UploadedFile) {
+                    if ($img instanceof UploadedFile) {
                         $imagePaths[] = $img->store('blog-gallery', 'public');
                     } else {
                         $imagePaths[] = $img;
@@ -97,7 +120,7 @@ class CreateEdit extends Component
 
             // Handle PDF
             if ($block['type'] === 'pdf' && isset($block['file'])) {
-                if ($block['file'] instanceof \Illuminate\Http\UploadedFile) {
+                if ($block['file'] instanceof UploadedFile) {
                     $newBlock['file'] = $block['file']->store('blog-ebooks', 'public');
                 }
             }
@@ -148,12 +171,13 @@ class CreateEdit extends Component
         ];
 
         if (!$this->post) {
-            $data['author_id'] = auth()->id() ?? \App\Models\User::first()->id;
+            $data['author_id'] = auth()->id();
             $this->post = BlogPost::create($data);
         } else {
             $this->post->update($data);
         }
 
+        $this->content_blocks = $processedBlocks;
         session()->flash('message', 'Post saved successfully.');
         // return redirect()->route('admin.blog.index'); 
     }

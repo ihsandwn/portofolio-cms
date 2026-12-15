@@ -1,59 +1,83 @@
-'use client';
+import { useState } from 'react';
+import { Export, type LabState } from '../../shared/Lab';
+import { csvCell, sentiments, topics, type SentimentResult } from '@/lib/schemas';
 
-import { Smile, Frown, Minus, Loader2 } from 'lucide-react';
-import type { Language, SentimentResult } from '@/lib/schemas';
+export default function ResultsDashboard({ result, lines, t }: {
+  result: SentimentResult; lines: string[]; t: LabState['t'];
+}) {
+  const [topic, setTopic] = useState('');
+  const [sentiment, setSentiment] = useState('');
+  const [edits, setEdits] = useState<Record<number, string>>({});
+  const labels = {
+    Positive: t('Positive', 'Positif'), Negative: t('Negative', 'Negatif'), Neutral: t('Neutral', 'Netral'),
+    Delivery: t('Delivery', 'Pengiriman'), Packaging: t('Packaging', 'Kemasan'), Price: t('Price', 'Harga'),
+    Product: t('Product', 'Produk'), Service: t('Service', 'Layanan'), Other: t('Other', 'Lainnya'),
+  };
+  const emotions = {
+    joy: t('Joy', 'Senang'), sadness: t('Sadness', 'Sedih'), anger: t('Anger', 'Marah'),
+    fear: t('Fear', 'Takut'), surprise: t('Surprise', 'Terkejut'),
+  };
+  const counts = topics.map(key => {
+    const matches = result.reviews.filter(row => row.topic === key);
+    return { key, total: matches.length, complaints: matches.filter(row => row.sentiment === 'Negative').length };
+  }).filter(row => row.total).sort((a, b) => b.complaints - a.complaints || b.total - a.total);
+  const rows = result.reviews.filter(row =>
+    (!topic || row.topic === topic) && (!sentiment || row.sentiment === sentiment)
+  ).sort((a, b) => sentiments.indexOf(b.sentiment) - sentiments.indexOf(a.sentiment) || a.id - b.id);
+  const action = t('Next step', 'Langkah berikutnya');
+  const reply = t('Reply draft', 'Draf balasan');
+  const header = ['ID', t('Review', 'Ulasan'), t('Topic', 'Topik'), t('Sentiment', 'Sentimen'), action, reply];
+  const values = rows.map(row => [String(row.id), lines[row.id - 1], labels[row.topic], labels[row.sentiment], row.action, edits[row.id] ?? row.reply]);
+  const csv = [header, ...values].map(row => row.map(csvCell).join(',')).join('\r\n');
+  const text = values.map(row => row.map((value, i) => header[i] + ' — ' + value).join('\n')).join('\n\n');
 
-interface ResultsDashboardProps {
-    result: SentimentResult | null;
-    loading: boolean;
-    language: Language;
-}
-
-const emotionLabels: Record<Language, Record<keyof SentimentResult['emotions'], string>> = {
-    en: { joy: 'Joy', sadness: 'Sadness', anger: 'Anger', fear: 'Fear', surprise: 'Surprise' },
-    id: { joy: 'Bahagia', sadness: 'Sedih', anger: 'Marah', fear: 'Takut', surprise: 'Terkejut' },
-};
-
-export default function ResultsDashboard({ result, loading, language }: ResultsDashboardProps) {
-    const copy = language === 'en'
-        ? { analyzing: 'Analyzing sentiment...', empty: 'Enter text to analyze sentiment', confidence: 'Confidence', emotions: 'Detected Emotions' }
-        : { analyzing: 'Menganalisis sentimen...', empty: 'Masukkan teks untuk dianalisis', confidence: 'Tingkat keyakinan', emotions: 'Emosi Terdeteksi' };
-
-    if (loading) {
-        return <div role="status" aria-live="polite" className="flex flex-col items-center justify-center h-64"><Loader2 aria-hidden="true" className="w-12 h-12 text-blue-500 animate-spin mb-4" /><p className="text-gray-500 dark:text-gray-400">{copy.analyzing}</p></div>;
-    }
-
-    if (!result) {
-        return <div className="flex flex-col items-center justify-center h-64 text-center"><div className="w-16 h-16 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mb-4"><Smile aria-hidden="true" className="w-8 h-8 text-gray-400" /></div><p className="text-gray-500 dark:text-gray-400">{copy.empty}</p></div>;
-    }
-
-    const icon = result.sentiment === 'Positive'
-        ? <Smile aria-hidden="true" className="w-12 h-12 text-green-500" />
-        : result.sentiment === 'Negative'
-            ? <Frown aria-hidden="true" className="w-12 h-12 text-red-500" />
-            : <Minus aria-hidden="true" className="w-12 h-12 text-gray-500" />;
-    const color = result.sentiment === 'Positive' ? 'text-green-600 dark:text-green-400' : result.sentiment === 'Negative' ? 'text-red-600 dark:text-red-400' : 'text-gray-600 dark:text-gray-400';
-    const sentiment = language === 'id' ? { Positive: 'Positif', Negative: 'Negatif', Neutral: 'Netral' }[result.sentiment] : result.sentiment;
-
-    return (
-        <div aria-live="polite" className="space-y-6">
-            <div className="text-center p-6 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-800/50 rounded-xl">
-                <div className="flex justify-center mb-3">{icon}</div>
-                <h3 className={`text-3xl font-bold ${color} mb-2`}>{sentiment}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">{copy.confidence}: {result.confidence}%</p>
-            </div>
-            <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg"><p className="text-sm text-gray-700 dark:text-gray-300">{result.explanation}</p></div>
-            <div className="space-y-3">
-                <h4 className="font-medium text-gray-700 dark:text-gray-300">{copy.emotions}</h4>
-                {Object.entries(result.emotions).map(([emotion, value]) => (
-                    <div key={emotion} className="space-y-1">
-                        <div className="flex justify-between text-sm"><span className="text-gray-600 dark:text-gray-400">{emotionLabels[language][emotion as keyof SentimentResult['emotions']]}</span><span className="text-gray-700 dark:text-gray-300 font-medium">{value}%</span></div>
-                        <div role="progressbar" aria-label={emotionLabels[language][emotion as keyof SentimentResult['emotions']]} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                            <div className="bg-gradient-to-r from-blue-900 to-blue-500 h-2 rounded-full" style={{ width: `${value}%` }} />
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
-    );
+  return <>
+    <div className="distribution">
+      {sentiments.map(key => <div key={key}>
+        <strong>{result.reviews.filter(row => row.sentiment === key).length}</strong>{labels[key]}
+      </div>)}
+    </div>
+    <p role="status">{result.explanation}</p>
+    <details>
+      <summary>{t('Model estimates', 'Perkiraan model')} · {labels[result.sentiment]}</summary>
+      <p>{t('Confidence', 'Keyakinan')} · {result.confidence}%</p>
+      {Object.entries(emotions).map(([key, label]) => {
+        const value = result.emotions[key as keyof typeof emotions];
+        return <label className="emotion" key={key}>{label} <meter value={value} max={100} /> {value}%</label>;
+      })}
+    </details>
+    <div className="stack">
+      <h3>{t('Topics by complaint count', 'Topik menurut jumlah keluhan')}</h3>
+      {counts.map(({ key, total, complaints }) => <div key={key} className="row">
+        <strong>{labels[key]}</strong>
+        <small>{complaints} {t('negative of', 'negatif dari')} {total}</small>
+      </div>)}
+    </div>
+    <div className="filters">
+      <label>{t('Topic', 'Topik')}
+        <select value={topic} onChange={e => setTopic(e.target.value)}>
+          <option value="">{t('All topics', 'Semua topik')}</option>
+          {counts.map(({ key }) => <option key={key} value={key}>{labels[key]}</option>)}
+        </select>
+      </label>
+      <label>{t('Sentiment', 'Sentimen')}
+        <select value={sentiment} onChange={e => setSentiment(e.target.value)}>
+          <option value="">{t('All', 'Semua')}</option>
+          {sentiments.map(key => <option key={key} value={key}>{labels[key]}</option>)}
+        </select>
+      </label>
+    </div>
+    <small role="status">{rows.length} / {result.reviews.length} · {t('Export includes visible reviews only.', 'Hanya ulasan yang tampil yang diekspor.')}</small>
+    {rows.length === 0 && <p>{t('No reviews match. Change a filter.', 'Tidak ada ulasan yang cocok. Ubah filter.')}</p>}
+    {rows.length > 0 && <Export text={text} csv={csv} file="customer-feedback" t={t} />}
+    {rows.map(row => <article key={row.id} className="stack feedback">
+      <h3>#{row.id} · {labels[row.topic]} · {labels[row.sentiment]}</h3>
+      <blockquote>{lines[row.id - 1]}</blockquote>
+      <p><strong>{action}</strong> · {row.action}</p>
+      <label>{reply} #{row.id}
+        <textarea rows={3} maxLength={1200} value={edits[row.id] ?? row.reply}
+          onChange={e => setEdits({ ...edits, [row.id]: e.target.value })} />
+      </label>
+    </article>)}
+  </>;
 }

@@ -12,6 +12,11 @@ class Index extends Component
 
     public $search = '';
 
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function delete($id)
     {
         $portfolio = Portfolio::findOrFail($id);
@@ -22,7 +27,8 @@ class Index extends Component
     public function render()
     {
         $portfolios = Portfolio::query()
-            ->when($this->search, fn($q) => $q->where('title', 'like', '%'.$this->search.'%'))
+            ->when($this->search, fn ($q) => $q->whereLike('title->en', '%'.$this->search.'%')
+                ->orWhereLike('title->id', '%'.$this->search.'%')->orWhereLike('slug', '%'.$this->search.'%'))
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 

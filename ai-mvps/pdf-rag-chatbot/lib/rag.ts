@@ -89,3 +89,20 @@ export function truncateToWords(text: string, maxWords: number): string {
   if (words.length <= maxWords) return text;
   return words.slice(0, maxWords).join(' ') + '...';
 }
+
+export function citedExcerpts(answer: string, matches: ChunkWithScore[]) {
+  const pages = new Set(Array.from(answer.matchAll(/\[p\.\s*(\d+)\]/gi), m => Number(m[1])));
+  if ([...pages].some(page => !matches.some(match => match.page === page))) return [];
+  return matches.filter(chunk => pages.has(chunk.page)).map(({ index, page, text }) => ({
+    index, page, text: truncateToWords(text, 300),
+  }));
+}
+
+// Calendar time in the agreement's own local clock, independent of the browser zone.
+export function calculateDeadline(start: string, amount: string, unit: 'days' | 'hours') {
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(start) || !/^\d{1,4}$/.test(amount) || Number(amount) < 1) return '';
+  const time = new Date(start + 'Z');
+  if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0, 16) !== start) return '';
+  time.setUTCHours(time.getUTCHours() + Number(amount) * (unit === 'days' ? 24 : 1));
+  return time.getUTCFullYear() <= 9999 ? time.toISOString().slice(0, 16).replace('T', ' ') : '';
+}

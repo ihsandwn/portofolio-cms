@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'template_type' => env('TEMPLATE_TYPE') === 'interactive' ? 'interactive' : 'editorial',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

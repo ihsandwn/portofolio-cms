@@ -20,7 +20,7 @@ new #[Layout('layouts.guest')] class extends Component
 
         Session::regenerate();
 
-        $this->redirectIntended(default: route('admin.dashboard', absolute: false));
+        $this->redirectIntended(default: route(auth()->user()->hasRole('super-admin') ? 'admin.dashboard' : 'profile', absolute: false));
     }
 }; ?>
 

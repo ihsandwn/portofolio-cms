@@ -10,12 +10,10 @@ class PortalRefactorTest extends TestCase
 {
     use RefreshDatabase;
     
-    // Use the seeded data
-    protected $seed = true;
-    
     public function setUp(): void
     {
         parent::setUp();
+        $this->seed([\Database\Seeders\PageSeeder::class, \Database\Seeders\PortfolioSeeder::class]);
         app()->setLocale('en');
     }
 
@@ -38,6 +36,20 @@ class PortalRefactorTest extends TestCase
         $response = $this->get('/portfolio');
         $response->assertStatus(200);
         $response->assertSee('Selected Work');
+    }
+
+    public function test_portfolio_editor_preserves_history_and_exposes_the_role_on_the_case_study(): void
+    {
+        $project = Portfolio::where('slug', 'satu-data-bkpm-portal')->firstOrFail();
+        $project->update(['meta_data' => ['reference' => 'case-1']]);
+        $date = $project->completed_at->toDateString();
+        \Livewire\Livewire::test(\App\Livewire\Admin\Portfolio\Form::class, ['portfolio' => $project])
+            ->assertSet('completed_at', $date)
+            ->set('role', 'Lead developer')
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame($date, $project->refresh()->completed_at->toDateString());
+        $this->assertSame('case-1', $project->meta_data['reference']);
+        $this->get(route('portfolio.show', $project->slug))->assertSeeText('Lead developer');
     }
 
     public function test_portfolio_show_is_accessible()
@@ -83,6 +95,9 @@ class PortalRefactorTest extends TestCase
 
         foreach ($projects as $project) {
             $this->assertNotEmpty($project->url, "{$project->slug} must have an MVP URL.");
+            config(['services.ai_lab.cache_store' => 'array', "services.ai_lab.apps.{$project->slug}" => [
+                'url' => $project->url, 'secret' => hash('sha256', $project->slug),
+            ]]);
 
             $this->get(route('ai-lab.show', $project->slug))
                 ->assertOk()
