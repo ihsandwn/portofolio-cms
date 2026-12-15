@@ -80,7 +80,6 @@
                     @endif
                 @endforeach
                 <a href="{{ route('contact') }}" class="small-only" data-contact>{{ __('Contact') }}</a>
-                <a href="{{ auth()->check() ? route('profile') : route('login') }}" class="small-only">{{ auth()->check() ? __('Profile') : __('Sign in') }}</a>
             </nav>
             <div class="top-actions">
                 <livewire:language-switch />
@@ -99,12 +98,6 @@
         <div>
             <a href="{{ route('contact') }}" data-contact>{{ __('Contact') }} <x-icon name="ArrowUpRight" /></a>
             <a data-contact href="https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114" rel="noopener noreferrer" target="_blank">LinkedIn</a>
-            @auth
-                <a href="{{ route('profile') }}">{{ __('Profile') }}</a>
-                @role('super-admin')<a href="{{ route('admin.dashboard') }}">{{ __('Dashboard') }}</a>@endrole
-            @else
-                <a href="{{ route('login') }}">{{ __('Sign in') }}</a>
-            @endauth
         </div>
     </footer>
 </body>
