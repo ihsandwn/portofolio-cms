@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Permissions') }}</h2>
+            <h1 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Permissions') }}</h1>
             <p class="text-secondary mt-1">{{ __('Available system permissions (Defined in Code).') }}</p>
         </div>
     </div>

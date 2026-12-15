@@ -1,125 +1,101 @@
-<div class="max-w-6xl mx-auto pt-32 py-12 px-4 sm:px-6 lg:px-10">
-    <nav class="flex mb-8 font-label text-[11px] uppercase tracking-wider text-secondary" aria-label="{{ __('Breadcrumb') }}">
-        <ol class="inline-flex items-center flex-wrap gap-x-2 gap-y-1">
-            <li><a href="/" wire:navigate class="hover:text-primary transition-colors duration-blueprint">{{ __('Home') }}</a></li>
-            <li><span class="text-outline-variant">/</span></li>
-            <li><a href="{{ route('ai-lab.index') }}" wire:navigate class="hover:text-primary transition-colors duration-blueprint">{{ __('AI Lab') }}</a></li>
-            <li><span class="text-outline-variant">/</span></li>
-            <li class="text-on-background font-headline font-medium truncate max-w-xs" aria-current="page">{{ $project->title }}</li>
-        </ol>
-    </nav>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
-        <div class="lg:col-span-2">
-            <header class="mb-8">
-                <div class="inline-block px-3 py-1 border border-outline-variant/30 bg-surface-container-low font-label text-[11px] uppercase tracking-[0.2em] text-primary mb-4">
-                     {{ $project->slug }}
-                </div>
-                <h1 class="font-headline text-4xl md:text-5xl font-bold text-on-background mb-6">{{ $project->title }}</h1>
-                <p class="text-xl text-secondary leading-relaxed">{{ $project->description }}</p>
-            </header>
-
-            <div class="bg-surface-container-low p-8 border border-outline-variant/20 mb-12">
-                 <h2 class="font-headline text-2xl font-bold text-on-background mb-6 flex items-center gap-3">
-                    <span class="w-8 h-8 bg-primary-container text-on-primary-container font-label text-xs flex items-center justify-center shrink-0">01</span>
-                    {{ __('Demonstration / Case Study') }}
-                </h2>
-                <div class="prose-blueprint">
-                    @safeHtml(Str::markdown($project->case_study ?? ''))
-                </div>
-            </div>
-        </div>
-
-        <div class="space-y-6">
-            <div class="bg-surface-container-lowest p-6 border border-outline-variant/20">
-                <h3 class="font-headline text-lg font-bold text-on-background mb-4">{{ __('Demo notes') }}</h3>
-                <dl class="space-y-4">
-                    <div>
-                        <dt class="font-label text-[11px] uppercase tracking-widest text-primary mb-1">{{ __('Intended use') }}</dt>
-                        <dd class="text-sm text-secondary">{{ __('AI Lab Intended Use') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="font-label text-[11px] uppercase tracking-widest text-primary mb-1">{{ __('Input handling') }}</dt>
-                        <dd class="text-sm text-secondary">{{ __('AI Lab Input Handling') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="font-label text-[11px] uppercase tracking-widest text-primary mb-1">{{ __('Output handling') }}</dt>
-                        <dd class="text-sm text-secondary">{{ __('AI Lab Output Handling') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="font-label text-[11px] uppercase tracking-widest text-primary mb-1">{{ __('Limitations') }}</dt>
-                        <dd class="text-sm text-secondary">{{ __('AI Lab Limitations') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="font-label text-[11px] uppercase tracking-widest text-primary mb-1">{{ __('Privacy & retention') }}</dt>
-                        <dd class="text-sm text-secondary">{{ __('AI Lab Retention') }}</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <div class="bg-surface-container-lowest p-6 border border-outline-variant/20">
-                 <h3 class="font-headline text-lg font-bold text-on-background mb-4">{{ __('Tech Stack') }}</h3>
-                 <div class="flex flex-wrap gap-2">
-                    @foreach($project->tech_stack ?? [] as $tech)
-                    <span class="px-3 py-1 bg-surface-container-high text-on-background font-label text-[11px] uppercase tracking-wider border border-outline-variant/20">{{ $tech }}</span>
-                    @endforeach
-                </div>
-            </div>
-
-             @if($project->repo_url || $project->url)
-            <div class="bg-surface-container-low p-6 border border-primary/30">
-                <h3 class="font-headline text-lg font-bold text-on-background mb-4">{{ __('Access') }}</h3>
-                <div class="flex flex-col gap-3">
-                    @if($project->url)
-                        @if($accessRequested)
-                            <div class="border border-primary-container bg-primary-container/30 p-4 text-center">
-                                <h4 class="text-primary font-headline font-bold text-lg mb-2">{{ __('Access Granted!') }}</h4>
-                                <p class="text-secondary text-sm mb-2">{{ __('Your secure session is ready.') }}</p>
-                                <p class="text-xs text-secondary mb-4">{{ __('Access expires after 10 minutes.') }}</p>
-                                @include('livewire.public.ai-lab.partials.handoff-form')
-                            </div>
-                        @else
-                            <div class="space-y-3">
-                                <div>
-                                    <label for="demo-email" class="sr-only">{{ __('Email address') }}</label>
-                                    <input
-                                        id="demo-email"
-                                        type="email"
-                                        wire:model="email"
-                                        placeholder="{{ __('Enter your email to access...') }}"
-                                        class="w-full min-h-11 border-0 border-b border-outline bg-surface-container-lowest text-on-background placeholder:text-on-surface-variant focus:border-b-2 focus:border-primary focus:ring-0 px-0 py-2.5 transition-[border-width] duration-blueprint"
-                                    >
-                                    @error('email')
-                                        <span class="text-error text-xs mt-1 block" role="alert" aria-live="polite">{{ $message }}</span>
-                                    @enderror
-                                </div>
-                                <button
-                                    type="button"
-                                    wire:click="requestAccess"
-                                    wire:loading.attr="disabled"
-                                    class="w-full min-h-11 flex items-center justify-center px-4 py-2.5 bg-primary text-on-primary font-label text-[11px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <span wire:loading.remove wire:target="requestAccess">{{ __('Request Access') }}</span>
-                                    <span wire:loading wire:target="requestAccess" class="flex items-center gap-2">
-                                        <svg class="animate-spin h-4 w-4 text-on-primary" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                        {{ __('Verifying...') }}
-                                    </span>
-                                </button>
-                                <p class="text-xs text-secondary text-center">
-                                    {{ __('AI Lab Privacy Notice') }}
-                                </p>
-                            </div>
-                        @endif
-                    @endif
-
-                    @if($project->repo_url)
-                     <a href="{{ $project->repo_url }}" target="_blank" rel="noopener noreferrer" class="w-full min-h-11 text-center px-4 py-2 bg-surface-container-high hover:bg-surface-container text-on-background font-label text-[11px] tracking-widest uppercase border border-outline-variant/30 transition-colors duration-blueprint mt-2">
-                        {{ __('View Code') }}
+<div>
+    @php
+        $audience = $project->labTool();
+        $live = $project->liveAudience();
+        $tool = \App\Models\Portfolio::LAB_TOOLS[$audience] ?? null;
+        $samples = collect($projects ?? [])->filter(fn ($item) => $item->labTool())->values();
+        $position = $samples->search(fn ($item) => $item->labTool() === $audience);
+        $next = $position !== false && $samples->count() > 1 ? $samples[($position + 1) % $samples->count()] : null;
+        $notes = [
+            'photo' => 'Use a public product photo. Check capacity, materials and safety claims with your supplier.',
+            'pdf' => 'Extracted PDF text and embeddings expire after 30 minutes by default. Cleanup runs on later uploads. Verify each deadline against the original agreement.',
+            'reviews' => 'Remove names and order numbers. Review each reply before sending it.',
+            'hr' => 'Use a fictional or anonymized résumé. Interviewers verify evidence and make every hiring decision.',
+        ];
+    @endphp
+    <nav class="tool-nav" aria-label="{{ __('AI Lab') }}">
+        <a href="{{ route('ai-lab.index').($tool && config('app.template_type') === 'interactive' ? '#'.$tool[0] : '') }}" class="back"><x-icon name="ArrowLeft" /> {{ __('AI Lab') }}</a>
+        <div>
+            @foreach($projects ?? [] as $item)
+                @if($other = \App\Models\Portfolio::LAB_TOOLS[$item->labTool()] ?? null)
+                    <a href="{{ route('ai-lab.show', $item->slug) }}" @if($item->labTool() === $audience) class="active" aria-current="page" @endif>
+                        <x-icon :name="$other[2]" size="17" /> {{ __(['photo'=>'Listing','pdf'=>'Contracts','reviews'=>'Feedback','hr'=>'Hiring'][$other[0]]) }}
                     </a>
-                    @endif
-                </div>
-            </div>
-            @endif
+                @endif
+            @endforeach
         </div>
+    </nav>
+    <header class="tool-heading">
+        <div>
+            <div class="label">{{ $tool ? __('Retail sample · Lagoon') : __('AI Laboratory') }}</div>
+            <h1>{{ $tool ? __($tool[4]) : $project->title }}</h1>
+        </div>
+        @if($live)<a class="action ghost" href="#live">{{ __('Try with your data') }} <x-icon name="ArrowDownRight" /></a>@endif
+    </header>
+    @if($tool)
+        <div wire:ignore data-sample="{{ $tool[0] }}" data-tool="{{ $audience }}" data-assets="{{ asset('editorial') }}">
+            <p>{{ __($tool[3]) }}</p>
+            <noscript>{{ __('Enable JavaScript to run the sample.') }}</noscript>
+        </div>
+    @else
+        <p>{{ $project->description }}</p>
+    @endif
+    <div class="section-head next">
+        <a href="{{ route('contact') }}" data-contact class="text-link">{{ __('Discuss a similar tool') }} <x-icon name="ArrowUpRight" /></a>
+        @if($next)
+            <a href="{{ route('ai-lab.show', $next->slug) }}" class="text-link">{{ __('Next sample') }} · {{ __(\App\Models\Portfolio::LAB_TOOLS[$next->labTool()][1]) }} <x-icon name="ArrowRight" /></a>
+        @else
+            <a href="{{ route('ai-lab.index') }}" class="text-link">{{ __('Explore all tools') }} <x-icon name="ArrowRight" /></a>
+        @endif
     </div>
+
+    <section id="live" class="lab-access">
+        <div class="label">{{ __('Demonstration / Case Study') }}</div>
+        <h2 class="my-4">{{ $tool ? __($tool[1]) : $project->title }}</h2>
+        @if($tool)<p>{{ __($notes[$tool[0]]) }}</p>
+        @elseif($project->case_study)<article class="prose-blueprint">@safeHtml(Str::markdown($project->case_study))</article>@endif
+        <details>
+            <summary>{{ __('Demo notes') }} · {{ __('Privacy & retention') }}</summary>
+            <dl>
+                @foreach(['Intended use'=>'AI Lab Intended Use', 'Input handling'=>'AI Lab Input Handling', 'Output handling'=>'AI Lab Output Handling', 'Limitations'=>'AI Lab Limitations', 'Privacy & retention'=>'AI Lab Retention'] as $label=>$copy)
+                    <div><dt>{{ __($label) }}</dt><dd>{{ __($copy) }}</dd></div>
+                @endforeach
+                <div><dt>{{ __('Tech Stack') }}</dt><dd>{{ $tool ? 'Next.js · Gemini'.($tool[0] === 'pdf' ? ' · PostgreSQL' : '') : implode(' · ', $project->tech_stack ?? []) }}</dd></div>
+            </dl>
+        </details>
+        @if($live)
+            @if($accessRequested)
+                <div class="panel" role="status" x-data="{ sent: false, expired: false }"
+                     x-init="setTimeout(() => expired = true, Math.max(0, {{ $expiresAt }} * 1000 - Date.now()))">
+                    <h3 x-show="!expired">{{ __('Access Granted!') }}</h3>
+                    <p x-show="!sent && !expired">{{ __('Your secure session is ready.') }} {{ __('Access expires after 10 minutes.') }}</p>
+                    <p x-cloak x-show="sent && !expired">{{ __('Continue in the new tab. This link can only be used once.') }}</p>
+                    <p x-cloak x-show="expired">{{ __('Session expired. Your sample is still available.') }}</p>
+                    @include('livewire.public.ai-lab.partials.handoff-form')
+                    <button class="text-link" type="button" wire:click="resetAccess">{{ __('Request another session') }}</button>
+                </div>
+            @else
+                <form class="panel" wire:submit="requestAccess">
+                    <h3>{{ __('Live AI access') }}</h3>
+                    <p>{{ __('Two 10-minute sessions per tool, per email, each calendar month. Gemini processes live inputs.') }}</p>
+                    <label>{{ __('Email address') }}
+                        <input id="demo-email" type="email" autocomplete="email" maxlength="254" wire:model="email" required
+                               aria-describedby="privacy @error('email') email-error @enderror" placeholder="{{ __('Enter your email to access...') }}">
+                    </label>
+                    @error('email')<div role="alert" id="email-error">{{ $message }}</div>@enderror
+                    <p id="privacy" class="text-sm">{{ __('AI Lab Privacy Notice') }}</p>
+                    <button type="submit" class="action primary" wire:loading.attr="disabled">
+                        <span wire:loading.remove wire:target="requestAccess">{{ __('Request Access') }}</span>
+                        <span wire:loading wire:target="requestAccess">{{ __('Verifying...') }}</span>
+                        <x-icon name="ArrowRight" />
+                    </button>
+                </form>
+            @endif
+        @elseif($project->url || $tool)
+            <p role="status">{{ __('Live AI is unavailable right now.') }}</p>
+        @endif
+        @if(preg_match('~^https?://~i', (string)$project->repo_url))
+            <a href="{{ $project->repo_url }}" class="text-link" target="_blank" rel="noopener noreferrer">{{ __('View Code') }} <x-icon name="ArrowUpRight" /></a>
+        @endif
+    </section>
 </div>

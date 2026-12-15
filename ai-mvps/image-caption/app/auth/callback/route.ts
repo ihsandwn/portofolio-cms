@@ -19,7 +19,13 @@ export async function GET(request: NextRequest) {
         return NextResponse.redirect(new URL('/', request.url));
     }
 
-    const response = NextResponse.redirect(new URL('/', request.url));
+    // Keep the redirect on the host that received the session cookie.
+    const destination = new URLSearchParams();
+    destination.set('lang', request.nextUrl.searchParams.get('lang') === 'id' ? 'id' : 'en');
+    destination.set('until', String(session.expiresAt));
+    const response = new NextResponse(null, {
+        status: 303, headers: { Location: '/?' + destination, 'Cache-Control': 'no-store' },
+    });
     response.cookies.set(COOKIE_NAME, session.token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

@@ -36,18 +36,22 @@ async function call(path: string, body: Record<string, unknown>): Promise<Record
     }
 }
 
+function isLiveExpiry(value: unknown): value is number {
+    return typeof value === 'number' && Number.isSafeInteger(value) && value > Date.now() / 1000;
+}
+
 /** Redeem a single-use handoff code for an opaque session token. */
 export async function exchangeCode(code: string): Promise<{ token: string; expiresAt: number } | null> {
     if (!/^[A-Za-z0-9]{48}$/.test(code)) return null;
     const data = await call('exchange', { code });
-    if (!data || !accessTokenSchema.safeParse(data.token).success || typeof data.expires_at !== 'number') return null;
+    if (data?.audience !== AUDIENCE || !isLiveExpiry(data.expires_at) || !accessTokenSchema.safeParse(data.token).success) return null;
     return { token: data.token as string, expiresAt: data.expires_at };
 }
 
 /** Ask Laravel whether this opaque token is a live session for this app. */
-export async function verifySession(token: string | undefined): Promise<{ expiresAt: number } | null> {
+export async function verifySession(token: string | undefined) {
     if (!token || !accessTokenSchema.safeParse(token).success) return null;
     const data = await call('verify', { token });
-    if (!data || data.valid !== true || typeof data.expires_at !== 'number') return null;
-    return { expiresAt: data.expires_at };
+    if (data?.audience !== AUDIENCE || !isLiveExpiry(data.expires_at) || data.valid !== true) return null;
+    return { expiresAt: data.expires_at, templateType: data.template_type === 'interactive' ? 'interactive' : 'editorial' };
 }

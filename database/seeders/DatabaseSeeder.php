@@ -4,9 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -22,7 +20,8 @@ class DatabaseSeeder extends Seeder
         $user = User::factory()->create([
             'name' => 'Ichsan Dwi Nugraha',
             'email' => 'admin@ichsan.dev',
-            'password' => Hash::make('P@ssw0rd!~'), 
+            // Set the initial password through the reset link sent to the admin mailbox.
+            'password' => Str::password(32),
         ]);
 
         $user->assignRole('super-admin');

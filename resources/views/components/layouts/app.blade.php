@@ -7,34 +7,17 @@
     $siteName = 'Ichsan Dwi Nugraha';
     $siteTitle = $title ? $title . ' — ' . $siteName : __('Senior Full-Stack Developer') . ' — ' . $siteName;
     $siteDescription = $description ?? __('Site Description');
-    $siteImage = $image ?? asset('favicon.png');
+    $siteImage = $image ?: asset('editorial/social-'.config('app.template_type').'.jpg');
     $canonicalUrl = url()->current();
     $jsonLd = [
         '@context' => 'https://schema.org',
         '@type' => 'Person',
         'name' => $siteName,
-        'jobTitle' => __('Architect & AI Specialist'),
+        'jobTitle' => __('Senior full-stack engineer'),
         'url' => url('/'),
         'sameAs' => ['https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114'],
         'description' => $siteDescription,
     ];
-    $wireNavigate = function (string $url): bool {
-        if (str_starts_with($url, '#')) {
-            return false;
-        }
-        if (str_starts_with($url, 'mailto:') || str_starts_with($url, 'tel:')) {
-            return false;
-        }
-        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
-            return true;
-        }
-        $base = rtrim(config('app.url'), '/');
-
-        return str_starts_with($url, $base . '/') || $url === $base;
-    };
-
-    // Resolved once and shared by the desktop and mobile bars: honours the menu
-    // status, each item's status, and the status of any CMS page it links to.
     $navItems = \App\Models\Menu::navigation();
 
     $navUrl = function (string $url): string {
@@ -46,7 +29,7 @@
     };
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
+<html data-template="{{ config('app.template_type') }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,112 +55,56 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $siteTitle }}">
     <meta name="twitter:description" content="{{ $siteDescription }}">
+    <meta name="twitter:image" content="{{ $siteImage }}">
 
     <title>{{ $siteTitle }}</title>
 
-    <link rel="icon" href="{{ asset('favicon.png') }}" type="image/png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
+    <link rel="icon" type="image/svg+xml" href="{{ asset('editorial/mark-'.config('app.template_type').'.svg') }}">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="engagement" content="{{ url('/engagement') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     {{-- JSON-LD Structured Data --}}
-    <script type="application/ld+json">{!! json_encode($jsonLd, JSON_UNESCAPED_SLASHES) !!}</script>
+    <script type="application/ld+json">{!! json_encode($jsonLd, JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
 </head>
-<body class="bg-surface text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container flex flex-col min-h-screen">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-on-primary focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface">{{ __('Skip to content') }}</a>
-
-    <div class="fixed inset-0 z-[-1] bg-surface blueprint-grid pointer-events-none opacity-60"></div>
-    <div class="fixed top-0 left-6 h-full w-px bg-outline-variant/10 pointer-events-none z-0 hidden sm:block" aria-hidden="true"></div>
-    <div class="fixed top-0 right-6 h-full w-px bg-outline-variant/10 pointer-events-none z-0 hidden sm:block" aria-hidden="true"></div>
-
-    <nav x-data="{ open: false, scrolled: false }"
-         x-on:scroll.window="scrolled = (window.pageYOffset > 16)"
-         :class="scrolled ? 'bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/30' : 'bg-transparent border-b border-transparent'"
-         class="fixed w-full z-50 transition-all duration-blueprint border-b">
-        <div class="max-w-7xl mx-auto px-6">
-            <div class="flex justify-between h-16 items-center gap-4">
-                <a href="{{ url('/') }}"
-                   @if($wireNavigate(url('/'))) wire:navigate @endif
-                   class="flex items-center gap-2.5 group shrink-0 min-w-0"
-                   aria-label="{{ $siteName }} - Home">
-                    <span class="w-8 h-8 shrink-0 bg-primary flex items-center justify-center text-on-primary font-bold text-[10px] font-label tracking-tighter group-hover:bg-primary-dim transition-colors duration-blueprint">IDN</span>
-                    <span class="font-label text-sm font-bold tracking-tighter uppercase text-on-background truncate">{{ $siteName }}</span>
-                </a>
-
-                <div class="hidden md:flex items-center gap-8">
-                    @foreach($navItems as $item)
-                        @php
-                            $url = $navUrl($item->url);
-                            $useNavigate = $wireNavigate($url);
-                        @endphp
-                        <a href="{{ $url }}"
-                           @if($useNavigate) wire:navigate @endif
-                           class="font-headline text-[10px] uppercase tracking-[0.2em] font-medium text-secondary hover:text-on-background transition-colors duration-blueprint">{{ $item->title }}</a>
-                    @endforeach
-
-                    <livewire:language-switch />
-
-                    <span class="text-outline hidden lg:inline-flex" aria-hidden="true">
-                        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    </span>
-
-                    <a href="mailto:ichsanworkthings@gmail.com"
-                       class="px-4 py-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint shrink-0">
-                        {{ __('Contact Me') }}
-                    </a>
-                </div>
-
-                <button type="button" x-on:click="open = !open" class="md:hidden p-2 text-on-surface-variant hover:text-on-background transition-colors duration-blueprint" aria-label="{{ __('Toggle menu') }}">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+<body class="paper-site">
+    <a id="skip" href="#main">{{ __('Skip to content') }}</a>
+    <header class="top" x-data="{open:false}" x-on:keydown.escape.window="if(open){ open=false; $refs.menu.focus() }" x-on:click.outside="open=false" x-on:focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) open=false" x-on:resize.window="if (innerWidth > 975) open=false">
+        <div class="wrap top-inner">
+            <x-brand />
+            <nav id="navigation" x-bind:class="{open}" aria-label="{{ __('Navigation') }}" x-on:click="open=false">
+                @foreach($navItems as $item)
+                    @php($url = $navUrl($item->url))
+                    @if(preg_match('~^(?:/(?!/)|#|https?://|mailto:|tel:)~i', $url))
+                        <a href="{{ $url }}" @if(request()->is(trim($url, '/'), trim($url, '/').'/*')) aria-current="page" @endif>{{ $item->title }}</a>
+                    @endif
+                @endforeach
+                <a href="{{ route('contact') }}" class="small-only" data-contact>{{ __('Contact') }}</a>
+                <a href="{{ auth()->check() ? route('profile') : route('login') }}" class="small-only">{{ auth()->check() ? __('Profile') : __('Sign in') }}</a>
+            </nav>
+            <div class="top-actions">
+                <livewire:language-switch />
+                <a href="{{ route('contact') }}" data-contact class="action head-cta">{{ __('Let’s talk') }} <x-icon name="ArrowUpRight" /></a>
+                <button type="button" class="menu" x-ref="menu" aria-controls="navigation" x-bind:aria-expanded="open" aria-label="{{ __('Toggle menu') }}"
+                        x-on:click="open=!open; if(open) $nextTick(() => document.querySelector('#navigation a').focus())">
+                    <span x-show="!open"><x-icon name="Menu" size="24" /></span>
+                    <span x-show="open" x-cloak><x-icon name="X" size="24" /></span>
                 </button>
             </div>
         </div>
-
-        <div x-show="open"
-             x-cloak
-             x-transition:enter="transition ease-out duration-blueprint"
-             x-transition:enter-start="opacity-0 -translate-y-1"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-blueprint"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 -translate-y-1"
-             class="md:hidden bg-surface-container-lowest border-t border-outline-variant/30">
-            <div class="px-4 py-4 space-y-1">
-                @foreach($navItems as $item)
-                    @php
-                        $url = $navUrl($item->url);
-                        $useNavigate = $wireNavigate($url);
-                    @endphp
-                    <a href="{{ $url }}"
-                       @if($useNavigate) wire:navigate @endif
-                       class="block px-4 py-3 font-headline text-xs uppercase tracking-widest text-secondary hover:text-on-background hover:bg-surface-container-low transition-colors duration-blueprint">{{ $item->title }}</a>
-                @endforeach
-                <div class="pt-3 mt-3 border-t border-outline-variant/20">
-                    <livewire:language-switch />
-                </div>
-                <a href="mailto:ichsanworkthings@gmail.com" class="block px-4 py-3 mt-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase text-center">{{ __('Contact Me') }}</a>
-            </div>
-        </div>
-    </nav>
-
-    <main id="main" class="flex-grow">
-        {{ $slot }}
-    </main>
-
-    <footer class="bg-surface-container-low border-t border-outline-variant/20">
-        <div class="max-w-7xl mx-auto px-6 py-10 md:py-12">
-            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
-                <p class="font-label text-[9px] tracking-widest uppercase text-outline text-center md:text-left leading-relaxed max-w-md">
-                    &copy; {{ date('Y') }} {{ strtoupper($siteName) }} / {{ __('Architect & AI Specialist') }}
-                </p>
-                <div class="flex flex-wrap items-center justify-center gap-6 md:gap-8">
-                    <livewire:language-switch />
-                    <a href="mailto:ichsanworkthings@gmail.com" class="font-label text-[9px] tracking-widest uppercase text-outline hover:text-primary transition-colors duration-blueprint underline decoration-outline-variant/40 underline-offset-2">{{ __('Contact Me') }}</a>
-                    <a href="https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114" target="_blank" rel="noopener noreferrer" class="font-label text-[9px] tracking-widest uppercase text-outline hover:text-primary transition-colors duration-blueprint underline decoration-outline-variant/40 underline-offset-2" aria-label="LinkedIn">LinkedIn</a>
-                </div>
-            </div>
+    </header>
+    <main id="main" class="wrap" tabindex="-1">{{ $slot }}</main>
+    <footer class="wrap">
+        <div><x-brand /><span>© {{ date('Y') }}</span></div>
+        <div>
+            <a href="{{ route('contact') }}" data-contact>{{ __('Contact') }} <x-icon name="ArrowUpRight" /></a>
+            <a data-contact href="https://www.linkedin.com/in/ichsan-dwi-nugraha-694a6a114" rel="noopener noreferrer" target="_blank">LinkedIn</a>
+            @auth
+                <a href="{{ route('profile') }}">{{ __('Profile') }}</a>
+                @role('super-admin')<a href="{{ route('admin.dashboard') }}">{{ __('Dashboard') }}</a>@endrole
+            @else
+                <a href="{{ route('login') }}">{{ __('Sign in') }}</a>
+            @endauth
         </div>
     </footer>
 </body>

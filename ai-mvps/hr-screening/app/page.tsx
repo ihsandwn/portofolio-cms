@@ -1,95 +1,71 @@
 'use client';
 
 import { useState } from 'react';
-import { FileText, Target, TrendingUp } from 'lucide-react';
-import type { ScreeningApiResponse } from '@/lib/schemas';
-import ResumeUploader from '@/components/ResumeUploader';
-import JobDescriptionInput from '@/components/JobDescriptionInput';
+import { ArrowRight, ClipboardList, Files, RotateCcw } from 'lucide-react';
+import { Empty, Lab, Message, post, useLab } from '../../shared/Lab';
+import { UploadField } from '../../shared/UploadField';
+import { screeningApiResponseSchema, type ScreeningApiResponse } from '@/lib/schemas';
 import ScreeningResults from '@/components/ScreeningResults';
-import LanguageToggle from '@/components/LanguageToggle';
-
-export type Language = 'en' | 'id';
 
 export default function Home() {
-  const [jobDescription, setJobDescription] = useState('');
-  const [screeningResult, setScreeningResult] = useState<ScreeningApiResponse | null>(null);
-  const [language, setLanguage] = useState<Language>('en');
-
-  const handleJobDescriptionChange = (jd: string) => {
-    setJobDescription(jd);
-  };
-
-  const handleScreeningComplete = (result: ScreeningApiResponse) => {
-    setScreeningResult(result);
-  };
-
-  return (
-    <main className="min-h-screen p-4 md:p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <header className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <div className="flex-1" />
-            <div className="text-center flex-1">
-              <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-blue-900 via-blue-600 to-blue-400 bg-clip-text text-transparent mb-2">
-                {language === 'en' ? 'Automated HR Screening' : 'Screening HR Otomatis'}
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 text-lg">
-                {language === 'en' ? 'AI-assisted resume screening and job description matching' : 'Penyaringan resume dan pencocokan deskripsi pekerjaan dengan bantuan AI'}
-              </p>
-              <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" role="note">
-                {language === 'en'
-                  ? 'Resume and job description content is sent for AI processing. Do not upload sensitive information unless you are authorized to share it.'
-                  : 'Isi resume dan deskripsi pekerjaan dikirim untuk diproses AI. Jangan unggah informasi sensitif kecuali Anda berwenang membagikannya.'}
-              </p>
-            </div>
-            <div className="flex-1 flex justify-end">
-              <LanguageToggle onLanguageChange={setLanguage} />
-            </div>
-          </div>
-        </header>
-
-        {/* Main Content - 3 Column Grid */}
-        <div className="grid lg:grid-cols-3 gap-6 mb-6">
-          {/* JD Input */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 mb-4">
-              <Target aria-hidden="true" className="w-5 h-5 text-blue-500" />
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-                {language === 'en' ? 'Job Description' : 'Deskripsi Pekerjaan'}
-              </h2>
-            </div>
-            <JobDescriptionInput onChange={handleJobDescriptionChange} language={language} />
-          </div>
-
-          {/* Resume Upload */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 mb-4">
-              <FileText aria-hidden="true" className="w-5 h-5 text-blue-600" />
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-                {language === 'en' ? 'Upload Resume' : 'Unggah Resume'}
-              </h2>
-            </div>
-            <ResumeUploader jobDescription={jobDescription} onScreeningComplete={handleScreeningComplete} language={language} />
-          </div>
-
-          {/* Results */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 mb-4">
-              <TrendingUp className="w-5 h-5 text-blue-900" />
-              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
-                {language === 'en' ? 'Screening Results' : 'Hasil Screening'}
-              </h2>
-            </div>
-            <ScreeningResults result={screeningResult} language={language} />
-          </div>
-        </div>
-
-        {/* Footer */}
-        <footer className="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
-          <p>Powered by Gemini AI • Built with Next.js</p>
-        </footer>
-      </div>
-    </main>
+  const lab = useLab();
+  const { t, language, busy, setError } = lab;
+  const [job, setJob] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [result, setResult] = useState<ScreeningApiResponse | null>(null);
+  const example = t(
+    'Retail support associate at Lagoon\n• Resolve damaged orders and returns.\n• Document customer issues in a ticketing system.\n• Coordinate replacements with the warehouse.',
+    'Staf layanan pelanggan Lagoon\n• Tangani barang rusak dan retur.\n• Catat keluhan di sistem tiket.\n• Koordinasikan penggantian dengan gudang.'
   );
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file || !job.trim()) return;
+    lab.run(async () => {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('jobDescription', job);
+      form.set('language', language);
+      const response = await post('/api/screen', form);
+      setResult(screeningApiResponseSchema.parse(await response.json()));
+    });
+  }
+
+  return <Lab lab={lab} title={t('Interview prep', 'Persiapan wawancara')} note={t(
+    'Gemini processes the résumé and job description. Use fictional or anonymized data. Interviewers check the evidence and make all hiring decisions.',
+    'Isi resume dan deskripsi pekerjaan dikirim ke Gemini. Gunakan data fiktif atau anonim. Pewawancara memeriksa bukti dan mengambil keputusan rekrutmen.'
+  )}>
+    <form className="panel" onSubmit={submit}>
+      <h2><Files aria-hidden />{t('Role and résumé', 'Posisi dan CV')}</h2>
+      <div>
+        <label>{t('Job description', 'Deskripsi pekerjaan')}
+          <textarea required rows={6} maxLength={20000} disabled={busy} value={job} onChange={e => {
+            setJob(e.target.value); setResult(null); setError(0);
+          }} placeholder={t('Paste job duties and requirements…', 'Tempel tugas dan persyaratan…')} />
+        </label>
+        <div className="row">
+          <small>{job.length} / 20,000</small>
+          {!job && <button className="plain" type="button" onClick={() => setJob(example)}>{t('Use Lagoon role', 'Gunakan posisi Lagoon')}</button>}
+        </div>
+      </div>
+      <div className="stack">
+        <strong>{t('Anonymized résumé', 'CV anonim')}</strong>
+        <UploadField lab={lab} file={file} onChange={next => { setFile(next); setResult(null); }} />
+        <small>{t('Use a searchable PDF with 50–50,000 characters.', 'Gunakan PDF berisi 50–50.000 karakter yang bisa disalin.')}</small>
+      </div>
+      <Message lab={lab} invalid={t('Check the role and PDF text length.', 'Periksa posisi dan panjang teks PDF.')} />
+      <button className="primary" disabled={busy || !job.trim() || !file}>
+        {busy ? t('Preparing…', 'Menyiapkan…') : t('Prepare interview', 'Siapkan wawancara')} <ArrowRight size={18} aria-hidden />
+      </button>
+      {(file || job) && <button className="plain" type="button" disabled={busy} onClick={() => {
+        setJob(''); setFile(null); setResult(null); setError(0);
+      }}><RotateCcw size={16} aria-hidden /> {t('Start over', 'Mulai ulang')}</button>}
+    </form>
+    <section className="panel" id="output" tabIndex={-1} aria-labelledby="sheet" aria-busy={busy}>
+      <h2 id="sheet"><ClipboardList aria-hidden /> {t('Interview worksheet', 'Panduan wawancara')}</h2>
+      {result ? <ScreeningResults key={result.screenedAt} result={result} t={t} />
+        : <Empty lab={lab}>{t('Check each job criterion against résumé excerpts, then pick questions for the interview.',
+          'Periksa setiap kriteria berdasarkan kutipan CV, lalu pilih pertanyaan wawancara.')}</Empty>}
+    </section>
+  </Lab>;
 }

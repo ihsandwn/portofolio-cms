@@ -38,10 +38,10 @@ export async function POST(request: NextRequest) {
         const file = formData.get('file');
 
         if (!fields.success || !(file instanceof File)) {
-            return errorResponse('Invalid screening request.', 400);
+            return errorResponse('Invalid interview request.', 400);
         }
 
-        if (file.size === 0 || file.size > MAX_FILE_SIZE || file.name.length > 255) {
+        if (file.size === 0 || file.size > MAX_FILE_SIZE || file.name.length > 255 || !/\.pdf$/i.test(file.name)) {
             return errorResponse('Invalid resume file.', 400);
         }
 
@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
             await screenResume(resumeText, fields.data.jobDescription, fields.data.language)
         );
         if (!screening.success) {
-            console.error('[SCREEN] Invalid AI response', screening.error.flatten());
-            return errorResponse('Screening could not be completed.', 502);
+            console.error('[SCREEN] Invalid AI response');
+            return errorResponse('Interview worksheet could not be prepared.', 502);
         }
 
         return NextResponse.json({
@@ -68,9 +68,9 @@ export async function POST(request: NextRequest) {
             filename: file.name,
             ...screening.data,
             screenedAt: new Date().toISOString(),
-        });
-    } catch (error) {
-        console.error('[SCREEN] Request failed', error);
-        return errorResponse('Screening could not be completed.', 500);
+        }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch {
+        console.error('[SCREEN] Request failed');
+        return errorResponse('Interview worksheet could not be prepared.', 500);
     }
 }

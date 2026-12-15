@@ -7,19 +7,24 @@ use App\Models\Portfolio;
 
 use App\Models\AccessRequest;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Carbon\Carbon;
 
 class Show extends Component
 {
+    #[Locked]
     public $project;
     public $email;
+    #[Locked]
     public $accessRequested = false;
-    public $generatedUrl = null;
+    #[Locked]
     public $token = null;
+    #[Locked]
+    public ?int $expiresAt = null;
 
     protected $rules = [
-        'email' => 'required|email',
+        'email' => 'required|string|email|max:254',
     ];
 
     protected function messages(): array
@@ -39,48 +44,59 @@ class Show extends Component
 
     public function requestAccess()
     {
-        $this->validate();
-
-        // Monthly session budget: max 2 demo sessions per visitor email,
-        // per portfolio, per calendar month. Each grant expires 10 minutes
-        // after it is issued. Route-level throttling on the handoff endpoint
-        // remains the anti-abuse backstop (see routes/web.php).
-        $monthStart = Carbon::now()->startOfMonth();
-        $sessionsThisMonth = AccessRequest::where('portfolio_id', $this->project->id)
-            ->where('email', $this->email)
-            ->where('created_at', '>=', $monthStart)
-            ->count();
-
-        if ($sessionsThisMonth >= 2) {
-            $this->addError('email', __('Monthly access limit reached (2 sessions per month). Please try again next month.'));
+        if ($this->accessRequested) {
             return;
         }
+        $this->validate();
+        if (!$this->project->liveAudience()) {
+            $this->addError('email', __('Live AI is unavailable right now.'));
+            return;
+        }
+        $this->email = strtolower(trim($this->email));
+        $tool = $this->project->labTool();
 
-        // 2. Generate Token & Expiry
-        $token = Str::random(64);
-        $expiresAt = Carbon::now()->addMinutes(10);
+        DB::transaction(function () use ($tool) {
+            // Lock all aliases in the same order so simultaneous requests share one budget.
+            $ids = Portfolio::where('type', 'ai_agent')->orderBy('id')->lockForUpdate()->get()
+                ->filter(fn ($p) => $tool ? $p->labTool() === $tool : $p->is($this->project))
+                ->modelKeys();
+            abort_unless(in_array($this->project->id, $ids, true), 404);
 
-        // 3. Create Record (IP kept for audit; the monthly budget key is the email)
-        AccessRequest::create([
-            'portfolio_id' => $this->project->id,
-            'email' => $this->email,
-            'token' => hash('sha256', $token),
-            'status' => 'approved', // Option B: Auto-approve
-            'expires_at' => $expiresAt,
-            'ip_address' => request()->ip(),
-        ]);
+            $used = AccessRequest::whereIn('portfolio_id', $ids)
+                ->whereRaw('lower(email) = ?', [$this->email])
+                ->where('created_at', '>=', Carbon::now()->startOfMonth())->count();
+            if ($used >= 2) {
+                $this->addError('email', __('Monthly access limit reached (2 sessions per month). Please try again next month.'));
+                return;
+            }
 
-        $this->token = $token;
-        $this->generatedUrl = route('ai-lab.auth');
-        $this->accessRequested = true;
+            $token = Str::random(64);
+            $grant = AccessRequest::create([
+                'portfolio_id' => $this->project->id,
+                'email' => $this->email,
+                'token' => hash('sha256', $token),
+                'status' => 'approved',
+                'expires_at' => Carbon::now()->addMinutes(10),
+                'ip_address' => request()->ip(),
+            ]);
+            $this->token = $token;
+            $this->expiresAt = $grant->expires_at->timestamp;
+            $this->accessRequested = true;
+        });
+    }
+
+    public function resetAccess(): void
+    {
+        $this->reset('token', 'accessRequested', 'expiresAt');
     }
 
     public function render()
     {
-        return view('livewire.public.ai-lab.show')
+        $tool = Portfolio::LAB_TOOLS[$this->project->labTool()] ?? null;
+        return view('livewire.public.ai-lab.show', ['projects' => Portfolio::labProjects()])
             ->layout('components.layouts.app', [
-                'title' => $this->project->title,
-                'description' => $this->project->description
+                'title' => $tool ? __($tool[1]) : $this->project->title,
+                'description' => $tool ? __($tool[3]) : $this->project->description
             ]);
     }
 }

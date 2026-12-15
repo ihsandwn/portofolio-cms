@@ -58,6 +58,14 @@ Route::get('/blog/{slug}', App\Livewire\Public\Blog\Show::class)->name('blog.sho
 // New Portal Pages
 Route::get('/about', App\Livewire\Public\About::class)->name('about');
 Route::get('/services', App\Livewire\Public\Services\Index::class)->name('services.index');
+Route::view('/contact', 'contact')->name('contact');
+
+Route::post('/engagement/{event}/{tool}', function (string $event, string $tool) {
+    abort_unless(($event === 'contact' && $tool === 'site')
+        || ($event === 'sample' && isset(App\Models\Portfolio::LAB_TOOLS[$tool])), 404);
+    App\Models\Engagement::count($event, $tool);
+    return response()->noContent();
+})->middleware('throttle:30,1,engagement')->name('engagement');
 
 Route::get('/portfolio', App\Livewire\Public\Portfolio\Index::class)->name('portfolio.index');
 Route::get('/portfolio/{slug}', App\Livewire\Public\Portfolio\Show::class)->name('portfolio.show');
@@ -67,7 +75,7 @@ Route::get('/ai-lab/{slug}', App\Livewire\Public\AiLab\Show::class)->name('ai-la
 
 // POST handoff: consumes grant, mints a 60-second audience-bound code, redirects
 // to the app callback with ?code=... (no grant token in URL).
-Route::post('/ai-lab/auth', [App\Http\Controllers\Auth\AiLabAuthController::class, 'handoff'])->middleware('throttle:20,1')->name('ai-lab.auth');
+Route::post('/ai-lab/auth', [App\Http\Controllers\Auth\AiLabAuthController::class, 'handoff'])->middleware('throttle:20,1,lab-handoff')->name('ai-lab.auth');
 
 // Legacy GET route kept so existing Blade links return 405→show instead of leaking
 // a token. The token param is ignored and the user lands on the project page.
@@ -83,10 +91,10 @@ Route::get('storage/{path}', function (string $path) {
         abort(404);
     }
     $filePath = realpath(storage_path('app/public/' . $path));
-    if ($filePath === false || ! str_starts_with($filePath, $basePath) || ! is_file($filePath)) {
+    if ($filePath === false || ! str_starts_with($filePath, $basePath.DIRECTORY_SEPARATOR) || ! is_file($filePath)) {
         abort(404);
     }
-    return response()->file($filePath);
+    return response()->file($filePath, ['X-Content-Type-Options' => 'nosniff']);
 })->where('path', '.*');
 
 require __DIR__.'/auth.php';

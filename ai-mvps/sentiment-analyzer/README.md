@@ -1,59 +1,20 @@
-# Sentiment Analyzer
+# Customer feedback
 
-Next.js sentiment analyzer backed by Gemini. Supports English and Indonesian UI/output explanations.
+Paste one review per line or use Lagoon's sample batch. Remove names and order numbers. Check recurring complaints, filter by topic and sentiment, and edit draft replies. Copy or export only visible rows as CSV. Review all responses before sending.
 
-## Setup
-
-Create `.env.local`:
-
-```env
-GEMINI_API_KEY=your_gemini_key
-GEMINI_MODEL=gemini-2.5-flash
-LARAVEL_API_URL=http://localhost:8000
-```
-
-Start Laravel CMS, open its AI Lab, and enter this app through Laravel's generated callback. The callback validates its 64-character access token against Laravel before setting a 10-minute HTTP-only cookie.
-
-```bash
-npm install
-npm run dev
-```
-
-Open `http://localhost:3001` through Laravel AI Lab access.
-
-## Commands
-
-```bash
-npm test
-npm run lint
-npm run typecheck
-npm run build
-```
+See [AI Lab setup](../README.md) for port 3001, environment variables, Laravel sessions and checks.
 
 ## API
 
-`POST /api/analyze` requires a validated access cookie and same-origin browser request.
+`POST /api/analyze` requires a Laravel-verified session and a same-origin request. Submit JSON with `text` (up to 5,000 characters and 12 nonempty lines) and optional `language` (`en` or `id`).
 
 ```json
 {
-  "text": "I love this product.",
+  "text": "The mug arrived chipped.\nLove the green finish.",
   "language": "en"
 }
 ```
 
-Response fields are schema-validated: `sentiment`, `confidence`, `emotions`, `explanation`, and `analyzedAt`.
+Each entry in `reviews` contains the one-based input `id`, `topic`, `sentiment`, `action` and `reply`. The server requires one result per review, including repeated reviews. Summary fields include `sentiment`, `confidence`, `emotions`, `explanation` and `analyzedAt`. Confidence and emotions are model estimates.
 
-## Security
-
-- Laravel callback token validation before cookie creation and API usage
-- HTTP-only, same-site access cookie
-- Same-origin API enforcement
-- In-memory limit: 10 requests per IP/token per 10 minutes
-- Zod validation at request, Gemini response, and client response boundaries
-- Gemini JSON-only output with untrusted input boundaries
-- Generic server errors without provider details
-- CSP, clickjacking, MIME-sniffing, referrer, and permissions headers
-
-## Limits
-
-Text input is limited to 5,000 characters. The in-memory rate limiter resets on deployment or process restart.
+The app escapes formula-like cells in CSV files. The process-local limit is 10 requests per IP and session in 10 minutes.

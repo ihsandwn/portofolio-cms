@@ -27,8 +27,8 @@ Route::prefix('mvp')->group(function () {
 
     // AI Lab app-to-app exchange. Apps authenticate with their own shared secret;
     // callers never mint access from a query parameter or cookie shape.
-    Route::post('/auth/exchange', [App\Http\Controllers\Auth\AiLabAuthController::class, 'exchange'])->middleware('throttle:60,1');
-    Route::post('/auth/verify', [App\Http\Controllers\Auth\AiLabAuthController::class, 'verify'])->middleware('throttle:60,1');
+    Route::post('/auth/exchange', [App\Http\Controllers\Auth\AiLabAuthController::class, 'exchange'])->middleware('throttle:60,1,lab-api');
+    Route::post('/auth/verify', [App\Http\Controllers\Auth\AiLabAuthController::class, 'verify'])->middleware('throttle:60,1,lab-api');
 });
 
 // Protected API routes (require Sanctum authentication)
@@ -60,12 +60,12 @@ Route::middleware('auth:sanctum')->group(function () {
         return response()->json([
             'token' => $token->plainTextToken,
             'user' => $request->user()->only(['id', 'name', 'email']),
-        ]);
+        ])->header('Cache-Control', 'no-store');
     });
 
     // Revoke all MVP tokens
     Route::delete('/mvp/tokens', function (Request $request) {
-        $request->user()->tokens()->where('name', 'like', '%mvp%')->delete();
+        $request->user()->tokens()->whereJsonContains('abilities', 'mvp-access')->delete();
 
         return response()->json([
             'message' => 'All MVP tokens revoked successfully',

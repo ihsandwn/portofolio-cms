@@ -23,7 +23,7 @@ const laravelStub = () => vi.fn(async (_url: string, init?: RequestInit) => {
   const body = JSON.parse(String(init?.body ?? '{}'));
   const valid = /^[A-Za-z0-9]{64}$/.test(String(body.token ?? ''));
   return new Response(JSON.stringify(valid
-    ? { valid: true, expires_at: Math.floor(Date.now() / 1000) + 600 }
+    ? { valid: true, audience: AUDIENCE, expires_at: Math.floor(Date.now() / 1000) + 600 }
     : { valid: false }), { status: 200 });
 });
 
@@ -37,7 +37,7 @@ afterAll(() => { db.close(); vi.unstubAllGlobals(); });
 
 import { POST } from './route';
 import { documentCount } from '@/lib/storage';
-import { COOKIE_NAME } from '@/lib/laravel-auth';
+import { AUDIENCE, COOKIE_NAME, exchangeCode, verifySession } from '@/lib/laravel-auth';
 
 function pdf(text: string): Buffer {
   const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`;
@@ -71,9 +71,24 @@ function upload(name = 'guide.pdf', token: string | null = TOKEN_A) {
   }));
 }
 
-describe('POST /api/upload', () => {
-  afterEach(() => { vi.restoreAllMocks(); embedText.mockReset(); streamGroundedAnswer.mockReset(); vi.stubGlobal('fetch', laravelStub()); });
+afterEach(() => { vi.restoreAllMocks(); embedText.mockReset(); streamGroundedAnswer.mockReset(); vi.stubGlobal('fetch', laravelStub()); });
 
+it('accepts only live Laravel sessions for this app on exchange and verification', async () => {
+  const code = 'c'.repeat(48);
+  const now = Math.floor(Date.now() / 1000);
+  const session = { token: TOKEN_A, valid: true, audience: AUDIENCE, expires_at: now + 600 };
+  vi.stubGlobal('fetch', async () => Response.json(session));
+  expect(await exchangeCode(code)).toEqual({ token: TOKEN_A, expiresAt: session.expires_at });
+  expect(await verifySession(TOKEN_A)).toEqual({ expiresAt: session.expires_at, templateType: 'editorial' });
+
+  for (const invalid of [{ audience: 'hr-screening' }, { expires_at: now - 1 }, { expires_at: now + 600.5 }]) {
+    vi.stubGlobal('fetch', async () => Response.json({ ...session, ...invalid }));
+    expect(await exchangeCode(code)).toBeNull();
+    expect(await verifySession(TOKEN_A)).toBeNull();
+  }
+});
+
+describe('POST /api/upload', () => {
   it('parses a real PDF, embeds its text and stores the document', async () => {
     embedText.mockResolvedValue(embedding);
     const before = await documentCount();
@@ -104,6 +119,26 @@ describe('POST /api/upload', () => {
     expect((await chat(request())).status).toBe(401);
   });
 
+  it('streams safe excerpts from the uploaded PDF and handles missing evidence', async () => {
+    embedText.mockResolvedValue(embedding);
+    const uploaded = await (await upload()).json();
+    const ask = async (answer: string) => {
+      streamGroundedAnswer.mockResolvedValue((async function* () { yield { text: () => answer }; })());
+      const response = await chat(new NextRequest('http://localhost/api/chat', {
+        method: 'POST', headers: { cookie: `${COOKIE_NAME}=${TOKEN_A}` },
+        body: JSON.stringify({ documentId: uploaded.document.id, question: 'Where?', language: 'id', includeSources: true }),
+      }));
+      expect(response.headers.get('content-type')).toContain('application/x-ndjson');
+      return (await response.text()).trim().split('\n').map(line => JSON.parse(line));
+    };
+    const events = await ask('Di Andes [p. 1].');
+    expect(events).toEqual([
+      { delta: 'Di Andes [p. 1].' },
+      { answer: 'Di Andes [p. 1].', sources: [{ page: 1, index: 1, text: 'Llamas live in the Andes' }] },
+    ]);
+    expect((await ask('Unsupported [p. 92]')).at(-1)).toEqual({ answer: 'Bukti terkait tidak ditemukan dalam dokumen.', sources: [] });
+  });
+
   it('rejects a forged token that Laravel does not recognise', async () => {
     const forged = 'z'.repeat(64);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ valid: false }), { status: 200 })));
@@ -115,14 +150,15 @@ describe('POST /api/upload', () => {
   });
 
   it('returns generic 500 and stores nothing when the embedding provider fails', async () => {
-    embedText.mockRejectedValue(new Error('provider failure'));
+    embedText.mockRejectedValue(new Error('Provider rejected private document text'));
     const before = await documentCount();
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const response = await upload();
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ error: 'Unable to process upload' });
+    expect(JSON.stringify(errors.mock.calls)).not.toContain('private document text');
     expect(await documentCount()).toBe(before);
   });
 

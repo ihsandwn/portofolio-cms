@@ -9,7 +9,7 @@ AI Lab, env baru (`AI_LAB_*`, `MVP_APP_SECRET`, `TRUSTED_PROXIES`), dan batasan
 
 ```text
 Pengunjung
-  ├─ https://domain-anda.com ......... Laravel (Hostinger, PHP 8.3+, MySQL)
+  ├─ https://domain-anda.com ......... Laravel (Hostinger, PHP ~8.3.36, MySQL)
   │    └─ POST /ai-lab/auth → 302 ke *.vercel.app/auth/callback?code=...
   ├─ 4 aplikasi Next.js (4 project Vercel terpisah)
   │    ├─ sentiment → verify ke Laravel → sesi 10 menit
@@ -71,8 +71,9 @@ jadi wajib Postgres + ekstensi pgvector (Neon paling mudah). Laravel sendiri
 
 ### 2.1 Persiapan hosting
 
-1. Pilih **PHP 8.3** (atau lebih baru) di panel Hostinger → PHP Configuration.
-   `composer.json` mewajibkan PHP `~8.3.36`.
+1. Pilih **PHP 8.3** di panel Hostinger → PHP Configuration. Pastikan versi PHP
+   untuk situs dan terminal minimal 8.3.36 dan di bawah 8.4 sesuai `composer.json`.
+   Untuk situs yang sudah aktif, ikuti [panduan pembaruan melalui File Manager dan Terminal](../CPANEL_DEPLOYMENT.md).
 2. Buat **1 database MySQL** + user (catat host, nama DB, user, password).
 3. Upload kode ke hosting, lalu arahkan domain ke folder **`public/`**
    (di shared hosting biasanya: isi `public_html` = isi folder `public/ Laravel`,
@@ -88,12 +89,14 @@ Salin dari `.env.example`, lalu atur minimum ini:
 | --- | --- | --- |
 | `APP_ENV` | `production` | — |
 | `APP_DEBUG` | `false` | Wajib false di production |
+| `TEMPLATE_TYPE` | `editorial` atau `interactive` | A mengutamakan proyek, B mengutamakan demo AI. Nilai lain memakai A. Cukup atur di Laravel. |
 | `APP_URL` | `https://domain-anda.com` | Tanpa trailing slash; redirect handoff memakai ini |
-| `APP_KEY` | hasil `php artisan key:generate` | Generate baru, jangan pakai key lokal |
+| `APP_KEY` | kunci khusus production | Buat sekali saat instalasi pertama. Pertahankan kunci lama saat memperbarui aplikasi. |
 | `DB_CONNECTION` | `mysql` | — |
 | `DB_HOST/PORT/DATABASE/USERNAME/PASSWORD` | kredensial MySQL Hostinger | — |
 | `SESSION_DRIVER` | `database` | — |
-| `CACHE_STORE` | `database` | Dipakai juga sebagai default `AI_LAB_CACHE_STORE` bila tidak diset |
+| `SESSION_SECURE_COOKIE` | `true` | Wajib HTTPS. Pertahankan `SESSION_HTTP_ONLY=true` dan `SESSION_SAME_SITE=lax`. |
+| `CACHE_STORE` | `database` | Tetapkan juga `AI_LAB_CACHE_STORE` secara eksplisit. |
 | `QUEUE_CONNECTION` | `sync` | Aman untuk shared hosting (tidak ada worker; app ini tidak antre job) |
 | `AI_LAB_CACHE_STORE` | `database` | Wajib bisa diakses proses web **dan** API (satu mesin = aman) |
 | `AI_LAB_SENTIMENT_URL` | URL Vercel modul sentiment | Contoh `https://ai-sentiment-anda.vercel.app` |
@@ -105,17 +108,35 @@ Salin dari `.env.example`, lalu atur minimum ini:
 
 ### 2.3 Perintah deploy (via SSH; jika tidak ada SSH, via Terminal di hPanel/File Manager + cron sekali jalan)
 
+Pada instalasi pertama saja, buat kunci dengan `php artisan key:generate` jika
+`APP_KEY` masih kosong. Simpan kunci tersebut untuk semua rilis berikutnya.
+
 ```bash
 composer install --no-dev --optimize-autoloader
-php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link   # jika gagal (shared hosting tanpa symlink), abaikan:
                            # route /storage/{path} sudah jadi fallback bawaan
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
-Setiap deploy berikutnya: ulangi `composer install`, `migrate --force`, lalu
-`optimize` (atau `optimize:clear` dulu bila mengubah `.env`).
+Untuk pembaruan keamanan 14 Desember 2026, gunakan lockfile yang sudah diuji.
+Jalankan `composer install --no-dev --optimize-autoloader` dan publikasikan hasil
+`npm ci` serta `npm run build` dari root proyek. Perbarui cache konfigurasi, rute,
+dan tampilan. Sertakan `public/editorial` untuk logo, ilustrasi dan lisensi font. Vite membangun font dari `resources/fonts`.
+Jalankan migrasi pada langkah sebelumnya sebelum membuka dashboard baru.
+Migrasi 14 Desember menambah tabel `engagement_counts`, melengkapi modul produk
+pada katalog lama, dan mengganti teks beranda yang masih sama dengan teks bawaan.
+Pertahankan kunci aplikasi dan data CMS yang sudah ada.
+
+Setelah versi ini terpasang di Laravel dan keempat aplikasi AI, perubahan
+`TEMPLATE_TYPE` cukup diikuti `php artisan config:cache` di Laravel. Muat ulang
+halaman. Sesi AI yang sudah aktif bisa memakai tampilan lama hingga 15 detik.
+Tidak perlu membangun ulang aset atau menerbitkan ulang aplikasi Vercel.
+
+Seeder baru membuat kata sandi admin acak. Pastikan email admin di seeder milik
+pengelola dan pengiriman email berfungsi sebelum instalasi pertama. Gunakan
+`/forgot-password` untuk membuat kata sandi. Jika akun lama masih memakai kata
+sandi bawaan, segera ganti melalui alur yang sama. Jangan jalankan ulang seeder.
 
 ### 2.4 Setelah deploy Laravel
 
@@ -143,6 +164,8 @@ Buat **4 project terpisah** (satu per modul), masing-masing:
 
 - **Root Directory**: `ai-mvps/sentiment-analyzer`, `ai-mvps/hr-screening`,
   `ai-mvps/image-caption`, `ai-mvps/pdf-rag-chatbot`.
+- Aktifkan **Include source files outside of the Root Directory in the Build Step**
+  agar setiap proyek bisa mengimpor komponen dan font dari `ai-mvps/shared`.
 - Framework preset: Next.js (default). Tidak perlu ubah build command.
 - Tambahkan environment variables di bawah, lalu **Redeploy** (env hanya berlaku
   untuk deployment baru).

@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Roles') }}</h2>
+            <h1 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Roles') }}</h1>
             <p class="text-secondary mt-1">{{ __('Define system roles and their permissions.') }}</p>
         </div>
 
@@ -31,7 +31,7 @@
                 @endif
             </div>
 
-            <h3 class="text-xl font-headline font-bold text-on-background mb-2 capitalize">{{ $role->name }}</h3>
+            <h2 class="text-xl font-headline font-bold text-on-background mb-2 capitalize">{{ $role->name }}</h2>
 
             <div class="mt-auto space-y-3 pt-4 border-t border-outline-variant/20">
                 <div class="flex justify-between text-sm">

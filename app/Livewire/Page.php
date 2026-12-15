@@ -18,6 +18,6 @@ class Page extends Component
 
     public function render()
     {
-        return view('livewire.page')->layout('components.layouts.app');
+        return view('livewire.page')->layout('components.layouts.app', ['title' => (string) $this->page->title]);
     }
 }

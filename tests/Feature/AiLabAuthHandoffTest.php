@@ -39,6 +39,14 @@ class AiLabAuthHandoffTest extends TestCase
         $this->post(route('ai-lab.auth'), ['token' => 'short'])->assertSessionHasErrors('token');
     }
 
+    public function test_cache_write_failure_keeps_grant_available_for_retry(): void
+    {
+        config(['cache.stores.unavailable' => ['driver' => 'null'], 'services.ai_lab.cache_store' => 'unavailable']);
+        $token = str_repeat('a', 64);
+        $this->post(route('ai-lab.auth'), compact('token'))->assertStatus(503);
+        $this->assertDatabaseHas('access_requests', ['token' => hash('sha256', $token)]);
+    }
+
     public function test_handoff_rejects_forged_or_expired_grant(): void
     {
         $this->post(route('ai-lab.auth'), ['token' => str_repeat('z', 64)])->assertStatus(401);

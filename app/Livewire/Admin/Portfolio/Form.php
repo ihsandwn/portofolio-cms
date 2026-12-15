@@ -5,12 +5,9 @@ namespace App\Livewire\Admin\Portfolio;
 use App\Models\Portfolio;
 use Illuminate\Support\Str;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 class Form extends Component
 {
-    use WithFileUploads;
-
     public Portfolio $portfolio;
     public $tech_stack_input = ''; 
     public $is_edit = false;
@@ -21,32 +18,34 @@ class Form extends Component
     public $description = []; // Changed to array
     public $type = 'web';
     public $client;
+    public ?string $completed_at = null;
+    public ?string $role = null;
     public $url;
     public $repo_url;
     public $case_study;
     public $is_featured = false;
 
-    // Image upload (TBD)
-    
     protected function rules()
     {
         return [
-            'title.en' => 'required|min:3',
+            'title.en' => 'required|string|min:3',
             'title.id' => 'nullable|string',
-            'slug' => 'required|unique:portfolios,slug,' . ($this->portfolio->id ?? 'NULL'),
-            'description.en' => 'nullable|max:255',
-            'description.id' => 'nullable|max:255',
+            'slug' => 'required|string|alpha_dash|max:255|unique:portfolios,slug,' . ($this->portfolio->id ?? 'NULL'),
+            'description.en' => 'nullable|string|max:255',
+            'description.id' => 'nullable|string|max:255',
             'type' => 'required|in:web,ai_agent,consulting',
-            'client' => 'nullable|string',
-            'url' => 'nullable|url',
-            'repo_url' => 'nullable|url',
+            'client' => 'nullable|string|max:255',
+            'role' => 'nullable|string|max:255',
+            'completed_at' => 'nullable|date_format:Y-m-d',
+            'url' => 'nullable|url:http,https|max:255',
+            'repo_url' => 'nullable|url:http,https|max:255',
             'tech_stack_input' => 'nullable|string', // "Laravel, Vue, AI"
             'case_study' => 'nullable|string',
             'is_featured' => 'boolean',
         ];
     }
 
-    public function mount(Portfolio $portfolio = null)
+    public function mount(?Portfolio $portfolio = null)
     {
         if ($portfolio && $portfolio->exists) {
             $this->portfolio = $portfolio;
@@ -58,6 +57,8 @@ class Form extends Component
             $this->title = $portfolio->title->getArrayCopy();
             $this->description = $portfolio->description->getArrayCopy();
             $this->tech_stack_input = implode(', ', $portfolio->tech_stack ?? []);
+            $this->completed_at = $portfolio->completed_at?->toDateString();
+            $this->role = $portfolio->meta_data['role'] ?? null;
         } else {
             $this->portfolio = new Portfolio();
         }
@@ -72,11 +73,12 @@ class Form extends Component
 
     public function save()
     {
-        $validated = $this->validate();
-
-        // Process Tech Stack
-        $tech_stack = array_map('trim', explode(',', $this->tech_stack_input));
-        $tech_stack = array_filter($tech_stack); // Remove empty strings
+        $this->validate();
+        $tech_stack = array_values(array_filter(array_map('trim', explode(',', (string) $this->tech_stack_input))));
+        $metadata = $this->portfolio->meta_data ?? [];
+        if ($this->role !== null || isset($metadata['role'])) {
+            $metadata['role'] = trim((string) $this->role) ?: null;
+        }
 
         $data = [
             'title' => $this->title,
@@ -89,7 +91,8 @@ class Form extends Component
             'tech_stack' => $tech_stack,
             'case_study' => $this->case_study,
             'is_featured' => $this->is_featured,
-            'completed_at' => now(), // Default for now
+            'completed_at' => $this->completed_at ?: null,
+            'meta_data' => $metadata ?: null,
         ];
 
         if ($this->is_edit) {

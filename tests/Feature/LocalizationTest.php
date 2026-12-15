@@ -12,7 +12,15 @@ class LocalizationTest extends TestCase
 {
     use RefreshDatabase;
     
-    protected $seed = true;
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([
+            \Database\Seeders\MenuSeeder::class,
+            \Database\Seeders\PageSeeder::class,
+            \Database\Seeders\BlogPostSeeder::class,
+        ]);
+    }
 
     public function test_locale_switching_persists_in_session()
     {

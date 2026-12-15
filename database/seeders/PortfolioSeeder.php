@@ -14,54 +14,41 @@ class PortfolioSeeder extends Seeder
     public function run(): void
     {
         $portfolios = [
-            // AI / Agentic Entries (Extrapolated & New)
+            // AI Lab slugs match the audiences configured for the four live apps.
             [
-                'title' => ['en' => 'RAG Knowledge retrieval System', 'id' => 'Sistem Knowledge Retrieval RAG'],
-                'description' => ['en' => 'A retrieval-augmented generation pipeline using Solr and Vector Databases to provide accurate context for LLMs.', 'id' => 'Pipeline RAG menggunakan Solr dan Vector DB untuk konteks LLM yang akurat.'],
-                'client' => 'Internal R&D',
-                'url' => 'http://localhost:3000',
+                'slug' => 'image-caption',
+                'title' => ['en' => 'Product listing', 'id' => 'Deskripsi produk'],
+                'description' => ['en' => 'Turn a photo into product copy and accessible alt text.', 'id' => 'Ubah foto menjadi deskripsi produk dan teks alternatif.'],
+                'url' => config('services.ai_lab.apps.image-caption.url') ?: 'http://localhost:3002',
                 'type' => 'ai_agent',
-                'tech_stack' => ['Python', 'LangChain', 'Solr', 'OpenAI', 'Pinecone'],
-                'case_study' => "## Problem\nGeneric LLMs lack specific domain knowledge.\n\n## Solution\nLeveraged my experience with Solr (from SKCK Online) to build a hybrid search engine that retrieves key documents before feeding them to GPT-4.\n\n## Outcome\nReduced hallucination rates by 40% and improved answer relevance.",
-                'meta_data' => ['model' => 'GPT-4o', 'vector_db' => 'Pinecone', 'latency' => '800ms'],
-                'completed_at' => '2024-12-01',
+                'tech_stack' => ['Next.js', 'Gemini'],
                 'is_featured' => true,
             ],
             [
-                'title' => ['en' => 'Automated HR Screening Agent', 'id' => 'Agen Screening HR Otomatis'],
-                'description' => ['en' => 'An autonomous agent that pre-screens resumes and matches them effectively against job descriptions.', 'id' => 'Agen otonom yang melakukan screening awal resume dan mencocokkannya dengan job description.'],
-                'client' => 'Elabram Systems (Concept)',
-                'url' => 'http://localhost:3003',
+                'slug' => 'pdf-rag-chatbot',
+                'title' => ['en' => 'Supplier terms', 'id' => 'Ketentuan pemasok'],
+                'description' => ['en' => 'Review supplier terms with page citations and an action list.', 'id' => 'Periksa kontrak dengan rujukan halaman dan daftar tindakan.'],
+                'url' => config('services.ai_lab.apps.pdf-rag-chatbot.url') ?: 'http://localhost:3000',
                 'type' => 'ai_agent',
-                'tech_stack' => ['Laravel', 'OpenAI', 'Livewire', 'PostgreSQL'],
-                'case_study' => "## Context\nBuilding on my HRIS experience, I designed an agentic workflow to automate the initial screening phase.\n\n## Implementation\nThe system parses PDF resumes, extracts key skills, and scores them against the JD using semantic matching.\n\n## Stack\nIntegrated directly into a Laravel queue worker for background processing.",
-                'meta_data' => ['tokens_per_resume' => 1500, 'accuracy' => '85%'],
-                'completed_at' => '2025-01-15',
-                'is_featured' => true,
-            ],
-
-            [
-                'title' => ['en' => 'Sentiment Analysis Agent (Alpha)', 'id' => 'Agen Analisis Sentimen (Alpha)'],
-                'description' => ['en' => 'Real-time sentiment analysis of customer feedback using BERT and OpenAI.', 'id' => 'Analisis sentimen umpan balik pelanggan secara real-time menggunakan BERT dan OpenAI.'],
-                'client' => 'Internal Lab',
-                'url' => 'http://localhost:3001',
-                'type' => 'ai_agent',
-                'tech_stack' => ['Python', 'BERT', 'FastAPI', 'React'],
-                'case_study' => "## Overview\nProject Alpha focuses on understanding customer emotion at scale.\n\n## Demo\nInput: 'The service was terrible but the food was great.'\nOutput: Mixed (Service: Negative, Food: Positive).",
-                'meta_data' => ['accuracy' => '92%', 'model' => 'BERT-Base'],
-                'completed_at' => '2025-02-01',
+                'tech_stack' => ['Next.js', 'Gemini', 'PostgreSQL'],
                 'is_featured' => true,
             ],
             [
-                'title' => ['en' => 'PDF RAG Chatbot (Beta)', 'id' => 'Chatbot PDF RAG (Beta)'],
-                'description' => ['en' => 'Chat with your PDF documents using a retrieval-augmented generation pipeline.', 'id' => 'Ngobrol dengan dokumen PDF Anda menggunakan pipeline RAG.'],
-                'client' => 'Internal Lab',
-                'url' => 'http://localhost:3000',
+                'slug' => 'sentiment-analyzer',
+                'title' => ['en' => 'Customer feedback', 'id' => 'Ulasan pelanggan'],
+                'description' => ['en' => 'Group customer feedback by theme and draft replies.', 'id' => 'Kelompokkan ulasan berdasarkan tema dan susun balasan.'],
+                'url' => config('services.ai_lab.apps.sentiment-analyzer.url') ?: 'http://localhost:3001',
                 'type' => 'ai_agent',
-                'tech_stack' => ['LangChain', 'Pinecone', 'OpenAI', 'Streamlit'],
-                'case_study' => "## Overview\nProject Beta allows users to upload manuals and ask questions.\n\n## Architecture\nUses Pinecone for vector storage and GPT-4 for answer synthesis.",
-                'meta_data' => ['context_window' => '16k', 'retrieval_speed' => '400ms'],
-                'completed_at' => '2025-02-15',
+                'tech_stack' => ['Next.js', 'Gemini'],
+                'is_featured' => true,
+            ],
+            [
+                'slug' => 'hr-screening',
+                'title' => ['en' => 'Interview prep', 'id' => 'Persiapan wawancara'],
+                'description' => ['en' => 'Review job criteria, résumé evidence and questions for interviewers.', 'id' => 'Tinjau kriteria, bukti CV dan pertanyaan untuk wawancara.'],
+                'url' => config('services.ai_lab.apps.hr-screening.url') ?: 'http://localhost:3003',
+                'type' => 'ai_agent',
+                'tech_stack' => ['Next.js', 'Gemini'],
                 'is_featured' => true,
             ],
 
@@ -123,9 +110,9 @@ class PortfolioSeeder extends Seeder
         ];
 
         foreach ($portfolios as $portfolio) {
-            $slug = Str::slug($portfolio['title']['en']);
+            $slug = $portfolio['slug'] ?? Str::slug($portfolio['title']['en']);
 
-            Portfolio::updateOrCreate(
+            Portfolio::firstOrCreate(
                 ['slug' => $slug],
                 array_merge($portfolio, ['slug' => $slug])
             );

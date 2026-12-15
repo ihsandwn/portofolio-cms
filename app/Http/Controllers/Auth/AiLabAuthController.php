@@ -29,8 +29,12 @@ class AiLabAuthController extends Controller
 
         if ($code) {
             $key = 'ai-lab:code:'.hash('sha256', $code);
-            $session = Cache::store(config('services.ai_lab.cache_store'))->pull($key);
+            $cache = Cache::store(config('services.ai_lab.cache_store'));
+            $session = $cache->get($key);
             abort_unless(is_array($session) && $session['audience'] === $request->input('audience') && $session['expires_at'] > now()->timestamp, 401);
+            // Claim once across workers. Cache::pull() reads and deletes separately.
+            abort_unless($cache->add($key.':claimed', true, 60), 401);
+            $cache->forget($key);
             $expiresAt = AccessRequest::whereKey($session['grant_id'])->where('status', 'approved')->where('expires_at', '>', now())->value('expires_at');
             abort_unless($expiresAt, 401);
             $session['expires_at'] = $expiresAt->timestamp;
@@ -44,6 +48,7 @@ class AiLabAuthController extends Controller
 
         $token = Str::random(64);
         abort_unless(Cache::store(config('services.ai_lab.cache_store'))->put('ai-lab:session:'.hash('sha256', $token), $session, $session['expires_at'] - now()->timestamp), 503);
+        \App\Models\Engagement::count('live', $session['audience']);
         return response()->json(['token' => $token, 'audience' => $session['audience'], 'expires_at' => $session['expires_at']])->header('Cache-Control', 'no-store');
     }
 
@@ -54,7 +59,12 @@ class AiLabAuthController extends Controller
         $session = Cache::store(config('services.ai_lab.cache_store'))->get('ai-lab:session:'.hash('sha256', $request->input('token')));
         abort_unless(is_array($session) && $session['audience'] === $request->input('audience') && $session['expires_at'] > now()->timestamp, 401);
         abort_unless(AccessRequest::whereKey($session['grant_id'])->where('status', 'approved')->where('expires_at', '>', now())->exists(), 401);
-        return response()->json(['valid' => true, 'audience' => $session['audience'], 'expires_at' => $session['expires_at']])->header('Cache-Control', 'no-store');
+        return response()->json([
+            'valid' => true,
+            'audience' => $session['audience'],
+            'expires_at' => $session['expires_at'],
+            'template_type' => config('app.template_type'),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function handoff(Request $request)
@@ -63,33 +73,21 @@ class AiLabAuthController extends Controller
         $hash = hash('sha256', $request->input('token'));
         $grant = AccessRequest::where('token', $hash)->where('status', 'approved')->where('expires_at', '>', now())->first();
         abort_unless($grant && $grant->portfolio, 401);
-        // Preferred: portfolio slug is exactly the audience key
-        // (see docs/ai-lab-auth.md). Fallback: match the portfolio URL against
-        // the configured app URLs — the same rule exchange() already uses —
-        // so portfolios seeded before the audience-slug convention still work.
-        // The fallback only applies when exactly one app URL matches.
-        $audience = $grant->portfolio->slug;
+        $audience = $grant->portfolio->liveAudience();
+        abort_unless($audience, 503);
         $app = config('services.ai_lab.apps.'.$audience);
-        if (! is_array($app)) {
-            $candidates = [];
-            foreach ((array) config('services.ai_lab.apps', []) as $key => $candidate) {
-                if (is_array($candidate) && ! empty($candidate['url'])
-                    && rtrim($grant->portfolio->url ?? '', '/') === rtrim($candidate['url'], '/')) {
-                    $candidates[$key] = $candidate;
-                }
-            }
-            if (count($candidates) === 1) {
-                $audience = (string) array_key_first($candidates);
-                $app = reset($candidates);
-            }
-        }
-        abort_unless(is_array($app) && strlen($app['secret'] ?? '') >= 32 && !empty($app['url']) && config('services.ai_lab.cache_store'), 503);
-        abort_unless(AccessRequest::whereKey($grant->id)->where('token', $hash)->update(['token' => null]) === 1, 401);
-
         $code = Str::random(48);
-        Cache::store(config('services.ai_lab.cache_store'))->put('ai-lab:code:'.hash('sha256', $code), [
+        $cache = Cache::store(config('services.ai_lab.cache_store'));
+        $key = 'ai-lab:code:'.hash('sha256', $code);
+        abort_unless($cache->put($key, [
             'audience' => $audience, 'grant_id' => $grant->id, 'expires_at' => now()->addSeconds(60)->timestamp,
-        ], 60);
-        return redirect()->away(rtrim($app['url'], '/').'/auth/callback?code='.$code);
+        ], 60), 503);
+        // Keep the grant usable if the cache write fails. Only the winner receives a code.
+        if (AccessRequest::whereKey($grant->id)->where('token', $hash)->update(['token' => null]) !== 1) {
+            $cache->forget($key);
+            abort(401);
+        }
+        return redirect()->away(rtrim($app['url'], '/').'/auth/callback?code='.$code.'&lang='.app()->getLocale())
+            ->header('Cache-Control', 'no-store');
     }
 }

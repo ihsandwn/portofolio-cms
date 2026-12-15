@@ -1,9 +1,7 @@
-<div class="pt-24 pb-16 min-h-screen bg-surface">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-10">
-        <h1 class="font-headline text-4xl md:text-5xl font-bold text-on-background mb-8">{{ $page->title }}</h1>
-
-        <div class="prose-blueprint">
-            @safeHtml($page->content ?? '')
-        </div>
-    </div>
+<div>
+    <article class="reading">
+        <header class="lead"><h1>{{ $page->title }}</h1></header>
+        <div class="prose-blueprint"><h2 class="sr-only">{{ __('Content') }}</h2>@safeHtml($page->content ?? '')</div>
+    </article>
+    <x-contact-cta />
 </div>

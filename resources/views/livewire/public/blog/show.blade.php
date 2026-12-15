@@ -1,29 +1,15 @@
-<div class="max-w-4xl mx-auto pt-32 py-12 px-4 sm:px-6 lg:px-10">
-    <nav class="flex mb-8 font-label text-[10px] uppercase tracking-wider text-secondary" aria-label="Breadcrumb">
-        <ol class="inline-flex items-center flex-wrap gap-x-2 gap-y-1">
-            <li class="inline-flex items-center">
-                <a href="/" wire:navigate class="hover:text-primary transition-colors duration-blueprint">Home</a>
-            </li>
-            <li>
-                <span class="text-outline-variant mx-1">/</span>
-            </li>
-            <li class="inline-flex items-center">
-                <a href="{{ route('blog.index') }}" wire:navigate class="hover:text-primary transition-colors duration-blueprint">Blog</a>
-            </li>
-            <li>
-                <span class="text-outline-variant mx-1">/</span>
-            </li>
-            <li aria-current="page">
-                <span class="text-on-background font-headline font-medium truncate max-w-[200px] sm:max-w-md block">{{ $post->title }}</span>
-            </li>
-        </ol>
-    </nav>
-
-    <header class="mb-8">
-        <h1 class="font-headline text-4xl font-extrabold text-on-background mb-4">{{ $post->title }}</h1>
-    </header>
-
-    <article class="max-w-none space-y-8 text-on-background">
+<div>
+    <div class="reading">
+        <nav class="flex gap-3 items-center mt-8" aria-label="{{ __('Breadcrumb') }}">
+            <a class="text-link" href="{{ url('/') }}">{{ __('Home') }}</a> /
+            <a class="text-link" href="{{ route('blog.index') }}">{{ __('Blog') }}</a>
+        </nav>
+        <header class="lead">
+            <div class="label">{{ $post->published_at?->locale(app()->getLocale())->translatedFormat('j M Y') }}</div>
+            <h1>{{ $post->title }}</h1>
+            <p>{{ $post->excerpt }}</p>
+        </header>
+        <article class="space-y-8">
         @foreach($post->blocks as $block)
             @if($block['type'] === 'text')
                 <x-blog.text :data="$block['data']" />
@@ -41,5 +27,13 @@
                 <x-blog.pdf :file="$block['file'] ?? ''" :title="$block['title'] ?? ''" />
             @endif
         @endforeach
-    </article>
+        </article>
+        @if($related_posts->isNotEmpty())
+            <h2 class="my-8">{{ __('More articles') }}</h2>
+            @foreach($related_posts as $related)
+                <a class="link-row" href="{{ route('blog.show', $related->slug) }}">{{ $related->title }} <x-icon name="ArrowRight" /></a>
+            @endforeach
+        @endif
+    </div>
+    <x-contact-cta />
 </div>

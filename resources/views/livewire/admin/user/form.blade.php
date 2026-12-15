@@ -3,26 +3,26 @@
 @endphp
 <div class="max-w-2xl mx-auto space-y-6">
     <div>
-        <h2 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ $user ? __('Edit User') : __('Create User') }}</h2>
+        <h1 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ $user ? __('Edit User') : __('Create User') }}</h1>
         <p class="text-secondary mt-1">{{ __('Manage user details and role assignments.') }}</p>
     </div>
 
     <form wire:submit="save" class="bg-surface-container-lowest border border-outline-variant/20 p-6 md:p-8 space-y-6">
         <div>
-            <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Full Name') }}</label>
-            <input wire:model="name" type="text" class="{{ $f }}">
+            <label for="field-name" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Full Name') }}</label>
+            <input id="field-name" wire:model="name" type="text" class="{{ $f }}">
             @error('name') <span class="text-error text-xs mt-1">{{ $message }}</span> @enderror
         </div>
 
         <div>
-            <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Email Address') }}</label>
-            <input wire:model="email" type="email" class="{{ $f }}">
+            <label for="field-email" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Email Address') }}</label>
+            <input id="field-email" wire:model="email" type="email" class="{{ $f }}">
             @error('email') <span class="text-error text-xs mt-1">{{ $message }}</span> @enderror
         </div>
 
         <div>
-            <label class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Password') }} {{ $user ? __('(Leave blank to keep current)') : '' }}</label>
-            <input wire:model="password" type="password" class="{{ $f }}">
+            <label for="field-password" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-2">{{ __('Password') }} {{ $user ? __('(Leave blank to keep current)') : '' }}</label>
+            <input id="field-password" wire:model="password" type="password" class="{{ $f }}">
             @error('password') <span class="text-error text-xs mt-1">{{ $message }}</span> @enderror
         </div>
 

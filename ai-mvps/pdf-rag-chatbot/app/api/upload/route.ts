@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   }
   try {
     const file = (await request.formData()).get('file');
-    if (!(file instanceof File) || file.size === 0 || file.size > MAX_FILE_SIZE) {
+    if (!(file instanceof File) || !/\.pdf$/i.test(file.name) || file.name.length > 255 || file.size === 0 || file.size > MAX_FILE_SIZE) {
       log('Invalid file object or size');
       return NextResponse.json(genericError, { status: 400 });
     }
@@ -73,10 +73,9 @@ export async function POST(request: NextRequest) {
         chunkCount: chunks.length,
         uploadedAt: document.uploadedAt
       }
-    });
-  } catch (error) {
-    // Safe category only: error message, never the uploaded document content.
-    log(`Request failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    log('Request failed');
     return NextResponse.json(genericError, { status: 500 });
   }
 }

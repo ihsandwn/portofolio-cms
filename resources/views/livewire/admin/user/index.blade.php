@@ -1,7 +1,7 @@
 <div class="space-y-6">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h2 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Users') }}</h2>
+            <h1 class="text-3xl font-headline font-bold text-on-background tracking-tight">{{ __('Users') }}</h1>
             <p class="text-secondary mt-1">{{ __('Manage system access and roles.') }}</p>
         </div>
 
@@ -14,7 +14,7 @@
     <div class="bg-surface-container-lowest border border-outline-variant/20 p-4 flex flex-col md:flex-row gap-4">
         <div class="relative flex-1">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-outline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-            <input wire:model.live.debounce.300ms="search" type="text" placeholder="{{ __('Search users by name or email...') }}" class="w-full bg-surface text-on-background border border-outline-variant/20 pl-10 pr-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant transition-shadow duration-blueprint">
+            <input wire:model.live.debounce.300ms="search" type="text" aria-label="{{ __('Search users by name or email...') }}" placeholder="{{ __('Search users by name or email...') }}" class="w-full bg-surface text-on-background border border-outline-variant/20 pl-10 pr-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-primary placeholder:text-on-surface-variant transition-shadow duration-blueprint">
         </div>
     </div>
 
@@ -23,10 +23,10 @@
             <table class="w-full text-left">
                 <thead>
                     <tr class="bg-surface-container-low border-b border-outline-variant/20 font-label text-[10px] font-bold uppercase tracking-wider text-primary">
-                        <th class="px-6 py-4">{{ __('Name') }}</th>
-                        <th class="px-6 py-4">{{ __('Role') }}</th>
-                        <th class="px-6 py-4">{{ __('Joined') }}</th>
-                        <th class="px-6 py-4 text-right">{{ __('Actions') }}</th>
+                        <th scope="col" class="px-6 py-4">{{ __('Name') }}</th>
+                        <th scope="col" class="px-6 py-4">{{ __('Role') }}</th>
+                        <th scope="col" class="px-6 py-4">{{ __('Joined') }}</th>
+                        <th scope="col" class="px-6 py-4 text-right">{{ __('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant/20">
@@ -43,7 +43,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4">
+                        <td data-label="{{ __('Role') }}" class="px-6 py-4">
                             @foreach($user->roles as $role)
                                 <span class="px-2.5 py-1 font-label text-[10px] uppercase tracking-wider bg-primary-container/40 text-on-primary-container border border-outline-variant/20">
                                     {{ $role->name }}
@@ -53,7 +53,7 @@
                                 <span class="px-2.5 py-1 font-label text-[10px] uppercase tracking-wider bg-surface-container-high text-secondary border border-outline-variant/20">{{ __('User') }}</span>
                             @endif
                         </td>
-                        <td class="px-6 py-4 text-sm text-secondary tabular-nums">
+                        <td data-label="{{ __('Joined') }}" class="px-6 py-4 text-sm text-secondary tabular-nums">
                             {{ $user->created_at->format('M d, Y') }}
                         </td>
                         <td class="px-6 py-4 text-right">

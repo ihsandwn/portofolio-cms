@@ -2,21 +2,35 @@
 # 🚀 CMS Portfolio (CMS Portofolio)
 
 A modern, high-performance Content Management System & Personal Portfolio built with **Laravel 12**, **Livewire 4**, and **TailwindCSS**.  
-Featuring a light "Technical Blueprint" public site, an AI Lab with four Next.js demo apps behind a server-to-server session exchange, and a fully containerized deployment strategy.
+Two portfolio designs with English and Indonesian pages, a matching CMS and four hands-on retail workflows in AI Lab.
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Laravel](https://img.shields.io/badge/laravel-12.x-red.svg)
 ![Livewire](https://img.shields.io/badge/livewire-4.x-pink.svg)
-![PHP](https://img.shields.io/badge/php-8.3+-777BB4.svg)
+![PHP](https://img.shields.io/badge/php-~8.3.36-777BB4.svg)
 
 ---
 
 ## ✨ Key Features
 
 ### 🎨 Premium UI/UX
--   **Public site**: Light "Technical Blueprint" theme (Inter + Space Grotesk, sharp corners, blueprint dot grid), bilingual EN/ID, keyboard-navigable with visible focus and reduced-motion support.
--   **Portfolio**: Table-first selected-work index; case-study pages separate summary, context/role, approach/evidence, and verified links. Measured outcomes are shown only when documented.
--   **AI Lab**: Catalogue of four Next.js demo apps (sentiment-analyzer, hr-screening, image-caption, pdf-rag-chatbot). Access is granted via a CSRF-protected POST handoff that mints a 60-second single-use code; apps exchange it server-to-server for an opaque session. See [docs/ai-lab-auth.md](docs/ai-lab-auth.md).
+-   **Design review** — Open [compare.html](design-review/compare.html) locally to compare both designs on desktop and mobile. The prototypes use local fixtures.
+-   **Portfolio** — Filterable project cards, case studies, services, writing and separate hiring and project inquiries. Self-hosted fonts, keyboard navigation and reduced motion support extend through account pages and the CMS.
+-   **[AI Lab](ai-mvps/README.md)** — Try public samples in the browser or request live access to four Next.js apps. A [server-to-server exchange](docs/ai-lab-auth.md) limits live sessions to two per tool and email per calendar month.
+-   **CMS dashboard** — View [anonymous aggregate counts](ai-mvps/DATABASE_INTEGRATION.md) for sample completions, live starts and contact clicks over 7 or 30 days.
+
+### Choose a design
+
+Set one line in the Laravel root `.env`. It controls public pages, sign-in, accounts, the CMS and all four AI apps.
+
+| Setting | Design |
+| --- | --- |
+| `TEMPLATE_TYPE=editorial` | A · Warm, project-first portfolio with an illustrated desk and a terracotta IDN seal. Default for missing or unknown values. |
+| `TEMPLATE_TYPE=interactive` | B · Dark, demo-first workspace with a product viewer, tool previews and a geometric IDN mark. |
+
+Edited CMS content stays in place. After changing a cached configuration run `php artisan config:cache` in production or `php artisan config:clear` locally. Reload open pages. Existing AI sessions may take up to 15 seconds to pick up the change on reload.
+
+Build and deploy the updated Laravel assets and all four apps once. Later template changes require no asset rebuild or per-app environment variable.
 
 ### 📚 Content System
 -   **Bilingual Support**: Full English & Indonesian localization for Blog Posts.
@@ -58,7 +72,9 @@ Featuring a light "Technical Blueprint" public site, an AI Lab with four Next.js
     composer install && npm install
     ```
 
-2.  **Run dev stack**
+2.  **Prepare the database** — Configure the local database and application key, then run `php artisan migrate`. Use `php artisan db:seed` only on a fresh database after verifying the administrator mailbox. Existing installations keep edited CMS content and legacy AI Lab URLs.
+
+3.  **Run dev stack**
     ```bash
     composer dev
     ```
@@ -70,7 +86,7 @@ Featuring a light "Technical Blueprint" public site, an AI Lab with four Next.js
 
 ## 📦 Deployment
 
-For detailed instructions on deploying to Staging or Production environments, please refer to the [Deployment Guide](DEPLOYMENT.md). For the current production topology (Laravel on Hostinger + 4 AI modules on Vercel + MySQL, latest code), see [docs/DEPLOYMENT-PRODUCTION.md](docs/DEPLOYMENT-PRODUCTION.md).
+For an existing site, follow the [Hostinger update guide for File Manager and Terminal](CPANEL_DEPLOYMENT.md). See [production setup](docs/DEPLOYMENT-PRODUCTION.md) for Laravel, MySQL and the four Vercel projects, or [Docker deployment](DEPLOYMENT.md) for container hosting.
 
 > [!NOTE]
 > See **[DEPLOYMENT.md](DEPLOYMENT.md)** for Docker Production strategies, Nginx config, and Environment setup.
