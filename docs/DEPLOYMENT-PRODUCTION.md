@@ -89,6 +89,7 @@ Salin dari `.env.example`, lalu atur minimum ini:
 | --- | --- | --- |
 | `APP_ENV` | `production` | — |
 | `APP_DEBUG` | `false` | Wajib false di production |
+| `AUTH_OWNER_EMAIL` | email akun CMS milik pengelola | Hanya email ini yang boleh masuk. Jangan biarkan kosong. |
 | `TEMPLATE_TYPE` | `editorial` atau `interactive` | A mengutamakan proyek, B mengutamakan demo AI. Nilai lain memakai A. Cukup atur di Laravel. |
 | `APP_URL` | `https://domain-anda.com` | Tanpa trailing slash; redirect handoff memakai ini |
 | `APP_KEY` | kunci khusus production | Buat sekali saat instalasi pertama. Pertahankan kunci lama saat memperbarui aplikasi. |

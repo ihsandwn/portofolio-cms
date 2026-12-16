@@ -18,6 +18,8 @@ return [
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
+    'owner_email' => env('AUTH_OWNER_EMAIL'),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Guards

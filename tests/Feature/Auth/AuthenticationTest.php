@@ -22,7 +22,7 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_authenticate_using_the_login_screen(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => config('auth.owner_email')]);
 
         $component = Volt::test('pages.auth.login')
             ->set('form.email', $user->email)
@@ -39,7 +39,7 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['email' => config('auth.owner_email')]);
 
         $component = Volt::test('pages.auth.login')
             ->set('form.email', $user->email)
@@ -48,6 +48,20 @@ class AuthenticationTest extends TestCase
         $component->call('login');
 
         $component
+            ->assertHasErrors()
+            ->assertNoRedirect();
+
+        $this->assertGuest();
+    }
+
+    public function test_other_users_can_not_authenticate(): void
+    {
+        $user = User::factory()->create();
+
+        Volt::test('pages.auth.login')
+            ->set('form.email', $user->email)
+            ->set('form.password', 'password')
+            ->call('login')
             ->assertHasErrors()
             ->assertNoRedirect();
 

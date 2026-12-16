@@ -18,6 +18,7 @@ For self-hosted cPanel deployment with the updated CMS Portfolio.
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://yourdomain.com
+AUTH_OWNER_EMAIL=your-existing-admin-email@example.com
 
 # Use file sessions/cache on shared hosting (simpler, no extra tables)
 SESSION_DRIVER=file

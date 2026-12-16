@@ -1,9 +1,6 @@
 @php
     $heading = match (request()->route()->getName()) {
         'login' => 'Welcome back',
-        'register' => 'Create account',
-        'password.request' => 'Forgot password?',
-        'password.reset' => 'Reset password',
         'verification.notice' => 'Verify email',
         default => 'Confirm password',
     };
@@ -25,9 +22,6 @@
             <span class="kicker">{{ __('Account') }}</span>
             <h1>{{ __($heading) }}</h1>
             {{ $slot }}
-            @if(request()->routeIs('login'))
-                <a class="studio-link" href="{{ route('register') }}">{{ __('Create account') }} <x-icon name="ArrowRight" /></a>
-            @endif
         </section>
         <a class="studio-link" href="{{ route('home') }}"><x-icon name="ArrowLeft" /> {{ __('Back to site') }}</a>
     </main>
