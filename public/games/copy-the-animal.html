@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Copy the Animal</title>
-<meta name="description" content="Tiru pose hewan bersama pemandu suara dalam bahasa Indonesia. Main dengan kamera, tombol atau layar sentuh.">
+<meta name="claude:search" content="A movement game for young children: a friendly animal on a forest stage strikes a pose, like a giraffe reaching high, a frog crouching or a flamingo on one foot, and the child copies it in front of the laptop camera to earn a star. The child sees a colourful stick buddy that moves with them. A copy-the-pose or Simon-says style camera exergame for kids, with a keyboard mode for testing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#2a1f45;--plum:#7b3fe4;--gold:#ffbf1f;--card:#fffaf2}
 *{box-sizing:border-box;min-width:0}
@@ -23,7 +26,7 @@ button:focus-visible{outline:4px solid #2a1f45;outline-offset:3px}
 .icon{width:52px;height:52px;border-radius:50%;background:rgba(255,250,242,.9);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 .icon svg{width:28px;height:28px}
 .icon[aria-pressed=false] .on,.icon[aria-pressed=true] .off{display:none}
-#mirror{position:fixed;right:12px;top:76px;width:170px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 4px 0 rgba(0,0,0,.25);border:3px solid #fff}
+#mirror{position:fixed;right:12px;bottom:12px;width:170px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 4px 0 rgba(0,0,0,.25);border:3px solid #fff}
 #mirror canvas{display:block;width:100%;aspect-ratio:4/3}
 #mirror span{position:absolute;left:8px;bottom:6px;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border-radius:10px;padding:1px 8px}
 #mirror span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px}
@@ -53,42 +56,41 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pl
 @media (max-width:520px){#mirror{width:110px}#starRow svg{width:28px;height:28px}.card{padding:22px 18px 18px}}
 @media (prefers-reduced-motion:reduce){.stars svg,#starRow svg{transition:none}}
 </style>
-<link href="main.css" rel="stylesheet">
 </head>
 <body>
-<canvas id="game" aria-label="Arena Copy the Animal"></canvas>
+<canvas id="game" aria-label="Copy the Animal play area"></canvas>
 <video id="cam" playsinline muted></video>
 
 <div id="hud">
-  <div id="starRow" aria-live="polite" aria-label="Bintang"></div>
+  <div id="starRow" aria-live="polite" aria-label="Stars"></div>
   <div id="tools">
-    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Efek suara"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#2a1f45"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
-    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#2a1f45"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   </div>
 </div>
-<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>Kamera aktif</span></div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
 
 <section id="start" class="panel">
   <div class="card">
     <h1>Copy the Animal</h1>
-    <p class="sub">Tiru gerakan hewan. Tahan posenya sampai lingkaran penuh!</p>
+    <p class="sub">An animal shows a pose. Copy it and hold still to win a star.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
-    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
-    <button class="big alt" id="keyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M7 14h10"/></svg>Tombol atau sentuhan</button>
-    <div class="seg" role="group" aria-label="Usia">
-      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
-      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
+    <button class="big alt" id="keyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#2a1f45" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M7 14h10"/></svg>Test with the space bar</button>
+    <div class="seg" role="group" aria-label="Age">
+      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
+      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
     </div>
-    <p class="note">Siapkan ruang gerak yang aman. Mundur tiga langkah agar tubuh terlihat utuh. Gambar kamera diproses di perangkat ini.</p>
+    <p class="note">Stand about three big steps back so the camera sees your child from head to toe. Feet in view adds the flamingo pose. The camera picture is processed on this computer and is never sent anywhere.</p>
   </div>
 </section>
 
 <section id="find" class="panel hidden">
   <div class="card">
     <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#7b3fe4" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-30 30M75 72l30 30M75 114l-20 46M75 114l20 46"/></g></svg>
-    <p class="sub" id="findMsg" style="margin-bottom:14px">Mundur sampai seluruh tubuhmu terlihat di kamera.</p>
-    <button class="big alt" id="findKeys">Pakai tombol atau sentuhan</button>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back until the camera can see you from head to toe.</p>
+    <button class="big alt" id="findKeys">Test with the space bar instead</button>
   </div>
 </section>
 
@@ -97,15 +99,12 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pl
     <div class="stars" id="stars"></div>
     <p class="tally" id="endN"></p>
     <div class="row">
-      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Lagi</button>
+      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
       <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
     </div>
   </div>
 </section>
 
-<script src="taman.js"></script>
-<script src="suara.js"></script>
-<script src="teman.js"></script>
 <script>
 {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
@@ -123,7 +122,7 @@ function store() { try { localStorage.setItem('copy-the-animal', JSON.stringify(
 let ac = null, master = null;
 function audioOn() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); coach.mix(master); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
     if (ac.state === 'suspended') ac.resume();
     master.gain.value = save.sound ? 0.9 : 0;
   } catch (e) { ac = null; }
@@ -141,38 +140,18 @@ const T = () => ac ? ac.currentTime : 0;
 const VOICE = {
   giraffe() { const t = T(); tone(220, t, 0.5, 'triangle', 0.15, 440); },
   bird() { const t = T(); [0, 0.12, 0.24].forEach(d => tone(1800, t + d, 0.09, 'sine', 0.15, 3200)); },
-  frog() { const t = T(); for (const d of [0, 0.16]) { tone(184, t + d, 0.15, 'triangle', 0.16, 93); tone(410, t + d, 0.09, 'sine', 0.055, 230); } },
+  frog() { const t = T(); tone(140, t, 0.12, 'square', 0.12, 110); tone(160, t + 0.16, 0.16, 'square', 0.12, 100); },
   bunny() { const t = T(); tone(300, t, 0.3, 'sine', 0.2, 900); },
   monkey() { const t = T(); tone(500, t, 0.15, 'triangle', 0.15, 800); tone(600, t + 0.2, 0.18, 'triangle', 0.15, 1000); },
-  penguin() { const t = T(); tone(660, t, 0.1, 'triangle', 0.12, 1050); tone(790, t + 0.12, 0.12, 'triangle', 0.1, 1300); },
+  penguin() { const t = T(); tone(900, t, 0.08, 'square', 0.08, 1400); tone(1000, t + 0.12, 0.08, 'square', 0.08, 1500); },
   kangaroo() { const t = T(); tone(120, t, 0.35, 'sine', 0.25, 380); },
-  flamingo() { const t = T(); tone(320, t, 0.22, 'triangle', 0.12, 260); tone(330, t + 0.26, 0.22, 'triangle', 0.12, 270); }
+  flamingo() { const t = T(); tone(320, t, 0.22, 'sawtooth', 0.08, 260); tone(330, t + 0.26, 0.22, 'sawtooth', 0.08, 270); }
 };
-let breeze;
 const sfx = {
-  flutter() {
-    if (!ac || !save.sound) return;
-    if (!breeze) {
-      breeze = ac.createBuffer(1, Math.round(ac.sampleRate * 0.35), ac.sampleRate);
-      const noise = breeze.getChannelData(0);
-      for (let i = 0; i < noise.length; i++) noise[i] = 2 * R() - 1;
-    }
-    const t = T(), src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    src.buffer = breeze; src.playbackRate.value = 1 + 0.12 * R();
-    f.type = 'bandpass'; f.frequency.setValueAtTime(450, t); f.frequency.exponentialRampToValueAtTime(2100, t + 0.26);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t + 0.1); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-    src.connect(f); f.connect(g); g.connect(master); src.start();
-  },
-  win() {
-    const t = T(); tone(210, t, 0.17, 'sine', 0.18, 92);
-    [523, 659, 784, 1047].forEach((f, i) => {
-      tone(f, t + i * 0.08, 0.38, 'triangle', 0.12);
-      tone(f * 2.01, t + i * 0.08, 0.58, 'sine', 0.04);
-    });
-  },
+  win() { if (!ac) return; const t = T(); [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.08, 0.3, 'triangle', 0.16)); },
   miss() { if (!ac) return; const t = T(); tone(500, t, 0.2, 'triangle', 0.1, 350); tone(420, t + 0.22, 0.3, 'triangle', 0.1, 300); },
-  hold(p) { const f = 540 + p * 580; tone(f, T(), 0.14, 'sine', 0.057, f * 1.12); tone(f * 2, T(), 0.09, 'sine', 0.018); },
-  tick(n) { tone(n ? 660 : 990, T(), n ? 0.15 : 0.35, 'triangle', 0.13); tone(170, T(), 0.1, 'sine', 0.12, 80); },
+  hold() { if (!ac) return; tone(700 + R() * 60, T(), 0.05, 'sine', 0.04); },
+  tick(n) { if (!ac) return; tone(n ? 660 : 990, T(), n ? 0.15 : 0.35, 'square', 0.12); },
   star(i) { if (!ac) return; const t = T(); tone(880 + i * 220, t, 0.5, 'sine', 0.25); tone(1320 + i * 330, t + 0.05, 0.4, 'triangle', 0.1); }
 };
 
@@ -180,84 +159,60 @@ const sfx = {
 const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0};
 const kid = {L: null, ok: false, baseY: null, sw0: 0.2, cx: 0.5, legs: false, legsN: 0, jumpSeen: 0};
 let inputMode = 'none'; // 'camera' | 'keys'
-let spaceDown = false, keySide = 0;
+let spaceDown = false;
 
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
 function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
 function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
 
 async function startCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    startMsg('Kamera tidak tersedia di sini. Gunakan tombol atau sentuhan.');
-    return false;
-  }
-  if ($('camBtn').disabled) return false;
-  const request = trk.request = {};
-  $('camBtn').disabled = true;
-  $('camLabel').textContent = 'Membuka kamera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('This browser has no camera access here. Open the game in Chrome or Edge on the laptop.'); return false; }
+  $('camLabel').textContent = 'Opening camera…';
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-    trk.stream = stream;
+    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
   } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan tombol atau sentuhan.');
-    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai tombol atau sentuhan.');
+    $('camLabel').textContent = 'Play with camera';
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this computer.');
+    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game.');
     return false;
   }
-  let p;
+  video.srcObject = trk.stream;
+  try { await video.play(); } catch (e) {}
+  $('camLabel').textContent = 'Getting the body tracker ready…';
   try {
-    video.srcObject = trk.stream;
-    await video.play();
-    if (request !== trk.request) return false;
-    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
     if (!trk.pose) {
       if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      if (request !== trk.request) return false;
-      p = new window.Pose({locateFile: f => MP + f});
+      const p = new window.Pose({locateFile: f => MP + f});
       p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
+      p.onResults(onPose);
       await withTimeout(p.initialize(), 45000);
-      if (request !== trk.request) { p.close?.(); return false; }
       trk.pose = p;
     }
   } catch (e) {
-    p?.close?.();
-    if (request !== trk.request) return false;
-    stopCamera();
-    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan tombol atau sentuhan.');
+    stopCamera(); $('camLabel').textContent = 'Play with camera';
+    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game.');
     return false;
   }
-  $('camLabel').textContent = 'Main dengan kamera';
-  $('camBtn').disabled = false;
+  $('camLabel').textContent = 'Play with camera';
   trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(request); return true;
+  feed(); return true;
 }
 function stopCamera() {
-  trk.request = null;
-  $('camBtn').disabled = false;
-  $('camLabel').textContent = 'Main dengan kamera';
   trk.on = false;
   if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
-  kid.ok = false; kid.L = null;
+  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden'); kid.ok = false; kid.L = null;
 }
-async function feed(request) {
-  if (!trk.on || request !== trk.request) return;
-  if (!trk.busy && video.readyState >= 2) {
-    trk.busy = request;
-    try { await trk.pose.send({image: video}); } catch (e) {}
-    trk.busy = false;
-  }
-  if (request === trk.request) requestAnimationFrame(() => feed(request));
+async function feed() {
+  if (!trk.on) return;
+  if (!trk.busy && video.readyState >= 2) { trk.busy = true; try { await trk.pose.send({image: video}); } catch (e) {} trk.busy = false; }
+  requestAnimationFrame(feed);
 }
 const V = (L, i, v) => L[i] && L[i].visibility > (v || 0.5);
 function onPose(r) {
   const L = r.poseLandmarks;
   drawMirror(L);
   if (!L || !(V(L, 0) && V(L, 11) && V(L, 12))) { kid.ok = false; return; }
-  kid.L = L; kid.ok = true; kid.lastPose = performance.now();
+  kid.L = L; kid.ok = true;
   const sy = (L[11].y + L[12].y) / 2, sw = Math.max(0.05, Math.abs(L[11].x - L[12].x));
   if (state === 'find' || kid.baseY === null) {
     kid.baseY = kid.baseY === null ? sy : lerp(kid.baseY, sy, 0.15);
@@ -270,7 +225,7 @@ function onPose(r) {
   if (sy < kid.baseY - 0.35 * kid.sw0) kid.jumpSeen = performance.now();
   const full = V(L, 23) && V(L, 24);
   const t2 = performance.now();
-  if (full) { if (!trk.seen || t2 - trk.seen > 400) trk.seenSince = t2; trk.seen = t2; }
+  if (full) { if (!trk.seen) trk.seenSince = t2; trk.seen = t2; }
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -285,26 +240,23 @@ function drawMirror(L) {
 }
 
 /* ---------- pose checks (sizes are measured in shoulder widths, so distance does not matter) ---------- */
-function check(kind, L, dir = 0) {
+function check(kind, L) {
   if (!L) return false;
   const sw = Math.max(0.05, Math.abs(L[11].x - L[12].x)), s0 = kid.sw0;
   const n = L[0], ls = L[11], rs = L[12], lw = L[15], rw = L[16];
   const sy = (ls.y + rs.y) / 2, easy = save.level === 0 ? 0.8 : 1;
   const hasW = V(L, 15, 0.4) && V(L, 16, 0.4);
-  // Screen direction after mirroring the camera.
-  const side = ls.x > rs.x ? dir : -dir;
   switch (kind) {
-    case 'down': return hasW && lw.y > ls.y + sw * 0.9 && rw.y > rs.y + sw * 0.9;
     case 'up': return hasW && lw.y < n.y - 0.5 * sw * easy && rw.y < n.y - 0.5 * sw * easy;
     case 'wings': return hasW && Math.abs(lw.y - ls.y) < 0.9 * sw && Math.abs(rw.y - rs.y) < 0.9 * sw && Math.abs(lw.x - rw.x) > 2.6 * sw * easy;
     case 'ears': return hasW && lw.y < n.y + 0.4 * sw && rw.y < n.y + 0.4 * sw && lw.y > n.y - 1.3 * sw && rw.y > n.y - 1.3 * sw && Math.abs(lw.x - n.x) < 1.3 * sw && Math.abs(rw.x - n.x) < 1.3 * sw;
     case 'oneUp': {
       const lu = V(L, 15, 0.4) && lw.y < n.y - 0.2 * sw, ru = V(L, 16, 0.4) && rw.y < n.y - 0.2 * sw;
       const ld = !V(L, 15, 0.4) || lw.y > ls.y, rd = !V(L, 16, 0.4) || rw.y > rs.y;
-      return (side <= 0 && lu && rd) || (side >= 0 && ru && ld);
+      return (lu && rd) || (ru && ld);
     }
     case 'crouch': return sy > kid.baseY + 0.6 * s0 * easy;
-    case 'tilt': return (side ? side * (rs.y - ls.y) : Math.abs(ls.y - rs.y)) > 0.28 * sw * easy;
+    case 'tilt': return Math.abs(ls.y - rs.y) > 0.28 * sw * easy;
     case 'jump': return performance.now() - kid.jumpSeen < 300;
     case 'oneFoot': {
       if (V(L, 27, 0.4) && V(L, 28, 0.4)) return Math.abs(L[27].y - L[28].y) > 0.45 * s0;
@@ -447,7 +399,6 @@ function drawBuddy(L, cx, ground, size, glow) {
 
 /* ---------- the forest stage ---------- */
 let bg = null, lights = [];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
@@ -459,41 +410,12 @@ function buildBg() {
   const b = bg.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0);
   const g = b.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffd8a8'); g.addColorStop(0.6, '#ffefcf'); g.addColorStop(0.62, '#7cc66b'); g.addColorStop(1, '#3f9a50');
   b.fillStyle = g; b.fillRect(0, 0, W, H);
-  const sun = b.createRadialGradient(W * 0.4, H * 0.2, 0, W * 0.4, H * 0.2, H * 0.7);
-  sun.addColorStop(0, '#fff9c9'); sun.addColorStop(1, '#ffcf8800');
-  b.fillStyle = sun; b.fillRect(0, 0, W, H * 0.6);
-  for (let i = 0; i < 3; i++) {
-    b.fillStyle = ['#b2ca86', '#94be78', '#77b475'][i];
-    b.beginPath(); b.ellipse(W * [0.48, 0.05, 0.91][i], H * 0.63, W * 0.55, H * [0.19, 0.29, 0.24][i], 0, 0, PI * 2); b.fill();
-  }
   // trees around the clearing
   for (let i = 0; i < 12; i++) {
     const x = (i / 11) * W + Math.sin(i * 3.3) * 30 * S, y = H * 0.62, h = (180 + (i % 3) * 60) * S;
     b.fillStyle = i % 2 ? '#2f7a48' : '#3a8c52';
     b.beginPath(); b.moveTo(x - 70 * S, y); b.lineTo(x, y - h); b.lineTo(x + 70 * S, y); b.closePath(); b.fill();
     b.beginPath(); b.moveTo(x - 55 * S, y - h * 0.35); b.lineTo(x, y - h * 1.15); b.lineTo(x + 55 * S, y - h * 0.35); b.closePath(); b.fill();
-  }
-  // Sunlit flowers and two leafy wings framing the stage.
-  for (let i = 0; i < 70; i++) {
-    const x = ((i * 739) % 997) / 997 * W, y = (0.65 + 0.33 * Math.sin(i * 5.7) ** 2) * H;
-    b.fillStyle = i % 4 ? '#c8e87d' : '#ffe8ae';
-    b.beginPath(); b.ellipse(x, y, 5 * S, 2 * S, Math.sin(i), 0, 7); b.fill();
-    if (i % 4 === 0) {
-      for (let j = 0; j < 5; j++) {
-        const a = j * PI * 0.4;
-        b.beginPath(); b.arc(x + Math.cos(a) * 5 * S, y + Math.sin(a) * 5 * S, 3.5 * S, 0, 7); b.fill();
-      }
-      b.fillStyle = '#ffad34'; b.beginPath(); b.arc(x, y, 4 * S, 0, 7); b.fill();
-    }
-  }
-  for (const side of [0, 1]) {
-    b.save(); b.translate(W * side, H); if (side) b.scale(-1, 1);
-    for (let i = 0; i < 8; i++) {
-      const a = 0.15 + i * 0.2, r = (72 + 20 * Math.cos(i * 3)) * S;
-      b.fillStyle = ['#26784e','#52ab5e','#35995a'][i % 3];
-      b.beginPath(); b.ellipse(Math.sin(a) * r, -Math.cos(a) * r, 26 * S, r, a, 0, 7); b.fill();
-    }
-    b.restore();
   }
   // two round grass mats: the animal's stage on the left, the child's spot on the right
   const st = stage();
@@ -505,31 +427,15 @@ function buildBg() {
 }
 function stage() {
   const wide = W > H * 1.1;
-  const size = wide ? Math.min(W / 6.8, H / 4.7) : Math.min(W / 3.6, H / 7.7);
-  return wide ? {ax: W * 0.26, kx: W * 0.74, ground: H * 0.81, size} : {ax: W * 0.5, kx: W * 0.5, ground: H * 0.48, kground: H * 0.89, size};
+  const size = (wide ? Math.min(W / 6.5, H / 4.2) : Math.min(W / 3.6, H / 7)) ;
+  return wide ? {ax: W * 0.27, kx: W * 0.72, ground: H * 0.86, size} : {ax: W * 0.5, kx: W * 0.5, ground: H * 0.46, kground: H * 0.93, size};
 }
 function drawLights() {
   ctx.strokeStyle = 'rgba(90,60,40,.6)'; ctx.lineWidth = 2; ctx.beginPath();
   for (let x = 0; x <= W; x += 20) ctx.lineTo(x, 70 * S + Math.sin(x / W * PI * 3) * 18 * S + 60);
   ctx.stroke();
-  const motion = reduced.matches ? 0 : now;
-  lights.forEach((l, i) => {
-    const y = 70 * S + Math.sin(l.x / W * PI * 3) * 18 * S + 64;
-    ctx.fillStyle = l.col; ctx.globalAlpha = 0.8 + Math.sin(motion * 3 + i) * 0.2;
-    ctx.beginPath(); ctx.arc(l.x, y + 6, 7 * S + 3, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(l.x - 2 * S, y + 3, 2 * S + 0.8, 0, 7); ctx.fill();
-    ctx.globalAlpha = 0.5 + Math.sin(motion * 2 + i) * 0.42;
-    sparkle(l.x + Math.sin(motion * 0.9 + i) * 17 * S, H * (0.45 + Math.sin(i * 3.8) * 0.22) + 28 * S * Math.cos(motion + i), 7 * S);
-  });
+  lights.forEach((l, i) => { const y = 70 * S + Math.sin(l.x / W * PI * 3) * 18 * S + 64; ctx.fillStyle = l.col; ctx.globalAlpha = 0.65 + Math.sin(now * 3 + i) * 0.35; ctx.beginPath(); ctx.arc(l.x, y + 6, 7 * S + 3, 0, 7); ctx.fill(); });
   ctx.globalAlpha = 1;
-}
-function sparkle(x, y, r) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = i * PI / 4, d = i % 2 ? r * 0.3 : r;
-    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-  }
-  ctx.closePath(); ctx.fill();
 }
 
 /* ---------- game flow ---------- */
@@ -537,127 +443,43 @@ const LV = [
   {pool: ['giraffe', 'bird', 'frog', 'bunny', 'kangaroo', 'monkey'], count: 6, hold: 1.0, limit: 14},
   {pool: ['giraffe', 'bird', 'frog', 'bunny', 'kangaroo', 'monkey', 'penguin', 'flamingo'], count: 8, hold: 1.5, limit: 12}
 ];
-const modes = [
-  {name:'Bebas', goal:4, desc:'Tiru 4 pose hewan sampai lingkaran penuh.', intro:'Tiru gerakan hewan dan tahan!'},
-  {name:'Patung Es', goal:3, desc:'Tahan 3 pose tanpa putus sampai kristal es lengkap.', intro:'Tahan posenya seperti patung es!'},
-  {name:'Kepak Sayap', goal:4, desc:'Rentangkan lalu turunkan kedua tangan 4 kali.', intro:'Rentangkan tangan, lalu turunkan!'},
-  {name:'Petak Umpet', goal:4, desc:'Ingat dan tiru 4 pose setelah hewan bersembunyi.', intro:'Ingat gerakannya!'},
-  {name:'Lampu Hijau', goal:3, desc:'Tunggu lampu hijau, lalu tiru 3 pose.', intro:'Tunggu lampu hijau untuk bergerak!'},
-  {name:'Kiri Kanan', goal:4, desc:'Tiru 4 pose monyet dan penguin ke arah yang benar.', intro:'Ikuti arah kiri atau kanan!'}
-];
-const controls = {
-  camera:'Ikuti gerakan hewan seperti bercermin. Tahan pose sampai lingkaran penuh. Pastikan seluruh tubuh terlihat.',
-  other:'Tahan spasi atau sentuh layar. Untuk Petak Umpet dan Kiri Kanan, tahan panah kiri atau kanan, atau sentuh sisi yang sesuai.'
-};
-let state = 'menu', countT = 0, lastCount = -1, list = [], idx = 0, cur = null, phase = 'show', phaseT = 0, prog = 0, got = 0, parts = [], holdTick = 0, slide = 0;
-const coach = teman(modes, save, store, 'copy-the-animal', controls, audioOn);
-const ICE = 1, WINGS = 2, MEMORY = 3, LIGHT = 4, SIDES = 5;
-const guide = {
-  up: ['Jerapah','Angkat kedua tangan tinggi-tinggi!'],
-  wings: ['Burung','Rentangkan tangan seperti sayap!'],
-  crouch: ['Katak','Jongkok perlahan!'],
-  ears: ['Kelinci','Letakkan tangan di samping telinga!'],
-  oneUp: ['Monyet','Angkat satu tangan!'],
-  jump: ['Kanguru','Lompat!'],
-  tilt: ['Penguin','Miringkan badan!'],
-  oneFoot: ['Flamingo','Angkat satu kaki!']
-};
-let dir = 0, otherAnimal, showTime, lowering, gap, hintAt, waitRelease, holdSaid;
-function isChoice() { return inputMode === 'keys' && coach.mode === MEMORY; }
-function needsSide() { return coach.mode === SIDES || isChoice(); }
-function instruction() {
-  if (lowering) return inputMode === 'keys' ? 'Lepaskan!' : 'Turunkan tangan!';
-  if (coach.mode !== SIDES) return guide[cur.pose][1];
-  if (cur.pose === 'oneUp') return dir < 0 ? 'Angkat tangan kiri!' : 'Angkat tangan kanan!';
-  return dir < 0 ? 'Miring ke kiri!' : 'Miring ke kanan!';
-}
-function hint() {
-  if (waitRelease) return inputMode === 'keys' ? 'Lepaskan!' : 'Berdiri tegak dulu!';
-  if (inputMode === 'keys') {
-    if (isChoice()) return 'Pilih kiri atau kanan!';
-    return needsSide() || lowering ? instruction() : 'Tahan spasi atau sentuh layar!';
-  }
-  if (!kid.ok) return 'Mundur sampai seluruh tubuhmu terlihat.';
-  if (coach.mode === SIDES || lowering || phaseT > 8) return instruction();
-  return {
-    up:'Kedua tangan di atas kepala!',
-    wings:'Buka kedua tangan setinggi bahu!',
-    crouch:'Tekuk lutut, lalu turun sedikit!',
-    ears:'Satu tangan di tiap telinga!',
-    oneUp:'Satu tangan di atas, satu di bawah!',
-    jump:'Tekuk lutut, lalu lompat kecil!',
-    tilt:'Turunkan satu bahu sedikit!',
-    oneFoot:'Rentangkan tangan, lalu angkat satu kaki!'
-  }[cur.pose];
-}
-function targetPose(side = dir) {
-  if (lowering) return POSE.stand;
-  const p = POSE[cur.pose];
-  if (coach.mode !== SIDES || side >= 0) return p;
-  return {...p, la:p.ra, ra:p.la, tilt:-(p.tilt || 0)};
-}
-function holdTime() {
-  const L = LV[save.level];
-  if (isChoice()) return 0.01;
-  if (coach.mode === WINGS) return 0.65;
-  if (coach.mode === ICE) return save.level ? 3 : 2;
-  return cur.pose === 'jump' ? 0.01 : cur.pose === 'oneFoot' ? L.hold + 0.5 : L.hold;
-}
+let state = 'menu', countT = 0, lastCount = -1, list = [], idx = 0, cur = null, phase = 'show', phaseT = 0, prog = 0, got = 0, parts = [], holdTick = 0, slide = 0, lastSk = null;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function buildList() {
   const L = LV[save.level];
   let pool = L.pool.filter(n => n !== 'flamingo' || kid.legs || inputMode === 'keys');
-  if (coach.mode === ICE) pool = pool.filter(n => n !== 'kangaroo' && n !== 'flamingo');
-  if (coach.mode === WINGS) pool = Array(6).fill('bird');
-  if (coach.mode === SIDES) pool = ['monkey', 'penguin', 'monkey', 'penguin', 'monkey', 'penguin'];
-  if (coach.mode !== SIDES) shuffle(pool);
-  list = pool.slice(0, L.count).map(n => ANIMALS.find(a => a.name === n));
+  list = shuffle(pool.slice()).slice(0, Math.min(L.count, pool.length)).map(n => ANIMALS.find(a => a.name === n));
   $('starRow').innerHTML = list.map(() => '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="#e6e1d6" stroke="#cfc8b8" stroke-width="6" stroke-linejoin="round"/></svg>').join('');
 }
 function fillStar(i) {
   const s = $('starRow').children[i]; if (!s) return;
   const p = s.querySelector('path'); p.setAttribute('fill', '#ffc533'); p.setAttribute('stroke', '#e09a00'); s.classList.add('got');
-  $('starRow').setAttribute('aria-label', got + ' dari ' + list.length + ' bintang');
 }
 function nextAnimal() {
   if (idx >= list.length) { goEnd(); return; }
-  cur = list[idx]; phase = 'show'; phaseT = prog = gap = holdTick = 0; slide = reduced.matches ? 0 : 1;
-  lowering = holdSaid = false; waitRelease = spaceDown; hintAt = 4;
-  if (coach.mode === SIDES) dir = [-1,1,1,-1][idx % 4];
-  if (isChoice()) {
-    dir = R() < 0.5 ? -1 : 1;
-    otherAnimal = list[(idx + 1) % list.length];
-  }
-  showTime = coach.mode === MEMORY ? 3 : coach.mode === LIGHT ? 2 + R() * 2 : 0.9;
-  sfx.flutter(); VOICE[cur.name]();
-  coach.say(coach.mode === LIGHT ? 'Tunggu dulu!' : instruction(), {priority:2, ttl:coach.mode === MEMORY ? 2800 : 2250});
+  lastSk = cur; cur = list[idx]; phase = 'show'; phaseT = 0; prog = 0; slide = 1;
+  setTimeout(() => VOICE[cur.name](), 250);
 }
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = R() * PI * 2, v = (140 + R() * 260) * S; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * S, life: 0.8 + R() * 0.5, t: 0, col: `hsl(${R() * 360},90%,62%)`, r: (4 + R() * 6) * S, sq: R() < 0.5}); } }
 
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function goMenu() {
-  coach.menu();
   state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; cur = null; $('starRow').innerHTML = '';
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; kid.baseY = null; kid.legsN = 0; kid.legs = false; }
-function goCount() {
-  state = 'count'; show(null); countT = 3.99; lastCount = -1; got = idx = keyMix = 0; cur = null;
-  parts = []; release(); buildList(); coach.reset();
-  $('starRow').setAttribute('aria-label', '0 dari ' + list.length + ' bintang');
-  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
-}
+function goFind() { state = 'find'; show('find'); trk.seen = 0; kid.baseY = null; kid.legsN = 0; kid.legs = false; }
+function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; buildList(); got = 0; idx = 0; cur = null; }
 function goPlay() { state = 'play'; nextAnimal(); }
 function goEnd() {
-  state = 'end'; show('end'); const earned = coach.finish(); release();
-  const frac = got / list.length, n = earned || (frac >= 0.99 ? 3 : frac >= 0.5 ? 2 : 1);
+  state = 'end'; show('end');
+  const frac = got / list.length, n = frac >= 0.99 ? 3 : frac >= 0.5 ? 2 : 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, got); store();
-  $('endN').textContent = `${got} dari ${list.length} gerakan berhasil`;
+  $('endN').textContent = `${got} of ${list.length} animals copied`;
   const box = $('stars'); box.innerHTML = '';
   for (let i = 0; i < 3; i++) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
-  box.setAttribute('aria-label', n + ' dari 3 bintang');
-  [...box.children].forEach((s, i) => setTimeout(() => { if (state !== 'end') return; s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
-  if (!reduced.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, 22); }, k * 200);
+  box.setAttribute('aria-label', n + ' of 3 stars');
+  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
+  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, 22), k * 200);
 }
 $('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
 $('keyBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'keys'; goCount(); };
@@ -667,197 +489,64 @@ $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
 $('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
+$('soundBtn').setAttribute('aria-pressed', save.sound);
+$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
-function release() { spaceDown = waitRelease = false; keySide = 0; }
-function press(side) {
-  if (state !== 'play' || inputMode !== 'keys' || coach.paused) return;
-  keySide = side; spaceDown = true;
-  if (phase === 'show' && (coach.mode === LIGHT || isChoice())) waitRelease = true;
-  if (phase === 'copy' && isChoice() && side === dir && !waitRelease) prog = holdTime();
-  if (phase === 'copy' && needsSide() && side !== dir) {
-    sfx.miss(); coach.say(isChoice() ? 'Coba lagi!' : instruction(), {priority:2, ttl:2300});
-  }
-}
-addEventListener('keydown', e => {
-  if (inputMode !== 'keys' || state !== 'play' || coach.paused || e.target instanceof HTMLButtonElement) return;
-  if (![' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-  e.preventDefault();
-  if (!e.repeat) press(e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0);
-});
-addEventListener('keyup', e => { if ([' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) release(); });
-cv.addEventListener('pointerdown', e => { if (e.isPrimary) press(e.clientX < W / 2 ? -1 : 1); });
-addEventListener('pointerup', release);
-addEventListener('pointercancel', release);
-addEventListener('blur', release);
+addEventListener('keydown', e => { if (e.key === ' ' && inputMode === 'keys') { spaceDown = true; e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.key === ' ') spaceDown = false; });
+cv.addEventListener('pointerdown', () => { if (inputMode === 'keys') spaceDown = true; });
+addEventListener('pointerup', () => { if (inputMode === 'keys') spaceDown = false; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
 window.addEventListener('resize', resize);
 window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
-let last = performance.now(), keyMix = 0;
-function label(text, x, y, color, width) {
-  const size = clamp(24 * S, 14, 27);
-  ctx.save(); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.font = '700 ' + size + 'px Fredoka, sans-serif';
-  const w = Math.min(width, ctx.measureText(text).width + size * 1.7), h = 1.7 * size;
-  ctx.fillStyle = color; ctx.strokeStyle = '#fff8eb'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillText(text, x, y + 1, w - size); ctx.restore();
-}
-function drawChoice() {
-  const size = Math.min(W / 5.7, H / 4.4), y = Math.max(H * 0.62, 135 + 1.5 * size);
-  ctx.fillStyle = '#29144c80'; ctx.fillRect(0,0,W,H);
-  for (const side of [-1,1]) {
-    const x = W * (0.5 + side * 0.24), animal = dir === side ? cur : otherAnimal;
-    ctx.fillStyle = '#fff8e9'; ctx.strokeStyle = keySide === side ? '#f66c4c' : '#fff'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.roundRect(x - W * 0.21, y - size * 2.35, W * 0.42, size * 3.15, size * 0.24);
-    ctx.fill(); ctx.stroke();
-    drawCritter(animal, mixPose(POSE.stand, POSE[animal.pose], 1), x, y, size, now, false);
-    label(side === -1 ? '← Kiri' : 'Kanan →', x, y + size * 0.39, '#5a37a7', W * 0.39);
-    if (phaseT > 4 && dir === side) {
-      ctx.fillStyle = '#e89a06'; sparkle(x + 0.79 * size, y - size * 1.76, size * 0.2);
-    }
-  }
-}
-function drawProgress(x, y, r, p) {
-  const ice = coach.mode === ICE, a = -PI / 2 + p * PI * 2;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 14 * S;
-  ctx.strokeStyle = '#fff9efb3'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
-  ctx.strokeStyle = ice ? '#63e7fa' : '#ffbf1f'; ctx.shadowBlur = 13 * S; ctx.shadowColor = ctx.strokeStyle;
-  ctx.beginPath(); ctx.arc(x, y, r, -PI / 2, a); ctx.stroke();
-  if (ice) {
-    // Six crystal branches grow along the ring as the pose holds.
-    ctx.lineWidth = 4 * S;
-    for (let i = 0; i < 6; i++) {
-      const b = -PI / 2 + i * PI / 3;
-      ctx.save(); ctx.translate(x + Math.cos(b) * r, y + Math.sin(b) * r);
-      ctx.strokeStyle = i / 6 < p ? '#fff' : '#5b7d96';
-      for (let k = 0; k < 6; k++) {
-        ctx.rotate(PI / 3);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 15 * S); ctx.moveTo(-5 * S, 12 * S);
-        ctx.lineTo(0, 8 * S); ctx.lineTo(5 * S, 12 * S); ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-  if (p > 0) {
-    ctx.fillStyle = '#fff';
-    sparkle(x + Math.cos(a) * r, y + Math.sin(a) * r, 24 * S);
-  }
-  ctx.restore();
-}
-function updatePose(dt, st) {
-  phaseT += dt; slide = Math.max(0, slide - dt * 2.5);
-  if (phase === 'yay' || phase === 'oops') {
-    if (phase === 'yay' && phaseT >= 0.5 && phaseT - dt < 0.5 && got !== modes[coach.mode].goal) {
-      coach.say(got % 2 ? 'Bagus!' : 'Hebat!', {priority:0, ttl:1100});
-    }
-    if (phaseT > 1.7) { idx++; nextAnimal(); }
-    return false;
-  }
-  const mode = coach.mode, keys = inputMode === 'keys';
-  if (!keys && performance.now() - kid.lastPose > 650) kid.ok = false;
-  const same = keys ? (lowering ? !spaceDown : spaceDown && (!needsSide() || keySide === dir))
-                    : kid.ok && check(lowering ? 'down' : cur.pose, kid.L, mode === SIDES ? dir : 0);
-  if (phase === 'show') {
-    if (phaseT < showTime) return false;
-    phase = 'copy'; phaseT = 0;
-    if (mode === LIGHT || mode === MEMORY) {
-      waitRelease = keys ? spaceDown : same;
-      sfx.tick(0);
-      coach.say(waitRelease ? (keys ? 'Lepaskan!' : 'Berdiri tegak dulu!') :
-        mode === LIGHT ? instruction() : keys ? 'Pilih kiri atau kanan!' : 'Giliranmu!', {priority:2, ttl:3000});
-    }
-  }
-  if (waitRelease && !same && (!keys || !spaceDown)) {
-    waitRelease = false;
-    coach.say(mode === MEMORY ? 'Giliranmu!' : instruction(), {priority:2, ttl:3000});
-  }
-  const match = same && !waitRelease, need = holdTime();
-  if (match) {
-    gap = 0; prog += dt; holdTick -= dt;
-    if (holdTick <= 0 && need > 0.1) { holdTick = 0.21; sfx.hold(prog / need); }
-    if (!holdSaid && ((mode === ICE && prog >= need / 2) || (phaseT > 2 && need - prog >= 0.9))) {
-      holdSaid = true; coach.say('Tahan!', {priority:1, ttl:900});
-    }
-  } else if (mode === ICE) {
-    gap += dt;
-    if (gap > 0.25 && prog > 0) {
-      if (prog > 0.6) { sfx.flutter(); coach.say('Coba lagi!', {ttl:1600}); }
-      prog = 0; holdSaid = false;
-    }
-  } else if (!isChoice()) prog = Math.max(0, prog - dt * 0.6);
-
-  if (prog >= need) {
-    if (mode === WINGS && !lowering) {
-      lowering = true; prog = phaseT = holdTick = 0; hintAt = 4;
-      sfx.flutter(); coach.say(instruction(), {priority:2, ttl:3300});
-      return false;
-    }
-    phase = 'yay'; phaseT = 0; got++; fillStar(idx); coach.progress(got); sfx.win();
-    if (!reduced.matches) {
-      const y = (st.kground || st.ground) - st.size;
-      coach.fx(st.kx, y, '#ffc533');
-      burst(st.kx, y, 40); burst(st.ax, st.ground - st.size, 20);
-    }
-  } else if (phaseT > LV[save.level].limit) {
-    phase = 'oops'; phaseT = 0; sfx.miss();
-    coach.say('Coba lagi!', {ttl:1500});
-  } else if (phaseT >= hintAt && !match) {
-    coach.say(hint(), {priority:2, ttl:3400});
-    hintAt = phaseT + 4.5;
-  }
-  return match;
-}
+let last = performance.now(), keyPose = POSE.stand, keyMix = 0;
 function frame(t) {
-  if (coach.paused || document.hidden) { last=t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
   ctx.drawImage(bg, 0, 0, W, H);
   drawLights();
-  const st = stage();
+  const st = stage(), L = LV[save.level];
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'Sudah terlihat! Berdiri tegak sebentar…' : 'Mundur sampai seluruh tubuhmu terlihat di kamera.';
+    $('findMsg').textContent = since > 0 ? 'I can see you! Stand still…' : 'Step back until the camera can see you from head to toe.';
     if (since > 1500) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
-    if (n>=0 && n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
     if (countT <= 0) goPlay();
   }
-  const match = state === 'play' && cur && updatePose(dt, st);
-  const choosing = state === 'play' && isChoice() && phase === 'copy';
-  const hidden = coach.mode === MEMORY && phase === 'copy' && phaseT < 4;
+  let match = false;
+  if (state === 'play' && cur) {
+    phaseT += dt; slide = Math.max(0, slide - dt * 2.5);
+    if (phase === 'show' && phaseT > 0.9) { phase = 'copy'; phaseT = 0; }
+    if (phase === 'copy') {
+      match = inputMode === 'keys' ? spaceDown : kid.ok && check(cur.pose, kid.L);
+      const need = cur.pose === 'jump' ? 0.01 : cur.pose === 'oneFoot' ? L.hold + 0.5 : L.hold;
+      prog = match ? prog + dt : Math.max(0, prog - dt * 0.6);
+      if (match) { holdTick -= dt; if (holdTick <= 0) { holdTick = 0.12; sfx.hold(); } }
+      if (prog >= need) { phase = 'yay'; phaseT = 0; got++; fillStar(idx); sfx.win(); setTimeout(() => VOICE[cur.name](), 300); burst(st.kx, st.ground - st.size * 1.8, 40); burst(st.ax, st.ground - st.size * 1.8, 20); }
+      else if (phaseT > L.limit) { phase = 'oops'; phaseT = 0; sfx.miss(); }
+    }
+    if ((phase === 'yay' && phaseT > 1.6) || (phase === 'oops' && phaseT > 1.4)) { idx++; nextAnimal(); }
+  }
 
   // the animal on its stage
   const ag = st.ground;
-  if (choosing) drawChoice();
-  else if (cur && state !== 'end') {
+  if (cur && state !== 'end') {
     const k = phase === 'show' ? clamp(phaseT / 0.6, 0, 1) : 1;
-    const P = mixPose(POSE.stand, targetPose(), k * k * (3 - 2 * k));
+    const P = mixPose(POSE.stand, POSE[cur.pose], k * k * (3 - 2 * k));
     const ax = st.ax - slide * W * 0.6;
     // spotlight
     const g = ctx.createRadialGradient(ax, ag - st.size, 10, ax, ag - st.size, st.size * 1.8);
     g.addColorStop(0, 'rgba(255,255,220,.65)'); g.addColorStop(1, 'rgba(255,255,220,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ax, ag - st.size, st.size * 1.8, 0, 7); ctx.fill();
-    if (hidden) {
-      ctx.fillStyle = '#5d3d98'; ctx.beginPath(); ctx.arc(ax, ag - st.size, st.size * 0.75, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fff2c1'; ctx.font = '700 ' + st.size + 'px Fredoka, sans-serif';
-      ctx.textAlign = 'center'; ctx.fillText('?', ax, ag - st.size * 0.68);
-    } else drawCritter(cur, P, ax, ag, st.size, now, phase === 'yay');
-    const light = coach.mode === LIGHT, stop = light && phase === 'show';
-    const name = guide[cur.pose][0], title = stop ? 'Tunggu' : light ? 'Ayo tiru!' : hidden ? 'Siapa tadi?' :
-      coach.mode === SIDES ? (dir < 0 ? '← ' + name : name + ' →') : name;
-    label(title, ax, ag + st.size * 0.34, stop ? '#ab263e' : light ? '#007649' : '#794628', st.kground ? W * 0.72 : W * 0.43);
-    if (light) {
-      ctx.save(); ctx.fillStyle = stop ? '#f23653' : '#14c870'; ctx.shadowColor = ctx.fillStyle;
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.shadowBlur = 24;
-      ctx.beginPath(); ctx.arc(ax - st.size, ag - st.size * 1.75, st.size * 0.23, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
+    drawCritter(cur, P, ax, ag, st.size, now, phase === 'yay');
     // a soft ring shows how much time is left for this animal
     if (phase === 'copy') {
-      const left = 1 - phaseT / LV[save.level].limit;
+      const left = 1 - phaseT / L.limit;
       ctx.strokeStyle = 'rgba(123,63,228,.35)'; ctx.lineWidth = 8 * S; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(ax, ag - st.size * 1.1, st.size * 1.55, -PI / 2, -PI / 2 + left * PI * 2); ctx.stroke();
     }
@@ -871,42 +560,31 @@ function frame(t) {
 
   // the child's side
   const kg = st.kground || st.ground;
-  if (state !== 'menu' && !choosing) {
+  if (state !== 'menu') {
     let hp;
     if (inputMode === 'camera' && kid.L && kid.ok) hp = drawBuddy(kid.L, st.kx, kg, st.size, match || phase === 'yay');
     else if (inputMode === 'keys') {
-      keyMix = lerp(keyMix, spaceDown || (phase === 'yay' && !lowering) ? 1 : 0, Math.min(1, dt * 10));
-      const target = cur && !isChoice() ? (lowering ? POSE.wings : targetPose(keySide || dir)) : POSE.stand;
+      keyMix = lerp(keyMix, spaceDown || phase === 'yay' ? 1 : 0, Math.min(1, dt * 10));
+      const target = cur ? POSE[cur.pose] : POSE.stand;
       drawCritter(KID, mixPose(POSE.stand, target, keyMix), st.kx, kg, st.size, now, phase === 'yay');
       hp = {x: st.kx, y: kg - st.size * 2};
     } else {
       ctx.font = `700 ${80 * S}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(123,63,228,.5)';
       ctx.fillText('?', st.kx, kg - st.size); hp = null;
     }
-    if (state === 'play') {
-      if (hp && phase === 'copy') {
-        const p = clamp(prog / holdTime(), 0, 1);
-        drawProgress(st.kx, kg - st.size * 1.1, st.size * 1.55, coach.mode === WINGS ? (Number(lowering) + p) / 2 : p);
-      }
-      const keys = inputMode === 'keys';
-      const msg = phase === 'yay' ? 'Berhasil!' : phase === 'oops' ? 'Coba lagi!' :
-        phase === 'show' && coach.mode === MEMORY ? 'Ingat posenya!' :
-        phase === 'show' && coach.mode === LIGHT ? 'Tunggu hijau' :
-        waitRelease ? (keys ? 'Lepaskan!' : 'Berdiri tegak') :
-        !hp ? 'Masuk ke kamera' :
-        match ? 'Tahan!' :
-        hidden ? 'Giliranmu!' :
-        keys && coach.mode === SIDES ? (dir < 0 ? '← Tahan kiri' : 'Tahan kanan →') :
-        keys && lowering ? 'Lepaskan!' : keys ? 'Tahan spasi / layar' : instruction();
-      label(msg, st.kx, kg + st.size * 0.34, match || phase === 'yay' ? '#046547' : '#562e9c', st.kground ? W * 0.76 : W * 0.45);
+    if (hp && state === 'play' && phase === 'copy') {
+      const need = cur.pose === 'jump' ? 0.01 : cur.pose === 'oneFoot' ? L.hold + 0.5 : L.hold;
+      const p = clamp(prog / need, 0, 1), rx = st.kx, ry = kg - st.size * 1.1, rr = st.size * 1.55;
+      ctx.lineCap = 'round'; ctx.lineWidth = 14 * S;
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, 7); ctx.stroke();
+      ctx.strokeStyle = '#ffbf1f'; ctx.beginPath(); ctx.arc(rx, ry, rr, -PI / 2, -PI / 2 + p * PI * 2); ctx.stroke();
     }
   }
   if (state === 'count') {
     const n = Math.floor(countT), k = countT - n, sz = (150 + k * 60) * S;
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#7b3fe4' : '#ff5fa2';
-    const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.4); ctx.fillText(txt, W / 2, H * 0.4); ctx.restore();
-    if (inputMode === 'keys') label(needsSide() ? 'Panah kiri / kanan atau sentuh sisinya' : 'Tahan spasi atau sentuh layar', W / 2, H * 0.61, '#562e9c', W * 0.92);
+    const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.4); ctx.fillText(txt, W / 2, H * 0.4); ctx.restore();
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
@@ -915,6 +593,7 @@ function frame(t) {
     if (q.sq) ctx.fillRect(q.x - q.r, q.y - q.r * 0.6, q.r * 2, q.r * 1.2); else { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill(); }
   }
   ctx.globalAlpha = 1;
+  if (state === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }
 
