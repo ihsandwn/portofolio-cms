@@ -96,5 +96,17 @@
     "A valid email address is required.": "A valid email address is required.",
     "Enter an email address in a valid format.": "Enter an email address in a valid format.",
     "Verifying...": "Verifying...",
-    "AI Lab Privacy Notice": "Your email is stored only to record this demo access request, with your IP address, for rate limiting. Access expires after 10 minutes. Do not enter confidential or personal data."
+    "AI Lab Privacy Notice": "Your email is stored only to record this demo access request, with your IP address, for rate limiting. Access expires after 10 minutes. Do not enter confidential or personal data.",
+    "Games": "Games",
+    "Games Description": "Pick a game and play it right in your browser.",
+    "Games Camera Note": "Games may use your camera. Your browser will ask for permission first.",
+    "Play": "Play",
+    "Page Unavailable": "This page is currently unavailable",
+    "Back to Home": "Back to Home",
+    "Page Access": "Page Access",
+    "Page Access Help": "Visitors to a page that is turned off see a message that it is currently unavailable.",
+    "Inactive": "Inactive",
+    "Turn on": "Turn on",
+    "Turn off": "Turn off",
+    "Play Full Screen": "Play Full Screen"
 }

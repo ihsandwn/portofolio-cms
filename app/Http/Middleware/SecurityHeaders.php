@@ -26,7 +26,9 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+        // Games run in a same-origin iframe; its allow="camera" only works if this page may use the camera.
+        $camera = $request->routeIs('games.play', 'games.file') ? '(self)' : '()';
+        $response->headers->set('Permissions-Policy', "geolocation=(), microphone=(), camera={$camera}");
         // Runtime evidence: Laravel does not emit Content-Security-Policy. If DevTools still shows CSP,
         // it comes from a proxy, host panel, CDN, extension, or <meta> — see docs/CSP-TROUBLESHOOTING.md
         $response->headers->set('X-CSP-Source', 'laravel:none');
