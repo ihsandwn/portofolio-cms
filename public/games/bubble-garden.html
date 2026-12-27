@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bubble Garden</title>
+<meta name="claude:search" content="A movement game for young children: the laptop camera follows the child's hands and head, and they wave, reach and stretch to pop soap bubbles drifting down over a sunny flower garden. Short one-minute rounds, pop sounds, and one to three stars at the end. Works like a camera motion or exergame for kids, with a mouse mode for testing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d3557;--pink:#ff5fa2;--teal:#11b5a4;--sun:#ffc533;--card:#fffdf7;--leaf:#3f9e4d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#8fd3ff;color:var(--ink);font:17px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+video{display:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,.back:focus-visible{outline:4px solid #1d3557;outline-offset:3px}
+.hidden{display:none!important}
+
+#hud{position:fixed;inset:12px 12px auto 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
+#score{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.82);border-radius:40px;padding:6px 20px 6px 8px;font-size:38px;font-weight:700;box-shadow:0 4px 0 rgba(29,53,87,.15)}
+#score svg{width:52px;height:52px}
+#tools{display:flex;gap:8px;pointer-events:auto}
+.icon{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 4px 0 rgba(29,53,87,.15)}
+.icon svg{width:28px;height:28px}
+.icon[aria-pressed=false] .on,.icon[aria-pressed=true] .off{display:none}
+
+#mirror{position:fixed;right:12px;top:76px;width:180px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 4px 0 rgba(29,53,87,.2);border:3px solid #fff}
+#mirror canvas{display:block;width:100%;aspect-ratio:4/3}
+#mirror span{position:absolute;left:8px;bottom:6px;font-size:13px;color:#fff;background:rgba(0,0,0,.45);border-radius:10px;padding:1px 8px}
+#mirror span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px}
+
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
+.card{pointer-events:auto;background:var(--card);border-radius:32px;padding:28px 28px 24px;width:min(560px,100%);box-shadow:0 10px 0 rgba(29,53,87,.18),0 30px 60px rgba(29,53,87,.25);text-align:center;max-height:calc(100vh - 32px);overflow:auto}
+.back{display:flex;align-items:center;gap:6px;width:fit-content;min-height:44px;margin:-14px 0 2px -4px;padding:0 12px 0 4px;border-radius:22px;color:#1d3557;font-size:17px;font-weight:600;text-decoration:none}
+.back svg{width:22px;height:22px}
+h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pink);font-weight:700;letter-spacing:.5px;text-shadow:0 3px 0 #ffd0e4}
+.sub{margin:0 0 20px;color:#456}
+.big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:72px;border-radius:40px;font-size:26px;font-weight:700;background:var(--pink);color:#fff;box-shadow:0 6px 0 #c93a7a;margin-bottom:12px;transition:transform .08s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c93a7a}
+.big svg{width:34px;height:34px}
+.big.alt{background:#e9f6ff;color:var(--ink);box-shadow:0 6px 0 #b8d8ee;font-size:21px;min-height:58px}
+.big.alt:active{box-shadow:0 2px 0 #b8d8ee}
+.seg{display:flex;gap:8px;justify-content:center;margin:6px 0 16px;flex-wrap:wrap}
+.seg button{min-height:48px;padding:0 20px;border-radius:24px;background:#f1eee6;font-weight:600;font-size:18px}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.note{font-size:15px;color:#567;margin:10px 0 0}
+.msg{background:#fff1d6;border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:16px;color:#6a4500}
+#find .card{width:min(440px,100%)}
+#find svg.who{width:150px;height:170px;display:block;margin:0 auto 8px}
+.stars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
+.stars svg{width:92px;height:92px;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.8,.5,1)}
+.stars svg.show{transform:scale(1)}
+.stars svg:nth-child(2){width:112px;height:112px;margin-top:-14px}
+.tally{font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 18px}
+.tally svg{width:44px;height:44px}
+.row{display:flex;gap:12px}
+.row .big{flex:1}
+@media (max-width:520px){#mirror{width:120px}#score{font-size:30px}.card{padding:22px 18px 18px}}
+/* a phone held sideways: everything important fits without scrolling */
+@media (max-height:480px){
+.panel{padding:8px}
+.card{position:relative}
+.back{position:absolute;left:16px;top:6px;margin:0}
+.card,#find .card{width:min(720px,100%);padding:12px 20px;max-height:calc(100vh - 16px);border-radius:24px}
+h1{font-size:30px;margin:0 0 2px}
+.sub{font-size:15px;margin:0 0 8px}
+.moves{display:none!important}
+.big,.big.alt{min-height:50px;font-size:19px;margin-bottom:10px}
+.big svg{width:26px;height:26px}
+#camBtn,#keyBtn,#mouseBtn{display:inline-flex;width:calc(50% - 6px);vertical-align:top}
+.note{font-size:14px}
+.seg{margin:4px 0 8px}
+#find svg.who{width:70px;height:80px;margin-bottom:4px}
+.stars svg,.stars svg:nth-child(2){width:64px;height:64px;margin-top:0}
+.tally{margin:0 0 10px}
+}
+@media (prefers-reduced-motion:reduce){.stars svg{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Bubble Garden play area"></canvas>
+<video id="cam" playsinline muted></video>
+
+<div id="hud">
+  <div id="score" aria-live="polite"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="#bfe9ff" stroke="#5bb7f0" stroke-width="3"/><ellipse cx="18" cy="17" rx="6" ry="4" fill="#fff" transform="rotate(-30 18 17)"/></svg><span id="scoreN">0</span></div>
+  <div id="tools">
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+  </div>
+</div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
+
+<section id="start" class="panel">
+  <div class="card">
+    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
+    <h1>Bubble Garden</h1>
+    <p class="sub">Wave your hands to pop the bubbles before they land on the flowers.</p>
+    <p class="msg hidden" id="startMsg" role="alert"></p>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
+    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Play with mouse</button>
+    <div class="seg" role="group" aria-label="Age">
+      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
+      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
+    </div>
+    <p class="note">Stand about two big steps back so your child's head and both hands fit in the camera. The camera picture is processed on this device and is never sent anywhere.</p>
+  </div>
+</section>
+
+<section id="find" class="panel hidden">
+  <div class="card">
+    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
+    <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#11b5a4" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-38-24M75 72l38-24M75 114l-24 46M75 114l24 46"/></g></svg>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back so the camera can see your head and both hands.</p>
+    <button class="big alt" id="findMouse">Play with mouse instead</button>
+  </div>
+</section>
+
+<section id="end" class="panel hidden">
+  <div class="card">
+    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
+    <div class="stars" id="stars"></div>
+    <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="#bfe9ff" stroke="#5bb7f0" stroke-width="3"/><ellipse cx="18" cy="17" rx="6" ry="4" fill="#fff" transform="rotate(-30 18 17)"/></svg><span id="endN">0</span></div>
+    <div class="row">
+      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
+      <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
+const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or tablet: play with a finger
+let W = 0, H = 0, S = 1, DPR = 1, now = 0;
+
+/* ---------- settings kept between visits (one viewer only) ---------- */
+let save = {level: 0, best: [0, 0], sound: true};
+try { Object.assign(save, JSON.parse(localStorage.getItem('bubble-garden') || '{}')); } catch (e) {}
+function store() {
+  try { localStorage.setItem('bubble-garden', JSON.stringify(save)); } catch (e) {}
+}
+
+/* ---------- sound (made in the browser, no files) ---------- */
+let ac = null, master = null, musicT = 0;
+function audioOn() {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+    master.gain.value = save.sound ? 0.9 : 0;
+  } catch (e) { ac = null; }
+}
+function tone(f, t0, dur, type, vol, f2) {
+  if (!ac || !save.sound) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+const sfx = {
+  pop() { if (!ac) return; const t = ac.currentTime, f = 500 + R() * 400; tone(f, t, 0.12, 'sine', 0.35, f * 2.6); tone(f * 3, t, 0.05, 'triangle', 0.12); },
+  rainbow() { if (!ac) return; const t = ac.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.06, 0.25, 'triangle', 0.18)); },
+  splash() { if (!ac) return; const t = ac.currentTime; tone(300, t, 0.18, 'sine', 0.08, 120); },
+  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'square', 0.12); },
+  cheer() { if (!ac) return; const t = ac.currentTime; [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.3, 'triangle', 0.16)); },
+  star(i) { if (!ac) return; const t = ac.currentTime; tone(880 + i * 220, t, 0.5, 'sine', 0.25); tone(1320 + i * 330, t + 0.05, 0.4, 'triangle', 0.1); }
+};
+const SCALE = [392, 440, 523, 587, 659, 784, 880];
+function music(dt) {
+  if (!ac || !save.sound || state !== 'play') return;
+  musicT -= dt;
+  if (musicT <= 0) { musicT = 0.42; if (R() < 0.75) tone(SCALE[(R() * SCALE.length) | 0] / 2, ac.currentTime, 0.5, 'triangle', 0.05); }
+}
+
+/* ---------- body tracking (camera stays on this device) ---------- */
+const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0, lm: null};
+const hands = [
+  {x: 0, y: 0, vis: false, col: '#ff5fa2', trail: []},
+  {x: 0, y: 0, vis: false, col: '#11b5a4', trail: []}
+];
+const head = {x: 0, y: 0, vis: false};
+const taps = new Map(); // the mouse, or every finger on the screen
+let inputMode = 'none'; // 'camera' | 'mouse'
+
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = src; s.crossOrigin = 'anonymous';
+    s.onload = ok; s.onerror = () => no(new Error('load'));
+    document.head.appendChild(s);
+  });
+}
+function withTimeout(p, ms) {
+  return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+}
+function startMsg(t) {
+  if (TOUCH) t = t.replace(/the mouse or arrow keys|the mouse mode|the mouse|the arrow keys/g, 'touch');
+  const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    startMsg('This browser has no camera access here. Try the mouse mode, or open the game in Chrome or Edge on the laptop.');
+    return false;
+  }
+  $('camLabel').textContent = 'Opening camera…';
+  try {
+    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+  } catch (e) {
+    $('camLabel').textContent = 'Play with camera';
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this device. You can still play with the mouse.');
+    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game, or play with the mouse.');
+    return false;
+  }
+  video.srcObject = trk.stream;
+  try { await video.play(); } catch (e) {}
+  $('camLabel').textContent = 'Getting the body tracker ready…';
+  try {
+    if (!trk.pose) {
+      if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
+      const p = new window.Pose({locateFile: f => MP + f});
+      p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
+      p.onResults(onPose);
+      await withTimeout(p.initialize(), 45000);
+      trk.pose = p;
+    }
+  } catch (e) {
+    stopCamera();
+    $('camLabel').textContent = 'Play with camera';
+    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game, or play with the mouse.');
+    return false;
+  }
+  $('camLabel').textContent = 'Play with camera';
+  trk.on = true; inputMode = 'camera';
+  $('mirror').classList.remove('hidden');
+  feed();
+  return true;
+}
+function stopCamera() {
+  trk.on = false;
+  if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
+  trk.stream = null; video.srcObject = null;
+  $('mirror').classList.add('hidden');
+  hands.forEach(h => h.vis = false); head.vis = false;
+}
+async function feed() {
+  if (!trk.on) return;
+  if (!trk.busy && video.readyState >= 2) {
+    trk.busy = true;
+    try { await trk.pose.send({image: video}); } catch (e) {}
+    trk.busy = false;
+  }
+  requestAnimationFrame(feed);
+}
+/* map a camera point to the screen, mirrored like a mirror, with a little reach help */
+function toScreen(l) {
+  const x = clamp((0.5 - l.x) * 1.35 + 0.5, 0, 1), y = clamp((l.y - 0.5) * 1.25 + 0.5, 0, 1);
+  return [x * W, y * H];
+}
+function onPose(r) {
+  const L = r.poseLandmarks;
+  trk.lm = L || null;
+  drawMirror(L);
+  if (!L) { hands.forEach(h => h.vis = false); head.vis = false; return; }
+  // index 15/19 = person's left wrist/finger, 16/20 = right. Mirrored, left shows on the left of the screen.
+  [[15, 19], [16, 20]].forEach(([w, f], i) => {
+    const h = hands[i], a = L[w], b = L[f];
+    const ok = a && a.visibility > 0.45;
+    if (!ok) { h.vis = false; return; }
+    const src = b && b.visibility > 0.3 ? {x: a.x + (b.x - a.x) * 1.4, y: a.y + (b.y - a.y) * 1.4} : a;
+    const [x, y] = toScreen(src);
+    if (!h.vis) { h.x = x; h.y = y; }
+    h.x += (x - h.x) * 0.65; h.y += (y - h.y) * 0.65; h.vis = true;
+  });
+  const n = L[0];
+  if (n && n.visibility > 0.5) {
+    const [x, y] = toScreen(n);
+    if (!head.vis) { head.x = x; head.y = y; }
+    head.x += (x - head.x) * 0.6; head.y += (y - head.y) * 0.6; head.vis = true;
+  } else head.vis = false;
+  const seen = head.vis && (hands[0].vis || hands[1].vis);
+  if (seen) { if (!trk.seen) trk.seenSince = performance.now(); trk.seen = performance.now(); }
+}
+function drawMirror(L) {
+  const w = mcv.width, h = mcv.height;
+  mctx.save(); mctx.translate(w, 0); mctx.scale(-1, 1);
+  if (video.readyState >= 2) mctx.drawImage(video, 0, 0, w, h); else { mctx.fillStyle = '#000'; mctx.fillRect(0, 0, w, h); }
+  mctx.restore();
+  if (!L) return;
+  [[0, '#ffc533'], [15, '#ff5fa2'], [16, '#11b5a4'], [19, '#ff5fa2'], [20, '#11b5a4']].forEach(([i, c]) => {
+    const p = L[i]; if (!p || p.visibility < 0.45) return;
+    mctx.fillStyle = c; mctx.beginPath(); mctx.arc((1 - p.x) * w, p.y * h, 7, 0, 7); mctx.fill();
+  });
+}
+
+/* ---------- the garden ---------- */
+let bg = null, flowers = [], clouds = [], flies = [];
+const PETALS = ['#ff6fae', '#ffd23f', '#b07cff', '#ff8a5b', '#ffffff', '#5cc8ff'];
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  buildScene();
+}
+function buildScene() {
+  bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
+  const b = bg.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const g = b.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#62c3ff'); g.addColorStop(0.55, '#a9e2ff'); g.addColorStop(0.8, '#ffe9c4');
+  b.fillStyle = g; b.fillRect(0, 0, W, H);
+  hill(b, H * 0.70, 40 * S, 0.004, '#9fdc8a', 1.3);
+  hill(b, H * 0.78, 30 * S, 0.006, '#6cc865', 4.1);
+  hill(b, H * 0.86, 18 * S, 0.009, '#45a94f', 2.2);
+  // little far-away trees
+  for (let i = 0; i < 7; i++) {
+    const x = (i + 0.5) / 7 * W + Math.sin(i * 7) * 40 * S, y = H * 0.72 + Math.sin(x * 0.004 + 1.3) * 40 * S;
+    b.fillStyle = '#5a9e47'; b.beginPath(); b.arc(x, y - 22 * S, 20 * S, 0, 7); b.fill();
+    b.fillStyle = '#7a5a3a'; b.fillRect(x - 3 * S, y - 6 * S, 6 * S, 12 * S);
+  }
+  const n = Math.max(6, Math.round(W / (110 * S)));
+  flowers = Array.from({length: n}, (_, i) => ({
+    x: (i + 0.5) / n * W + (R() - 0.5) * 30 * S,
+    h: (70 + R() * 50) * S,
+    col: PETALS[i % PETALS.length], ph: R() * 6, bump: 0, size: (16 + R() * 8) * S
+  }));
+  clouds = Array.from({length: 5}, () => ({x: R() * W, y: (0.08 + R() * 0.3) * H, s: (0.7 + R() * 0.8) * S, v: (6 + R() * 10) * S}));
+  flies = Array.from({length: 3}, (_, i) => ({x: R() * W, y: H * (0.4 + R() * 0.3), ph: R() * 6, col: ['#ff8a5b', '#b07cff', '#ffd23f'][i], tx: R() * W, ty: H * 0.5}));
+}
+function hill(b, y0, amp, freq, col, ph) {
+  b.fillStyle = col; b.beginPath(); b.moveTo(0, H);
+  for (let x = 0; x <= W + 10; x += 10) b.lineTo(x, y0 + Math.sin(x * freq / S + ph) * amp);
+  b.lineTo(W, H); b.closePath(); b.fill();
+}
+function groundY() { return H * 0.86; }
+function drawCloud(c) {
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  [[0, 0, 34], [30, -14, 28], [58, 0, 30], [28, 8, 30]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, 7); ctx.fill(); });
+}
+function drawSun(p) {
+  // the sun walks across the sky during a round: it is the timer
+  const x = W * (0.12 + 0.76 * p), y = H * (0.2 - Math.sin(p * Math.PI) * 0.08), r = 46 * S;
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = 'rgba(255,197,51,.7)'; ctx.lineWidth = 6 * S; ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + now * 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.25); ctx.lineTo(Math.cos(a) * r * 1.55, Math.sin(a) * r * 1.55); ctx.stroke(); }
+  ctx.fillStyle = '#ffc533'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffdf6e'; ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.2, r * 0.7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7a4b00';
+  ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.08, r * 0.09, 0, 7); ctx.arc(r * 0.32, -r * 0.08, r * 0.09, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#7a4b00'; ctx.lineWidth = 4 * S; ctx.beginPath(); ctx.arc(0, r * 0.12, r * 0.32, 0.2, Math.PI - 0.2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,120,120,.45)'; ctx.beginPath(); ctx.arc(-r * 0.52, r * 0.18, r * 0.13, 0, 7); ctx.arc(r * 0.52, r * 0.18, r * 0.13, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function drawFlowers() {
+  const gy = H;
+  flowers.forEach(f => {
+    f.bump *= 0.9;
+    const sway = Math.sin(now * 1.6 + f.ph) * 6 * S + f.bump * 14 * S * Math.sin(now * 20);
+    const top = gy - f.h, x = f.x;
+    ctx.strokeStyle = '#2f8a3c'; ctx.lineWidth = 6 * S; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, gy); ctx.quadraticCurveTo(x, top + f.h * 0.4, x + sway, top); ctx.stroke();
+    ctx.fillStyle = '#3fae4b';
+    ctx.beginPath(); ctx.ellipse(x + 12 * S, gy - f.h * 0.35, 14 * S, 6 * S, -0.5, 0, 7); ctx.fill();
+    const s = f.size * (1 + f.bump * 0.25);
+    ctx.fillStyle = f.col;
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + now * 0.2; ctx.beginPath(); ctx.ellipse(x + sway + Math.cos(a) * s, top + Math.sin(a) * s, s * 0.75, s * 0.5, a, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffb703'; ctx.beginPath(); ctx.arc(x + sway, top, s * 0.6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5a3a00'; ctx.beginPath(); ctx.arc(x + sway - s * 0.2, top - s * 0.08, s * 0.08, 0, 7); ctx.arc(x + sway + s * 0.2, top - s * 0.08, s * 0.08, 0, 7); ctx.fill();
+  });
+  // grass blades
+  ctx.fillStyle = '#2f8a3c';
+  for (let x = 0; x < W; x += 14 * S) { const h = (16 + Math.sin(x * 0.7) * 8) * S, s = Math.sin(now * 2 + x * 0.05) * 3 * S; ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 4 * S + s, H - h); ctx.lineTo(x + 8 * S, H); ctx.fill(); }
+}
+function drawFlies(dt) {
+  flies.forEach(f => {
+    if (Math.hypot(f.tx - f.x, f.ty - f.y) < 30) { f.tx = R() * W; f.ty = H * (0.35 + R() * 0.4); }
+    f.x += (f.tx - f.x) * dt * 0.5; f.y += (f.ty - f.y) * dt * 0.5 + Math.sin(now * 5 + f.ph) * 0.6;
+    const flap = Math.abs(Math.sin(now * 14 + f.ph));
+    ctx.save(); ctx.translate(f.x, f.y); ctx.fillStyle = f.col;
+    ctx.beginPath(); ctx.ellipse(-9 * S, 0, 10 * S * flap + 2, 12 * S, -0.3, 0, 7); ctx.ellipse(9 * S, 0, 10 * S * flap + 2, 12 * S, 0.3, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-1.5 * S, -9 * S, 3 * S, 18 * S); ctx.restore();
+  });
+}
+
+/* ---------- bubbles ---------- */
+const LV = [
+  {every: 1.5, max: 6, r: [50, 72], v: [32, 48], time: 60, stars: [8, 16, 26]},
+  {every: 0.95, max: 9, r: [38, 58], v: [50, 80], time: 60, stars: [15, 30, 45]}
+];
+let bubbles = [], parts = [], floats = [], spawnT = 0, score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, nextCheer = 10;
+function spawn() {
+  const L = LV[save.level];
+  if (bubbles.length >= L.max) return;
+  const rainbow = R() < 0.12;
+  const r = (L.r[0] + R() * (L.r[1] - L.r[0])) * S * (rainbow ? 1.1 : 1);
+  // spread bubbles across the whole width and start high, so children reach up, out to the sides and down
+  const x = r + R() * (W - 2 * r);
+  bubbles.push({x, y: -r, r, vy: (L.v[0] + R() * (L.v[1] - L.v[0])) * S, ph: R() * 6, hue: R() * 360, rainbow, wob: 25 + R() * 30, x0: x, born: now});
+}
+function burst(x, y, col, n, big) {
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2, v = (120 + R() * 260) * S * (big ? 1.4 : 1);
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * S, life: 0.7 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,70%)`, r: (4 + R() * 6) * S});
+  }
+}
+function popBubble(b, i) {
+  bubbles.splice(i, 1);
+  const pts = b.rainbow ? 3 : 1;
+  score += pts; $('scoreN').textContent = score;
+  if (b.rainbow) { sfx.rainbow(); burst(b.x, b.y, null, 34, true); } else { sfx.pop(); burst(b.x, b.y, 'rgba(190,235,255,.95)', 14); }
+  floats.push({x: b.x, y: b.y, t: 0, txt: '+' + pts, col: b.rainbow ? '#ff5fa2' : '#1d3557'});
+  if (score >= nextCheer) { nextCheer += 10; sfx.cheer(); flies.forEach(f => { f.tx = b.x + (R() - 0.5) * 200; f.ty = b.y; }); for (let k = 0; k < 3; k++) burst(R() * W, H * 0.3 * R(), null, 10); }
+}
+function popUnder(p) {
+  if (inputMode !== 'mouse' || state !== 'play') return;
+  const i = bubbles.findIndex(b => b.y > 0 && Math.hypot(p.x - b.x, p.y - b.y) < b.r + (p.touch ? 24 : 30 * S));
+  if (i >= 0) popBubble(bubbles[i], i);
+}
+function drawBubble(b) {
+  const x = b.x, y = b.y, r = b.r * (1 + Math.sin(now * 3 + b.ph) * 0.03);
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
+  if (b.rainbow) {
+    const h = (now * 120 + b.hue) % 360;
+    g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, `hsla(${h},95%,75%,.55)`); g.addColorStop(1, `hsla(${(h + 120) % 360},95%,65%,.85)`);
+  } else {
+    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.7, 'rgba(200,240,255,.18)'); g.addColorStop(0.95, `hsla(${(b.hue + now * 40) % 360},90%,75%,.6)`); g.addColorStop(1, 'rgba(255,255,255,.9)');
+  }
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5 * S; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.4, r * 0.2, r * 0.11, -0.7, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.38, r * 0.06, 0, 7); ctx.fill();
+}
+
+/* ---------- what touches the bubbles ---------- */
+function pointers() {
+  const out = [];
+  if (inputMode === 'camera') {
+    hands.forEach(h => { if (h.vis) out.push({x: h.x, y: h.y, r: 34 * S, h}); });
+    if (head.vis) out.push({x: head.x, y: head.y, r: 40 * S, head: true});
+  } else if (inputMode === 'mouse') taps.forEach(p => out.push({x: p.x, y: p.y, r: Math.max(30 * S, p.touch ? 24 : 0), mouse: true}));
+  return out;
+}
+function drawPointers(list) {
+  list.forEach(p => {
+    if (p.h) {
+      const h = p.h; h.trail.push({x: p.x, y: p.y, t: now}); while (h.trail.length > 12) h.trail.shift();
+      h.trail.forEach((q, i) => { ctx.globalAlpha = i / 24; ctx.fillStyle = h.col; ctx.beginPath(); ctx.arc(q.x, q.y, p.r * (0.3 + i / 24), 0, 7); ctx.fill(); });
+      ctx.globalAlpha = 1;
+      const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r * 1.5);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.35, h.col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.5, 0, 7); ctx.fill();
+      star(p.x, p.y, p.r * 0.55, now * 2, '#fff');
+    } else if (p.head) {
+      ctx.strokeStyle = 'rgba(255,197,51,.9)'; ctx.lineWidth = 6 * S; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.stroke();
+      // a little crown above the head
+      ctx.fillStyle = '#ffc533'; const cx = p.x, cy = p.y - p.r - 6 * S, w = 26 * S;
+      ctx.beginPath(); ctx.moveTo(cx - w, cy); ctx.lineTo(cx - w, cy - 18 * S); ctx.lineTo(cx - w / 2, cy - 8 * S); ctx.lineTo(cx, cy - 22 * S); ctx.lineTo(cx + w / 2, cy - 8 * S); ctx.lineTo(cx + w, cy - 18 * S); ctx.lineTo(cx + w, cy); ctx.closePath(); ctx.fill();
+    } else {
+      const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r * 1.4);
+      g.addColorStop(0, '#fff'); g.addColorStop(0.4, '#ff5fa2'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.4, 0, 7); ctx.fill();
+      star(p.x, p.y, p.r * 0.5, now * 2, '#fff');
+    }
+  });
+}
+function star(x, y, r, rot, col) {
+  ctx.fillStyle = col; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill();
+}
+
+/* ---------- screens ---------- */
+function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+function goMenu() {
+  state = 'menu'; show('start'); bubbles = []; startMsg(''); stopCamera(); inputMode = 'none';
+  $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
+}
+function goFind() { state = 'find'; show('find'); trk.seen = 0; }
+function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; bubbles = []; score = 0; $('scoreN').textContent = 0; }
+function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.3; nextCheer = 10; }
+function goEnd() {
+  state = 'end'; show('end');
+  const th = LV[save.level].stars, n = th.filter(t => score >= t).length || 1;
+  save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
+  $('endN').textContent = score;
+  const box = $('stars'); box.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
+  }
+  box.setAttribute('aria-label', n + ' of 3 stars');
+  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
+  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, null, 22, true), k * 200);
+}
+
+$('camBtn').onclick = async () => {
+  audioOn(); startMsg('');
+  if (trk.on || await startCamera()) goFind();
+};
+$('mouseBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'mouse'; goCount(); };
+$('findMouse').onclick = () => { stopCamera(); inputMode = 'mouse'; goCount(); };
+$('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
+$('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
+$('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
+$('menuBtn').onclick = goMenu;
+$('homeBtn').onclick = goMenu;
+$('soundBtn').setAttribute('aria-pressed', save.sound);
+$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
+$('fsBtn').onclick = () => {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+};
+function touchAt(e) { taps.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse'}); }
+cv.addEventListener('pointermove', touchAt);
+cv.addEventListener('pointerdown', e => { touchAt(e); popUnder(taps.get(e.pointerId)); });
+cv.addEventListener('pointerleave', e => { taps.delete(e.pointerId); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
+window.addEventListener('resize', resize);
+window.addEventListener('pagehide', stopCamera);
+
+/* ---------- phones and tablets ---------- */
+if (TOUCH) {
+  const finger = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  finger.setAttribute('d', 'M9 13V5.5a1.5 1.5 0 0 1 3 0V11l5.5 1.2a2 2 0 0 1 1.6 2.2l-.6 4A3 3 0 0 1 15.5 21h-3.8a3 3 0 0 1-2.4-1.2L5.6 15a1.5 1.5 0 0 1 2.3-1.9z');
+  $('mouseBtn').querySelector('svg').replaceChildren(finger);
+  $('mouseBtn').lastChild.textContent = 'Play with touch';
+  $('findMouse').lastChild.textContent = 'Play with touch instead';
+  const hint = document.createElement('p');
+  hint.className = 'note'; hint.style.margin = '0 0 12px';
+  hint.textContent = 'Touch the bubbles to pop them. You can use lots of fingers!';
+  $('mouseBtn').after(hint);
+}
+if (!document.fullscreenEnabled) $('fsBtn').classList.add('hidden'); // iPhones cannot do this
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
+  ctx.drawImage(bg, 0, 0, W, H);
+  clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 120 * S) c.x = -140 * S; drawCloud(c); });
+  const p = state === 'play' || state === 'paused' ? 1 - tLeft / LV[save.level].time : state === 'end' ? 1 : 0.15;
+  drawSun(p);
+  drawFlies(dt);
+
+  const ptrs = pointers();
+  if (state === 'find') {
+    const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
+    $('findMsg').textContent = since > 0 ? 'I can see you! Hold still…' : 'Step back so the camera can see your head and both hands.';
+    if (since > 1200) goCount();
+  }
+  if (state === 'count') {
+    countT -= dt;
+    const n = Math.floor(countT);
+    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (countT <= 0) goPlay();
+    else {
+      const k = countT - n, sz = (150 + k * 60) * S;
+      ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#ff5fa2' : '#11b5a4';
+      const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.45); ctx.fillText(txt, W / 2, H * 0.45); ctx.restore();
+    }
+  }
+  if (state === 'play') {
+    tLeft -= dt; music(dt);
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = LV[save.level].every * (0.7 + R() * 0.6); }
+    if (tLeft <= 0) goEnd();
+  }
+  if (state === 'play' || state === 'count') {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (state === 'play') { b.y += b.vy * dt; b.x = b.x0 + Math.sin(now * 1.2 + b.ph) * b.wob * S; }
+      let hit = false;
+      if (state === 'play' && b.y > 0) for (const q of ptrs) if (Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r) { hit = true; break; }
+      if (hit) { popBubble(b, i); continue; }
+      if (b.y - b.r > groundY() - 40 * S) {
+        bubbles.splice(i, 1); sfx.splash(); burst(b.x, b.y, 'rgba(190,235,255,.8)', 8);
+        let near = null, d = 1e9; flowers.forEach(f => { const dd = Math.abs(f.x - b.x); if (dd < d) { d = dd; near = f; } });
+        if (near) near.bump = 1;
+      }
+    }
+  }
+  bubbles.forEach(drawBubble);
+  drawFlowers();
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
+    q.vy += 500 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+    ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt; if (f.t > 0.9) { floats.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - f.t / 0.9; ctx.font = `700 ${44 * S}px Fredoka, sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 6 * S; ctx.strokeStyle = '#fff'; ctx.strokeText(f.txt, f.x, f.y - f.t * 80 * S); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y - f.t * 80 * S);
+  }
+  ctx.globalAlpha = 1;
+  if (state !== 'menu') drawPointers(ptrs);
+  if (state === 'paused') { ctx.fillStyle = 'rgba(29,53,87,.35)'; ctx.fillRect(0, 0, W, H); }
+  requestAnimationFrame(frame);
+}
+
+function start(data) {
+  if (data && typeof data.level === 'number') save.level = data.level;
+  window.claude?.hot?.snapshot?.(() => ({level: save.level}));
+  resize(); goMenu();
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

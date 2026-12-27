@@ -6,6 +6,25 @@
         <h1 class="text-2xl font-headline font-bold text-on-background">{{ __('Site Settings') }}</h1>
     </div>
 
+    <div class="bg-surface-container-lowest p-6 border border-outline-variant/20">
+        <h2 class="text-lg font-headline font-semibold text-on-background mb-1">{{ __('Page Access') }}</h2>
+        <p class="text-sm text-secondary mb-4 border-b border-outline-variant/20 pb-4">{{ __('Page Access Help') }}</p>
+
+        @foreach($routes as $name => $route)
+            <div wire:key="route-{{ $name }}" class="flex items-center justify-between gap-4">
+                <div class="flex items-center flex-wrap gap-2 font-medium text-on-background">
+                    {{ $route['path'] }}
+                    <span class="font-label text-[10px] uppercase tracking-wider border px-1.5 py-0.5 {{ $route['enabled'] ? 'bg-primary-container/30 text-on-primary-container border-outline-variant/20' : 'bg-error-container/20 text-on-error-container border-outline-variant/20' }}">
+                        {{ $route['enabled'] ? __('Active') : __('Inactive') }}
+                    </span>
+                </div>
+                <button type="button" wire:click="toggleRoute('{{ $name }}')" wire:loading.attr="disabled" aria-label="{{ ($route['enabled'] ? __('Turn off') : __('Turn on')).' '.$route['path'] }}" class="px-4 py-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint disabled:opacity-50">
+                    {{ $route['enabled'] ? __('Turn off') : __('Turn on') }}
+                </button>
+            </div>
+        @endforeach
+    </div>
+
     @foreach($settings_group as $group => $settings)
         <div class="bg-surface-container-lowest p-6 border border-outline-variant/20">
             <h2 class="text-lg font-headline font-semibold text-on-background capitalize mb-4 border-b border-outline-variant/20 pb-2">{{ $group === 'home' ? __('Home') : ucfirst($group) }}</h2>

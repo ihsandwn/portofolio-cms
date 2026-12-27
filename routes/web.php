@@ -73,6 +73,28 @@ Route::get('/portfolio/{slug}', App\Livewire\Public\Portfolio\Show::class)->name
 Route::get('/ai-lab', App\Livewire\Public\AiLab\Index::class)->name('ai-lab.index');
 Route::get('/ai-lab/{slug}', App\Livewire\Public\AiLab\Show::class)->name('ai-lab.show');
 
+// Browser games: static files in public/games, listed in config/games.php
+// and switched on or off in Admin > Settings.
+Route::middleware('route.enabled:games')->group(function () {
+    Route::get('/games', fn () => view('games.index', ['games' => config('games')]))->name('games.index');
+
+    // The web server hands these files to Laravel (see public/.htaccess) so that
+    // switching games off also blocks direct links to them.
+    Route::get('/games/{slug}.html', function (string $slug) {
+        $file = public_path("games/{$slug}.html");
+        abort_unless(isset(config('games')[$slug]) && is_file($file), 404);
+
+        return response()->file($file, ['Content-Type' => 'text/html']);
+    })->name('games.file');
+
+    Route::get('/games/{slug}', function (string $slug) {
+        $games = config('games');
+        abort_unless(isset($games[$slug]), 404);
+
+        return view('games.play', ['slug' => $slug, 'name' => $games[$slug]]);
+    })->name('games.play');
+});
+
 // POST handoff: consumes grant, mints a 60-second audience-bound code, redirects
 // to the app callback with ?code=... (no grant token in URL).
 Route::post('/ai-lab/auth', [App\Http\Controllers\Auth\AiLabAuthController::class, 'handoff'])->middleware('throttle:20,1,lab-handoff')->name('ai-lab.auth');

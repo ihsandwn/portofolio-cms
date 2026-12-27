@@ -33,11 +33,22 @@ class Index extends Component
         $this->dispatch('saved');
     }
 
+    public function toggleRoute(string $name)
+    {
+        abort_unless(isset(Setting::TOGGLEABLE_ROUTES[$name]), 404);
+
+        Setting::setRouteEnabled($name, ! Setting::routeEnabled($name));
+    }
+
     public function render()
     {
-        $settings_group = Setting::all()->groupBy('group');
+        $settings_group = Setting::where('group', '!=', 'routes')->get()->groupBy('group');
         return view('livewire.admin.setting.index', [
-            'settings_group' => $settings_group
+            'settings_group' => $settings_group,
+            'routes' => collect(Setting::TOGGLEABLE_ROUTES)->map(fn ($path, $name) => [
+                'path' => $path,
+                'enabled' => Setting::routeEnabled($name),
+            ]),
         ])->layout('components.layouts.admin');
     }
 }
