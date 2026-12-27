@@ -1,13 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Garden</title>
-<meta name="claude:search" content="A movement game for young children: the laptop camera follows the child's hands and head, and they wave, reach and stretch to pop soap bubbles drifting down over a sunny flower garden. Short one-minute rounds, pop sounds, and one to three stars at the end. Works like a camera motion or exergame for kids, with a mouse mode for testing.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#1d3557;--pink:#ff5fa2;--teal:#11b5a4;--sun:#ffc533;--card:#fffdf7;--leaf:#3f9e4d}
 *{box-sizing:border-box;min-width:0}
@@ -16,12 +12,16 @@ body{margin:0;overflow:hidden;background:#8fd3ff;color:var(--ink);font:17px/1.45
 canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 video{display:none}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
-button:focus-visible,.back:focus-visible{outline:4px solid #1d3557;outline-offset:3px}
+button:focus-visible{outline:4px solid #1d3557;outline-offset:3px}
 .hidden{display:none!important}
 
 #hud{position:fixed;inset:12px 12px auto 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
 #score{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.82);border-radius:40px;padding:6px 20px 6px 8px;font-size:38px;font-weight:700;box-shadow:0 4px 0 rgba(29,53,87,.15)}
 #score svg{width:52px;height:52px}
+#gardenTime{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:24px;background:#fffdf5;box-shadow:0 4px #1d35572b;font-size:22px;font-weight:600}
+#gardenTime svg{width:22px;height:22px}
+body:not([data-screen=round]) #gardenTime{display:none}
+@media(max-width:525px){#gardenTime{position:absolute;top:54px;right:24vw;font-size:16px;padding:4px 8px;gap:4px}#gardenTime svg{width:17px;height:17px}}
 #tools{display:flex;gap:8px;pointer-events:auto}
 .icon{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;box-shadow:0 4px 0 rgba(29,53,87,.15)}
 .icon svg{width:28px;height:28px}
@@ -34,8 +34,6 @@ button:focus-visible,.back:focus-visible{outline:4px solid #1d3557;outline-offse
 
 .panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
 .card{pointer-events:auto;background:var(--card);border-radius:32px;padding:28px 28px 24px;width:min(560px,100%);box-shadow:0 10px 0 rgba(29,53,87,.18),0 30px 60px rgba(29,53,87,.25);text-align:center;max-height:calc(100vh - 32px);overflow:auto}
-.back{display:flex;align-items:center;gap:6px;width:fit-content;min-height:44px;margin:-14px 0 2px -4px;padding:0 12px 0 4px;border-radius:22px;color:#1d3557;font-size:17px;font-weight:600;text-decoration:none}
-.back svg{width:22px;height:22px}
 h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pink);font-weight:700;letter-spacing:.5px;text-shadow:0 3px 0 #ffd0e4}
 .sub{margin:0 0 20px;color:#456}
 .big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:72px;border-radius:40px;font-size:26px;font-weight:700;background:var(--pink);color:#fff;box-shadow:0 6px 0 #c93a7a;margin-bottom:12px;transition:transform .08s}
@@ -59,78 +57,62 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pi
 .row{display:flex;gap:12px}
 .row .big{flex:1}
 @media (max-width:520px){#mirror{width:120px}#score{font-size:30px}.card{padding:22px 18px 18px}}
-/* a phone held sideways: everything important fits without scrolling */
-@media (max-height:480px){
-.panel{padding:8px}
-.card{position:relative}
-.back{position:absolute;left:16px;top:6px;margin:0}
-.card,#find .card{width:min(720px,100%);padding:12px 20px;max-height:calc(100vh - 16px);border-radius:24px}
-h1{font-size:30px;margin:0 0 2px}
-.sub{font-size:15px;margin:0 0 8px}
-.moves{display:none!important}
-.big,.big.alt{min-height:50px;font-size:19px;margin-bottom:10px}
-.big svg{width:26px;height:26px}
-#camBtn,#keyBtn,#mouseBtn{display:inline-flex;width:calc(50% - 6px);vertical-align:top}
-.note{font-size:14px}
-.seg{margin:4px 0 8px}
-#find svg.who{width:70px;height:80px;margin-bottom:4px}
-.stars svg,.stars svg:nth-child(2){width:64px;height:64px;margin-top:0}
-.tally{margin:0 0 10px}
-}
 @media (prefers-reduced-motion:reduce){.stars svg{transition:none}}
 </style>
+<link href="main.css" rel="stylesheet">
 </head>
 <body>
-<canvas id="game" aria-label="Bubble Garden play area"></canvas>
+<canvas id="game" aria-label="Bubble Garden"></canvas>
 <video id="cam" playsinline muted></video>
 
 <div id="hud">
   <div id="score" aria-live="polite"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="#bfe9ff" stroke="#5bb7f0" stroke-width="3"/><ellipse cx="18" cy="17" rx="6" ry="4" fill="#fff" transform="rotate(-30 18 17)"/></svg><span id="scoreN">0</span></div>
+  <div id="gardenTime" role="timer" aria-label="Sisa waktu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="seconds">60 dtk</span></div>
   <div id="tools">
-    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
-    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Semua suara"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   </div>
 </div>
-<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>Kamera aktif</span></div>
 
 <section id="start" class="panel">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <h1>Bubble Garden</h1>
-    <p class="sub">Wave your hands to pop the bubbles before they land on the flowers.</p>
+    <p class="sub">Lambaikan tangan untuk memecahkan gelembung di atas bunga.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
-    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
-    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Play with mouse</button>
-    <div class="seg" role="group" aria-label="Age">
-      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
-      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
+    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Mouse atau layar sentuh</button>
+    <div class="seg" role="group" aria-label="Usia">
+      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
+      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
     </div>
-    <p class="note">Stand about two big steps back so your child's head and both hands fit in the camera. The camera picture is processed on this device and is never sent anywhere.</p>
+    <p class="note">Mundur dua langkah agar tangan dan kepala terlihat. Gambar kamera diproses di perangkat ini.</p>
   </div>
 </section>
 
 <section id="find" class="panel hidden">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#11b5a4" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-38-24M75 72l38-24M75 114l-24 46M75 114l24 46"/></g></svg>
-    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back so the camera can see your head and both hands.</p>
-    <button class="big alt" id="findMouse">Play with mouse instead</button>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Mundur sampai kepala dan kedua tangan terlihat.</p>
+    <button class="big alt" id="findMouse">Main tanpa kamera</button>
   </div>
 </section>
 
 <section id="end" class="panel hidden">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <div class="stars" id="stars"></div>
     <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="#bfe9ff" stroke="#5bb7f0" stroke-width="3"/><ellipse cx="18" cy="17" rx="6" ry="4" fill="#fff" transform="rotate(-30 18 17)"/></svg><span id="endN">0</span></div>
     <div class="row">
-      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
+      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Ulangi</button>
       <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
     </div>
   </div>
 </section>
 
+<script src="taman.js"></script>
+<script src="suara.js"></script>
+<script src="teman.js"></script>
 <script>
 {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
@@ -138,7 +120,6 @@ const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or tablet: play with a finger
 let W = 0, H = 0, S = 1, DPR = 1, now = 0;
 
 /* ---------- settings kept between visits (one viewer only) ---------- */
@@ -148,11 +129,31 @@ function store() {
   try { localStorage.setItem('bubble-garden', JSON.stringify(save)); } catch (e) {}
 }
 
-/* ---------- sound (made in the browser, no files) ---------- */
+const modes = [
+  {name:'Bebas',goal:12,desc:'Kumpulkan 12 poin. Gelembung pelangi bernilai 3 poin.',intro:'Sentuh gelembung sebelum menyentuh bunga.'},
+  {name:'Tabur Bintang',goal:8,desc:'Pecahkan 8 gelembung berbintang. Yang polos hanya memberi poin.',intro:'Pecahkan gelembung yang berbintang.'},
+  {name:'Satu Dua Tiga',goal:4,desc:'Pecahkan angka 1, 2, lalu 3. Selesaikan 4 urutan.',intro:'Ikuti angka satu, dua, tiga.'},
+  {name:'Bekukan',goal:7,desc:'Tahan sentuhan di 7 gelembung sampai esnya retak.',intro:'Tahan tangan sampai lingkaran penuh.'},
+  {name:'Dua Sahabat',goal:5,desc:'Pecahkan 5 pasang. Sentuh keduanya sebelum waktu habis.',intro:'Pecahkan dua gelembung yang terhubung.'},
+  {name:'Lampu Hijau',goal:7,desc:'Pecahkan 7 gelembung saat hijau. Lepas dulu saat merah.',intro:'Tunggu hijau, lalu pecahkan gelembung.'}
+];
+const coach = teman(modes,save,store,'bubble-garden',{
+  camera:'Raih gelembung dengan tangan atau kepala. Ikuti kilau putih di tepinya.',
+  other:'Geser mouse atau sentuh gelembung dengan jari. Untuk membekukan, tetap sentuh sampai lingkaran penuh.'
+}, audioOn);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let made, wave, next, pairTime, hintIn, lastPop, clock, green;
+function resetGoal(){
+  made=wave=pairTime=lastPop=clock=0; next=1; hintIn=3;
+  green=false; mouse.in=false; mouse.tap=null; parts=[]; floats=[];
+  hands.forEach(h=>h.trail=[]);
+}
+
+/* ---------- sound ---------- */
 let ac = null, master = null, musicT = 0;
 function audioOn() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); coach.mix(master); }
     if (ac.state === 'suspended') ac.resume();
     master.gain.value = save.sound ? 0.9 : 0;
   } catch (e) { ac = null; }
@@ -168,10 +169,15 @@ function tone(f, t0, dur, type, vol, f2) {
   o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 const sfx = {
-  pop() { if (!ac) return; const t = ac.currentTime, f = 500 + R() * 400; tone(f, t, 0.12, 'sine', 0.35, f * 2.6); tone(f * 3, t, 0.05, 'triangle', 0.12); },
+  pop(r) {
+    if (!ac) return;
+    const t=ac.currentTime, f=clamp(26000*S/r,315,780);
+    tone(f,t,.105,'sine',.29,f*2.25); tone(f*.7,t+.045,.12,'sine',.14,f*.34);
+    tone(f*2.5,t+.071,.21,'sine',.075,f*2.7); coach.noise(3400,.075,.12);
+  },
   rainbow() { if (!ac) return; const t = ac.currentTime; [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.06, 0.25, 'triangle', 0.18)); },
   splash() { if (!ac) return; const t = ac.currentTime; tone(300, t, 0.18, 'sine', 0.08, 120); },
-  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'square', 0.12); },
+  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'triangle', 0.11); },
   cheer() { if (!ac) return; const t = ac.currentTime; [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.3, 'triangle', 0.16)); },
   star(i) { if (!ac) return; const t = ac.currentTime; tone(880 + i * 220, t, 0.5, 'sine', 0.25); tone(1320 + i * 330, t + 0.05, 0.4, 'triangle', 0.1); }
 };
@@ -189,7 +195,7 @@ const hands = [
   {x: 0, y: 0, vis: false, col: '#11b5a4', trail: []}
 ];
 const head = {x: 0, y: 0, vis: false};
-const taps = new Map(); // the mouse, or every finger on the screen
+let mouse = {x: -999, y: -999, in: false};
 let inputMode = 'none'; // 'camera' | 'mouse'
 
 function loadScript(src) {
@@ -203,63 +209,73 @@ function loadScript(src) {
 function withTimeout(p, ms) {
   return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 }
-function startMsg(t) {
-  if (TOUCH) t = t.replace(/the mouse or arrow keys|the mouse mode|the mouse|the arrow keys/g, 'touch');
-  const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
+function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
 
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    startMsg('This browser has no camera access here. Try the mouse mode, or open the game in Chrome or Edge on the laptop.');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    startMsg('Kamera tidak tersedia di sini. Gunakan mouse atau layar sentuh.');
     return false;
   }
-  $('camLabel').textContent = 'Opening camera…';
+  if ($('camBtn').disabled) return false;
+  const request = trk.request = {};
+  $('camBtn').disabled = true;
+  $('camLabel').textContent = 'Membuka kamera…';
   try {
-    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
+    trk.stream = stream;
   } catch (e) {
-    $('camLabel').textContent = 'Play with camera';
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this device. You can still play with the mouse.');
-    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game, or play with the mouse.');
+    if (request !== trk.request) return false;
+    stopCamera();
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan mouse atau layar sentuh.');
+    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai mouse atau layar sentuh.');
     return false;
   }
-  video.srcObject = trk.stream;
-  try { await video.play(); } catch (e) {}
-  $('camLabel').textContent = 'Getting the body tracker ready…';
+  let p;
   try {
+    video.srcObject = trk.stream;
+    await video.play();
+    if (request !== trk.request) return false;
+    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
     if (!trk.pose) {
       if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      const p = new window.Pose({locateFile: f => MP + f});
+      if (request !== trk.request) return false;
+      p = new window.Pose({locateFile: f => MP + f});
       p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(onPose);
+      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
       await withTimeout(p.initialize(), 45000);
+      if (request !== trk.request) { p.close?.(); return false; }
       trk.pose = p;
     }
   } catch (e) {
+    p?.close?.();
+    if (request !== trk.request) return false;
     stopCamera();
-    $('camLabel').textContent = 'Play with camera';
-    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game, or play with the mouse.');
+    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan mouse atau layar sentuh.');
     return false;
   }
-  $('camLabel').textContent = 'Play with camera';
-  trk.on = true; inputMode = 'camera';
-  $('mirror').classList.remove('hidden');
-  feed();
-  return true;
+  $('camLabel').textContent = 'Main dengan kamera';
+  $('camBtn').disabled = false;
+  trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
+  feed(request); return true;
 }
 function stopCamera() {
+  trk.request = null;
+  $('camBtn').disabled = false;
+  $('camLabel').textContent = 'Main dengan kamera';
   trk.on = false;
   if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null;
-  $('mirror').classList.add('hidden');
+  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
   hands.forEach(h => h.vis = false); head.vis = false;
 }
-async function feed() {
-  if (!trk.on) return;
+async function feed(request) {
+  if (!trk.on || request !== trk.request) return;
   if (!trk.busy && video.readyState >= 2) {
-    trk.busy = true;
+    trk.busy = request;
     try { await trk.pose.send({image: video}); } catch (e) {}
     trk.busy = false;
   }
-  requestAnimationFrame(feed);
+  if (request === trk.request) requestAnimationFrame(() => feed(request));
 }
 /* map a camera point to the screen, mirrored like a mirror, with a little reach help */
 function toScreen(l) {
@@ -288,7 +304,7 @@ function onPose(r) {
     head.x += (x - head.x) * 0.6; head.y += (y - head.y) * 0.6; head.vis = true;
   } else head.vis = false;
   const seen = head.vis && (hands[0].vis || hands[1].vis);
-  if (seen) { if (!trk.seen) trk.seenSince = performance.now(); trk.seen = performance.now(); }
+  if (seen) { if (!trk.seen || performance.now()-trk.seen>400) trk.seenSince = performance.now(); trk.seen = performance.now(); }
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -306,8 +322,13 @@ function drawMirror(L) {
 let bg = null, flowers = [], clouds = [], flies = [];
 const PETALS = ['#ff6fae', '#ffd23f', '#b07cff', '#ff8a5b', '#ffffff', '#5cc8ff'];
 function resize() {
+  const width = W, height = H;
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
+  if (width && height) for (const b of bubbles) {
+    b.x0 *= W/width; b.y *= H/height; b.vy *= H/height;
+    b.r = Math.max(23, b.radius*S);
+  }
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   buildScene();
@@ -397,16 +418,37 @@ const LV = [
   {every: 0.95, max: 9, r: [38, 58], v: [50, 80], time: 60, stars: [15, 30, 45]}
 ];
 let bubbles = [], parts = [], floats = [], spawnT = 0, score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, nextCheer = 10;
+function numberTip(){
+  const b=bubbles.find(b=>b.num===next);
+  if(!b) return;
+  const cue=b.x<W/3?'Ke kiri!':b.x>W*2/3?'Ke kanan!':'Ke tengah!';
+  coach.say(['','Cari angka satu!','Sekarang dua!','Terakhir tiga!'][next],{cue,priority:2,ttl:1500});
+}
 function spawn() {
-  const L = LV[save.level];
-  if (bubbles.length >= L.max) return;
-  const rainbow = R() < 0.12;
-  const r = (L.r[0] + R() * (L.r[1] - L.r[0])) * S * (rainbow ? 1.1 : 1);
-  // spread bubbles across the whole width and start high, so children reach up, out to the sides and down
-  const x = r + R() * (W - 2 * r);
-  bubbles.push({x, y: -r, r, vy: (L.v[0] + R() * (L.v[1] - L.v[0])) * S, ph: R() * 6, hue: R() * 360, rainbow, wob: 25 + R() * 30, x0: x, born: now});
+  const L=LV[save.level], m=coach.mode, group=m===2 || m===4;
+  if (bubbles.length >= L.max || (group && bubbles.length)) return;
+  const n=m===2?3:m===4?2:1;
+  const start= Math.max(H*.245,Math.min(165,H*.39));
+  const order = [[1,3,2],[2,1,3],[3,2,1],[2,3,1]][wave%4];
+  for(let j=0;j<n;j++) {
+    const rainbow = m===1 ? wave%2===0 : m===0 && R()<.12;
+    const radius=(group?L.r[1]:L.r[0]+R()*(L.r[1]-L.r[0]))*(rainbow?1.1:1);
+    const r=Math.max(23,radius*S);
+    let x= W*(j+.5)/n, y=start+(group?H*(.045+.09*((j+wave)%2)):0);
+    if (!group) for(let t=0;t<10;t++){
+      x=W*(.1+R()*.8);
+      if (bubbles.every(b=>Math.hypot(b.x-x,b.y-y)>b.r+r+25)) break;
+    }
+    const vy=(group?.038:(.048+R()*.029)*(save.level?1.27:1))*H;
+    bubbles.push({x,y,r,radius,vy,ph:R()*6,hue:R()*360,rainbow,wob:group?19:37,x0:x,age:0,hold:0,num:order[j]});
+  }
+  wave++;
+  if(m===2) numberTip();
+  if(m===1 && wave%6===1) coach.say('Pecahkan yang bercahaya!',{ttl:2000});
+  if(m===4 && wave===1) coach.say('Sentuh pasangannya!');
 }
 function burst(x, y, col, n, big) {
+  if(calm.matches) return;
   for (let i = 0; i < n; i++) {
     const a = R() * Math.PI * 2, v = (120 + R() * 260) * S * (big ? 1.4 : 1);
     parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * S, life: 0.7 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,70%)`, r: (4 + R() * 6) * S});
@@ -414,21 +456,44 @@ function burst(x, y, col, n, big) {
 }
 function popBubble(b, i) {
   bubbles.splice(i, 1);
+  const m=coach.mode;
+  lastPop=clock;hintIn=4;
+  coach.fx(b.x,b.y,b.rainbow?'#ffdf4d':'#fff');
+  if (m===2) {
+    next=next%3+1;
+    if(next!==1) numberTip();
+  }
+  if (m===4) {
+    pairTime=bubbles.length?(save.level?2.5:3.8):0;
+    if (pairTime) coach.say('Sentuh pasangannya!',{priority:2,ttl:1400});
+  }
+  if ((m===1 && b.rainbow) || m===3 || m===5 || ((m===4||m===2) && bubbles.length===0)) {
+    coach.progress(++made);
+    if (!bubbles.length || made%3===0) coach.say(made%2?'Hebat!':'Bagus!',{priority:0,ttl:950});
+  }
+  if (!bubbles.length && (m===4||m===2)) spawnT=1.15;
   const pts = b.rainbow ? 3 : 1;
   score += pts; $('scoreN').textContent = score;
-  if (b.rainbow) { sfx.rainbow(); burst(b.x, b.y, null, 34, true); } else { sfx.pop(); burst(b.x, b.y, 'rgba(190,235,255,.95)', 14); }
+  if (!m) {
+    coach.progress(score);
+    if (score%5===0) coach.say('Bagus!',{priority:0,ttl:1200});
+  }
+  sfx.pop(b.r);
+  if (b.rainbow) { sfx.rainbow(); burst(b.x, b.y, null, 34, true); } else burst(b.x, b.y, 'rgba(190,235,255,.95)', 14);
   floats.push({x: b.x, y: b.y, t: 0, txt: '+' + pts, col: b.rainbow ? '#ff5fa2' : '#1d3557'});
   if (score >= nextCheer) { nextCheer += 10; sfx.cheer(); flies.forEach(f => { f.tx = b.x + (R() - 0.5) * 200; f.ty = b.y; }); for (let k = 0; k < 3; k++) burst(R() * W, H * 0.3 * R(), null, 10); }
 }
-function popUnder(p) {
-  if (inputMode !== 'mouse' || state !== 'play') return;
-  const i = bubbles.findIndex(b => b.y > 0 && Math.hypot(p.x - b.x, p.y - b.y) < b.r + (p.touch ? 24 : 30 * S));
-  if (i >= 0) popBubble(bubbles[i], i);
-}
 function drawBubble(b) {
-  const x = b.x, y = b.y, r = b.r * (1 + Math.sin(now * 3 + b.ph) * 0.03);
+  const x = b.x, y = b.y, r = b.r * (1 + Math.sin(clock * 3 + b.ph) * 0.03);
+  const m=coach.mode;
+  ctx.save();
+  ctx.globalAlpha=clamp(b.age*4,.1,1);
+  const lit=m===2?next===b.num:m===1?b.rainbow:m===5?green:clock-lastPop>3 || m===4;
+  if(lit) { ctx.shadowColor='#fffdcb';ctx.shadowBlur=r*.48; }
   const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-  if (b.rainbow) {
+  if(m===5 || m===3) {
+    g.addColorStop(0,'#edffff'); g.addColorStop(.65,m===3?'#74d9ff':green?'#60ef97':'#ff947e');g.addColorStop(1,m===3?'#3985da':green?'#11b369':'#e9494e');
+  } else if (b.rainbow) {
     const h = (now * 120 + b.hue) % 360;
     g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, `hsla(${h},95%,75%,.55)`); g.addColorStop(1, `hsla(${(h + 120) % 360},95%,65%,.85)`);
   } else {
@@ -439,6 +504,26 @@ function drawBubble(b) {
   ctx.fillStyle = 'rgba(255,255,255,.95)';
   ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.4, r * 0.2, r * 0.11, -0.7, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.38, r * 0.06, 0, 7); ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle=lit?'#fff':'#ffffff80';ctx.lineWidth=Math.max(2,r*.055);
+  ctx.beginPath();ctx.arc(x,y,r*.86,.24,1.64);ctx.stroke();
+  if(lit) star(x+Math.cos(clock+b.ph)*r,y+Math.sin(clock+b.ph)*r,r*.19,clock,'#fff');
+  if (m===2 || m===5) {
+    ctx.fillStyle=m===2?(lit?'#133570':'#475772'):green?'#005335':'#931730';
+    ctx.font='700 '+r*1.04+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(m===2?b.num:green?'✓':'×',x,y+r*.06);
+    if(m===2 && lit) {ctx.strokeStyle='#ffbc0b';ctx.beginPath();ctx.arc(x,y,r*1.08,0,7);ctx.stroke();}
+  }
+  if(b.rainbow){ star(x,y,r*.63,-1.57,'#ca6725');star(x,y,r*.52,-1.57,'#ffeb67'); }
+  if(m===3){
+    ctx.strokeStyle='#fff';ctx.lineCap='round';
+    for(let k=0;k<6;k++) { const a=k*Math.PI/3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r*.5*Math.cos(a),y+r*.5*Math.sin(a));ctx.stroke(); }
+  }
+  if (b.hold>0 || pairTime>0) {
+    ctx.lineWidth=r*.14;ctx.strokeStyle='#6348b8';ctx.beginPath();
+    ctx.arc(x,y,r*1.08,-1.57,Math.PI*2*(pairTime?pairTime/(save.level?2.5:3.8):b.hold)-1.57);ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /* ---------- what touches the bubbles ---------- */
@@ -447,7 +532,7 @@ function pointers() {
   if (inputMode === 'camera') {
     hands.forEach(h => { if (h.vis) out.push({x: h.x, y: h.y, r: 34 * S, h}); });
     if (head.vis) out.push({x: head.x, y: head.y, r: 40 * S, head: true});
-  } else if (inputMode === 'mouse') taps.forEach(p => out.push({x: p.x, y: p.y, r: Math.max(30 * S, p.touch ? 24 : 0), mouse: true}));
+  } else if (inputMode === 'mouse' && mouse.in) out.push({x: mouse.x, y: mouse.y, r: 30 * S, mouse: true});
   return out;
 }
 function drawPointers(list) {
@@ -482,24 +567,25 @@ function star(x, y, r, rot, col) {
 /* ---------- screens ---------- */
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function goMenu() {
+  coach.menu();
   state = 'menu'; show('start'); bubbles = []; startMsg(''); stopCamera(); inputMode = 'none';
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { state = 'find'; show('find'); trk.seen = 0; }
-function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; bubbles = []; score = 0; $('scoreN').textContent = 0; }
+function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; }
+function goCount() { coach.reset(); resetGoal(); state = 'count'; show(null); countT = 3.99; lastCount = -1; bubbles = []; score = 0; $('scoreN').textContent = 0; $('seconds').textContent = LV[save.level].time + ' dtk'; }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.3; nextCheer = 10; }
 function goEnd() {
-  state = 'end'; show('end');
-  const th = LV[save.level].stars, n = th.filter(t => score >= t).length || 1;
+  state = 'end'; show('end'); const earned = coach.finish();
+  const th = LV[save.level].stars, n = earned || th.filter(t => score >= t).length || 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
   $('endN').textContent = score;
   const box = $('stars'); box.innerHTML = '';
   for (let i = 0; i < 3; i++) {
     box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
   }
-  box.setAttribute('aria-label', n + ' of 3 stars');
-  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
-  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, null, 22, true), k * 200);
+  box.setAttribute('aria-label', n + ' dari 3 bintang');
+  [...box.children].forEach((s, i) => setTimeout(() => { if (state === 'end') { s.classList.add('show'); if (i < n) sfx.star(i); } }, 350 + i * 420));
+  for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22, true); }, k * 200);
 }
 
 $('camBtn').onclick = async () => {
@@ -513,36 +599,24 @@ $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
 $('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
-$('soundBtn').setAttribute('aria-pressed', save.sound);
-$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
 $('fsBtn').onclick = () => {
   try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
 };
-function touchAt(e) { taps.set(e.pointerId, {x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse'}); }
-cv.addEventListener('pointermove', touchAt);
-cv.addEventListener('pointerdown', e => { touchAt(e); popUnder(taps.get(e.pointerId)); });
-cv.addEventListener('pointerleave', e => { taps.delete(e.pointerId); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
+cv.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; });
+cv.addEventListener('pointerdown', e => {
+  mouse.x=e.clientX; mouse.y=e.clientY; mouse.in=true;
+  if(state==='play' && inputMode==='mouse') mouse.tap={x:e.clientX,y:e.clientY,r:30*S};
+});
+cv.addEventListener('pointerup', e=>{ if (e.pointerType!=='mouse') mouse.in=false; });
+cv.addEventListener('pointercancel', ()=>{ mouse.in=false;mouse.tap=null; });
+cv.addEventListener('pointerleave', () => { mouse.in = false; });
 window.addEventListener('resize', resize);
 window.addEventListener('pagehide', stopCamera);
-
-/* ---------- phones and tablets ---------- */
-if (TOUCH) {
-  const finger = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  finger.setAttribute('d', 'M9 13V5.5a1.5 1.5 0 0 1 3 0V11l5.5 1.2a2 2 0 0 1 1.6 2.2l-.6 4A3 3 0 0 1 15.5 21h-3.8a3 3 0 0 1-2.4-1.2L5.6 15a1.5 1.5 0 0 1 2.3-1.9z');
-  $('mouseBtn').querySelector('svg').replaceChildren(finger);
-  $('mouseBtn').lastChild.textContent = 'Play with touch';
-  $('findMouse').lastChild.textContent = 'Play with touch instead';
-  const hint = document.createElement('p');
-  hint.className = 'note'; hint.style.margin = '0 0 12px';
-  hint.textContent = 'Touch the bubbles to pop them. You can use lots of fingers!';
-  $('mouseBtn').after(hint);
-}
-if (!document.fullscreenEnabled) $('fsBtn').classList.add('hidden'); // iPhones cannot do this
 
 /* ---------- main loop ---------- */
 let last = performance.now();
 function frame(t) {
+  if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
   ctx.drawImage(bg, 0, 0, W, H);
   clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 120 * S) c.x = -140 * S; drawCloud(c); });
@@ -551,48 +625,89 @@ function frame(t) {
   drawFlies(dt);
 
   const ptrs = pointers();
+  if(mouse.tap) { if(!mouse.in)ptrs.push(mouse.tap); mouse.tap=null; }
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'I can see you! Hold still…' : 'Step back so the camera can see your head and both hands.';
+    $('findMsg').textContent = since > 0 ? 'Terlihat! Tahan sebentar…' : 'Mundur sampai kepala dan kedua tangan terlihat.';
     if (since > 1200) goCount();
   }
   if (state === 'count') {
     countT -= dt;
     const n = Math.floor(countT);
-    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (n >= 0 && n !== lastCount) { lastCount = n; sfx.tick(n); }
     if (countT <= 0) goPlay();
     else {
       const k = countT - n, sz = (150 + k * 60) * S;
       ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#ff5fa2' : '#11b5a4';
-      const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.45); ctx.fillText(txt, W / 2, H * 0.45); ctx.restore();
+      const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.45); ctx.fillText(txt, W / 2, H * 0.45); ctx.restore();
     }
   }
   if (state === 'play') {
-    tLeft -= dt; music(dt);
+    const m=coach.mode;
+    tLeft -= dt; clock+=dt; hintIn-=dt; music(dt);
+    if (Math.ceil(tLeft) !== Math.ceil(tLeft+dt)) $('seconds').textContent = Math.ceil(tLeft) + ' dtk';
+    if(m===5) {
+      const go=clock%(save.level?4:5.4)>1.9;
+      if (go!==green || clock<=dt) {
+        green=go;
+        coach.say(go?'Sekarang!':'Tunggu dulu!',{priority:2,ttl:1250});
+        if(ac) tone(go?750:300,ac.currentTime,.18,'sine',.18,go?1200:180);
+      }
+    }
+    if (pairTime>0 && (pairTime-=dt)<=0) {
+      bubbles=[];pairTime=0;spawnT=.5;sfx.splash();coach.say('Coba lagi!',{ttl:1050});
+    }
+    if (hintIn<=0 && bubbles.length) {
+      const aim=bubbles.find(b=>m===2?b.num===next:m===1?b.rainbow:true);
+      if (inputMode==='camera'&&!ptrs.length) coach.say('Kembali ke tengah kamera.');
+      else if (m===3) coach.say('Tahan sampai penuh!');
+      else if (aim && m!==5) coach.say(aim.x<W*.38?'Ke kiri!':aim.x>W*.62?'Ke kanan!':'Ke tengah!',{ttl:1600});
+      hintIn=3.6;
+    }
     spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = LV[save.level].every * (0.7 + R() * 0.6); }
     if (tLeft <= 0) goEnd();
   }
   if (state === 'play' || state === 'count') {
     for (let i = bubbles.length - 1; i >= 0; i--) {
       const b = bubbles[i];
-      if (state === 'play') { b.y += b.vy * dt; b.x = b.x0 + Math.sin(now * 1.2 + b.ph) * b.wob * S; }
-      let hit = false;
-      if (state === 'play' && b.y > 0) for (const q of ptrs) if (Math.hypot(q.x - b.x, q.y - b.y) < b.r + q.r) { hit = true; break; }
-      if (hit) { popBubble(b, i); continue; }
+      const m=coach.mode;
+      b.age+=dt;
+      b.y += b.vy * dt * (b.hold>0?.16:1);
+      b.x = clamp(b.x0 + Math.sin(clock*1.2+b.ph)*b.wob*S,b.r,W-b.r);
+      const hit = b.age>.2 && ptrs.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<b.r+q.r);
+      if(m===3) b.hold=hit?b.hold+dt/(save.level?.92:.69):0;
+      if(!hit) b.block=false;
+      else if ((m===2 && b.num!==next) || (m===5 && !green)) {
+        if (!b.block) {
+          sfx.splash(); coach.fx(b.x,b.y,'#ff7257');
+          if(m===5) coach.say('Tunggu dulu!',{ttl:1250}); else numberTip();
+        }
+        b.block=true;
+      } else if(!b.block && (m!==3 || b.hold>=1)) { popBubble(b,i); continue; }
       if (b.y - b.r > groundY() - 40 * S) {
+        if (m===2 || m===4) {
+          next=1; bubbles=[]; pairTime=0; spawnT=.8; sfx.splash(); coach.say('Coba lagi!'); break;
+        }
         bubbles.splice(i, 1); sfx.splash(); burst(b.x, b.y, 'rgba(190,235,255,.8)', 8);
         let near = null, d = 1e9; flowers.forEach(f => { const dd = Math.abs(f.x - b.x); if (dd < d) { d = dd; near = f; } });
         if (near) near.bump = 1;
       }
     }
   }
+  if (coach.mode===4 && bubbles.length===2) {
+    const [a,b]=bubbles;
+    ctx.save();ctx.setLineDash([4,12]);ctx.lineWidth=6;ctx.lineCap='round';
+    ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
+  }
   bubbles.forEach(drawBubble);
   drawFlowers();
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
     q.vy += 500 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-    ctx.globalAlpha = 1 - q.t / q.life; ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1 - q.t / q.life;
+    if(i%3===0) star(q.x,q.y,q.r*1.7,q.t*4,'white');
+    else {ctx.fillStyle = q.col; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 7); ctx.fill();}
   }
   ctx.globalAlpha = 1;
   for (let i = floats.length - 1; i >= 0; i--) {
