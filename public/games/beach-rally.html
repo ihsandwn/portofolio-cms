@@ -1,13 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Beach Rally</title>
-<meta name="claude:search" content="A tennis-style movement game for young children: Toto the friendly octopus hits balls over the net on a sunny beach court, and the laptop camera follows the child's hands so they reach, swing and stretch to hit each ball back with a big racket. One-minute rounds, sounds and one to three stars. A camera sports exergame for kids aged 3 to 7, with a mouse mode for testing.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Main tenis pantai bersama Toto si gurita. Gerakkan tangan, mouse, atau jari mengikuti lingkaran.">
 <style>
 :root{color-scheme:light;--ink:#123a55;--orange:#ff7a1a;--sea:#0f7fbf;--card:#fffaf0}
 *{box-sizing:border-box;min-width:0}
@@ -16,7 +13,7 @@ body{margin:0;overflow:hidden;background:#7fd3f5;color:var(--ink);font:17px/1.45
 canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 video{display:none}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
-button:focus-visible,.back:focus-visible{outline:4px solid #123a55;outline-offset:3px}
+button:focus-visible{outline:4px solid #123a55;outline-offset:3px}
 .hidden{display:none!important}
 #hud{position:fixed;inset:12px 12px auto 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
 #score{display:flex;align-items:center;gap:10px;background:rgba(255,250,240,.9);border-radius:40px;padding:6px 20px 6px 8px;font-size:38px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.15)}
@@ -31,8 +28,6 @@ button:focus-visible,.back:focus-visible{outline:4px solid #123a55;outline-offse
 #mirror span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px}
 .panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
 .card{pointer-events:auto;background:var(--card);border-radius:32px;padding:28px 28px 24px;width:min(560px,100%);box-shadow:0 10px 0 rgba(18,58,85,.2),0 30px 60px rgba(18,58,85,.28);text-align:center;max-height:calc(100vh - 32px);overflow:auto}
-.back{display:flex;align-items:center;gap:6px;width:fit-content;min-height:44px;margin:-14px 0 2px -4px;padding:0 12px 0 4px;border-radius:22px;color:#123a55;font-size:17px;font-weight:600;text-decoration:none}
-.back svg{width:22px;height:22px}
 h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--sea);font-weight:700;text-shadow:0 3px 0 #ffd36b}
 .sub{margin:0 0 20px;color:#3d5a6c}
 .big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:72px;border-radius:40px;font-size:26px;font-weight:700;background:var(--orange);color:#fff;box-shadow:0 6px 0 #c4520a;margin-bottom:12px;transition:transform .08s}
@@ -45,9 +40,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--se
 .seg button[aria-pressed=true]{background:var(--sea);color:#fff}
 .note{font-size:15px;color:#4a6373;margin:10px 0 0}
 .msg{background:#fff1d6;border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:16px;color:#6a4500}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
-.moves div{background:#eaf6fb;border-radius:18px;padding:10px 6px 8px;font-size:15px;font-weight:600}
-.moves svg{width:54px;height:54px;display:block;margin:0 auto 4px}
 #find .card{width:min(440px,100%)}
 #find svg.who{width:150px;height:170px;display:block;margin:0 auto 8px}
 .stars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
@@ -59,83 +51,61 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--se
 .row{display:flex;gap:12px}
 .row .big{flex:1}
 @media (max-width:520px){#mirror{width:120px}#score{font-size:30px}.card{padding:22px 18px 18px}}
-/* a phone held sideways: everything important fits without scrolling */
-@media (max-height:480px){
-.panel{padding:8px}
-.card{position:relative}
-.back{position:absolute;left:16px;top:6px;margin:0}
-.card,#find .card{width:min(720px,100%);padding:12px 20px;max-height:calc(100vh - 16px);border-radius:24px}
-h1{font-size:30px;margin:0 0 2px}
-.sub{font-size:15px;margin:0 0 8px}
-.moves{display:none!important}
-.big,.big.alt{min-height:50px;font-size:19px;margin-bottom:10px}
-.big svg{width:26px;height:26px}
-#camBtn,#keyBtn,#mouseBtn{display:inline-flex;width:calc(50% - 6px);vertical-align:top}
-.note{font-size:14px}
-.seg{margin:4px 0 8px}
-#find svg.who{width:70px;height:80px;margin-bottom:4px}
-.stars svg,.stars svg:nth-child(2){width:64px;height:64px;margin-top:0}
-.tally{margin:0 0 10px}
-}
 @media (prefers-reduced-motion:reduce){.stars svg{transition:none}}
 </style>
+<link href="main.css" rel="stylesheet">
 </head>
 <body>
-<canvas id="game" aria-label="Beach Rally play area"></canvas>
+<canvas id="game" aria-label="Lapangan Beach Rally"></canvas>
 <video id="cam" playsinline muted></video>
 
 <div id="hud">
   <div id="score" aria-live="polite"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="19" fill="#d8f03c"/><path d="M10 18c8 4 8 12 0 16M42 18c-8 4-8 12 0 16" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><span id="scoreN">0</span></div>
   <div id="tools">
-    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#123a55"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
-    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Efek suara dan musik"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#123a55"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   </div>
 </div>
-<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>kamera aktif</span></div>
 
 <section id="start" class="panel">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <h1>Beach Rally</h1>
-    <p class="sub">Toto the octopus wants to play ball. Swing your racket and hit it back!</p>
-    <div class="moves" aria-hidden="true">
-      <div><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="20" fill="none" stroke="#ff7a1a" stroke-width="5" stroke-dasharray="8 6"/><circle cx="30" cy="30" r="9" fill="#d8f03c"/></svg>Watch the ring</div>
-      <div><svg viewBox="0 0 60 60"><ellipse cx="24" cy="22" rx="14" ry="16" fill="none" stroke="#0f7fbf" stroke-width="5"/><path d="M32 34l16 18" stroke="#0f7fbf" stroke-width="7" stroke-linecap="round"/><circle cx="46" cy="14" r="7" fill="#d8f03c"/></svg>Put your racket there</div>
-      <div><svg viewBox="0 0 60 60"><path d="M8 44c10-24 34-30 46-26" fill="none" stroke="#ff7a1a" stroke-width="6" stroke-linecap="round"/><path d="M46 10l10 8-12 6z" fill="#ff7a1a"/></svg>Swing hard for a super hit</div>
-    </div>
+    <p class="sub">Toto si gurita mengajakmu main tenis pantai.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
-    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
-    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Play with mouse</button>
-    <div class="seg" role="group" aria-label="Age">
-      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
-      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
+    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#123a55" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Mouse atau layar sentuh</button>
+    <div class="seg" role="group" aria-label="Usia pemain">
+      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
+      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
     </div>
-    <p class="note">Stand about two big steps back so the camera sees your child's head and both hands, with room to swing their arms. The camera picture is processed on this device and is never sent anywhere.</p>
+    <p class="note">Mundur dua langkah agar kepala dan tangan terlihat. Sisakan ruang untuk mengayun. Gambar kamera diproses di perangkat ini.</p>
   </div>
 </section>
 
 <section id="find" class="panel hidden">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-34-22M75 72l34-22M75 114l-20 46M75 114l20 46"/></g></svg>
-    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back so the camera can see your head and both hands.</p>
-    <button class="big alt" id="findMouse">Play with mouse instead</button>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Mundur sedikit sampai kepala dan kedua tanganmu terlihat.</p>
+    <button class="big alt" id="findMouse">Pakai mouse atau layar sentuh</button>
   </div>
 </section>
 
 <section id="end" class="panel hidden">
   <div class="card">
-    <a class="back" href="../games" target="_top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>All games</a>
     <div class="stars" id="stars"></div>
     <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="19" fill="#d8f03c"/><path d="M10 18c8 4 8 12 0 16M42 18c-8 4-8 12 0 16" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg><span id="endN">0</span></div>
     <div class="row">
-      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
+      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Main lagi</button>
       <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
     </div>
   </div>
 </section>
 
+<script src="taman.js"></script>
+<script src="suara.js"></script>
+<script src="teman.js"></script>
 <script>
 {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
@@ -144,12 +114,26 @@ const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const TAU = Math.PI * 2;
-const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or tablet: play with a finger
 let W = 0, H = 0, S = 1, DPR = 1, now = 0;
 
 let save = {level: 0, best: [0, 0], sound: true};
 try { Object.assign(save, JSON.parse(localStorage.getItem('beach-rally') || '{}')); } catch (e) {}
 function store() { try { localStorage.setItem('beach-rally', JSON.stringify(save)); } catch (e) {} }
+
+const modes = [
+  {name:'Bebas', goal:8, desc:'Balas bola Toto dan kumpulkan 8 poin.', intro:'Arahkan raket ke lingkaran.'},
+  {name:'Zigzag', goal:5, desc:'Balas 5 bola berturut-turut dari sisi bergantian.', intro:'Pukul bergantian ke kiri dan kanan.'},
+  {name:'Bintang Laut', goal:4, desc:'Pukul bintang, lalu biarkan silang lewat. Ulangi 4 kali.', intro:'Pukul bintang, hindari tanda silang.'},
+  {name:'Kejar Ombak', goal:5, desc:'Ikuti lingkaran yang naik turun dan balas 5 bola.', intro:'Ikuti lingkaran yang bergerak.'},
+  {name:'Smash', goal:3, desc:'Buat 3 pukulan super dengan ayunan cepat.', intro:'Ayun cepat saat bola mendekat.'},
+  {name:'Lampu Hijau', goal:4, desc:'Tunggu hijau, lalu ayun atau ketuk. Tepatkan 4 pukulan.', intro:'Pukul saat lingkaran berubah hijau.'}
+];
+const controls = {
+  camera:'Gerakkan tangan ke lingkaran. Saat bola mendekat, ayunkan tangan sedikit untuk memukul.',
+  other:'Geser mouse atau jari ke lingkaran. Ayun cepat untuk pukulan super. Saat lampu hijau, kamu juga bisa mengetuk.'
+};
+const coach = teman(modes, save, store, 'beach-rally', controls, audioOn);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /* safe shapes: a size can never go below zero, so drawing never throws */
 function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); }
@@ -159,7 +143,7 @@ function oval(x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0
 let ac = null, master = null, musicT = 0, beat = 0;
 function audioOn() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); coach.mix(master); }
     if (ac.state === 'suspended') ac.resume();
     master.gain.value = save.sound ? 0.9 : 0;
   } catch (e) { ac = null; }
@@ -172,11 +156,39 @@ function tone(f, t0, dur, type, vol, f2) {
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
+// Short, panned noise bursts give the strings a snap and the sand a softer scuff.
+let noise;
+function swish(x, hz, len, volume) {
+  if (!ac || !save.sound) return;
+  if (!noise) {
+    noise = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.3), ac.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = 2 * R() - 1;
+  }
+  const t = ac.currentTime, src = ac.createBufferSource(), filter = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noise;
+  filter.type = 'bandpass'; filter.frequency.setValueAtTime(hz, t); filter.frequency.exponentialRampToValueAtTime(hz * 0.3, t + len);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(volume, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(filter); filter.connect(g);
+  if (ac.createStereoPanner) {
+    const pan = ac.createStereoPanner();
+    pan.pan.value = clamp((x / W - 0.5) * 1.6, -0.8, 0.8);
+    g.connect(pan); pan.connect(master);
+  } else g.connect(master);
+  src.start(t); src.stop(t + len);
+}
 const sfx = {
-  hit() { if (!ac) return; const t = ac.currentTime; tone(180, t, 0.08, 'square', 0.14, 90); tone(740, t, 0.12, 'triangle', 0.18); tone(1100, t + 0.06, 0.14, 'triangle', 0.12); },
-  power() { if (!ac) return; const t = ac.currentTime; tone(180, t, 0.08, 'square', 0.16, 90); [660, 880, 1320].forEach((f, i) => tone(f, t + i * 0.06, 0.2, 'triangle', 0.16)); },
-  toto() { if (!ac) return; tone(300, ac.currentTime, 0.09, 'triangle', 0.1, 200); },
-  bounce() { if (!ac) return; tone(220, ac.currentTime, 0.08, 'sine', 0.08, 140); },
+  hit(x, power) {
+    if (!ac) return;
+    const t = ac.currentTime;
+    swish(x, power ? 4900 : 3400, power ? 0.2 : 0.1, 0.45);
+    tone(power ? 360 : 265, t, 0.13, 'sine', 0.24, 78);
+    tone(760 + R() * 50, t, 0.14, 'triangle', 0.13, 600);
+    tone(1370, t + 0.015, 0.12, 'sine', 0.06, 1090);
+    if (power) tone(500, t + 0.04, 0.27, 'sine', 0.12, 1900);
+  },
+  toto() { if (!ac) return; swish(vx, 2800, 0.11, 0.24); tone(300, ac.currentTime, 0.09, 'triangle', 0.1, 200); },
+  bounce(x) { if (!ac) return; swish(x, 1700, 0.13, 0.27); tone(240, ac.currentTime, 0.13, 'sine', 0.14, 108); },
   miss() { if (!ac) return; const t = ac.currentTime; tone(500, t, 0.35, 'sine', 0.12, 180); tone(260, t + 0.05, 0.3, 'triangle', 0.05, 120); },
   cheer() { if (!ac) return; const t = ac.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.08, 0.22, 'triangle', 0.14)); },
   tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'square', 0.12); },
@@ -209,43 +221,54 @@ function loadScript(src) {
   return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
 }
 function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
-function startMsg(t) {
-  if (TOUCH) t = t.replace(/the mouse or arrow keys|the mouse mode|the mouse|the arrow keys/g, 'touch');
-  const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
+function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
 
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('This browser has no camera access here. Try the mouse mode, or open the game in Chrome or Edge on the laptop.'); return false; }
-  $('camLabel').textContent = 'Opening camera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('Kamera tidak tersedia di sini. Gunakan mouse atau layar sentuh.'); return false; }
+  if ($('camBtn').disabled) return false;
+  $('camBtn').disabled = true;
+  const request = trk.request = {};
+  $('camLabel').textContent = 'Membuka kamera…';
   try {
-    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
+    trk.stream = stream;
   } catch (e) {
-    $('camLabel').textContent = 'Play with camera';
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this device. You can still play with the mouse.');
-    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game, or play with the mouse.');
+    if (request !== trk.request) return false;
+    stopCamera();
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan mouse atau layar sentuh.');
+    else startMsg('Izinkan akses kamera, lalu coba lagi. Kamu juga bisa memakai mouse atau layar sentuh.');
     return false;
   }
   video.srcObject = trk.stream;
   try { await video.play(); } catch (e) {}
-  $('camLabel').textContent = 'Getting the body tracker ready…';
+  if (request !== trk.request) return false;
+  $('camLabel').textContent = 'Menyiapkan pelacak gerakan…';
   try {
     if (!trk.pose) {
       if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
+      if (request !== trk.request) return false;
       const p = new window.Pose({locateFile: f => MP + f});
       p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
       p.onResults(onPose);
       await withTimeout(p.initialize(), 45000);
+      if (request !== trk.request) { p.close?.(); return false; }
       trk.pose = p;
     }
   } catch (e) {
-    stopCamera(); $('camLabel').textContent = 'Play with camera';
-    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game, or play with the mouse.');
+    if (request !== trk.request) return false;
+    stopCamera();
+    startMsg('Pelacak gerakan gagal dimuat. Periksa internet atau gunakan mouse atau layar sentuh.');
     return false;
   }
-  $('camLabel').textContent = 'Play with camera';
+  $('camLabel').textContent = 'Main dengan kamera';
+  $('camBtn').disabled = false;
   trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
   feed(); return true;
 }
 function stopCamera() {
+  trk.request = null;
+  $('camBtn').disabled = false; $('camLabel').textContent = 'Main dengan kamera';
   trk.on = false;
   if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
   trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
@@ -290,17 +313,15 @@ function drawMirror(L) {
   });
 }
 
-/* ---------- mouse (for testing, or for grown-ups) ---------- */
 function moveRacket(e) {
+  if (coach.paused || inputMode !== 'mouse' || !e.isPrimary) return;
   mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true;
-  if (e.pointerType === 'mouse') return;
-  // a finger holds the handle, so it does not cover the ball
-  const d = LV[save.level].racket * S * 1.55;
-  mouse.x -= d * 0.52; mouse.y -= d * 0.85;
+  if (e.type === 'pointerdown' && target?.green && Math.hypot(mouse.x - target.x, mouse.y - target.y) < LV[save.level].racket * S * 1.15) target.armed = true;
 }
-cv.addEventListener('pointermove', e => { if (e.isPrimary) moveRacket(e); });
-cv.addEventListener('pointerdown', e => { if (e.isPrimary) { mouse.hist = []; moveRacket(e); } });
-cv.addEventListener('pointerleave', e => { if (e.isPrimary) mouse.in = false; });
+cv.addEventListener('pointermove', moveRacket);
+cv.addEventListener('pointerdown', moveRacket);
+cv.addEventListener('pointercancel', () => { mouse.in = false; });
+cv.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') mouse.in = false; });
 
 /* the rackets: one on each hand that the camera can see, or one on the mouse */
 function rackets() {
@@ -313,6 +334,8 @@ function trackSpeed(p) {
   while (p.hist.length > 2 && now - p.hist[0].t > 0.15) p.hist.shift();
   const a = p.hist[0], dt = now - a.t;
   p.speed = dt > 0.03 ? Math.hypot(p.x - a.x, p.y - a.y) / dt / S : 0;
+  if (p.speed > (save.level ? 880 : 600)) p.powerUntil = now + 0.2;
+  if (p.speed > 150 && target?.green) p.swingUntil = now + 0.16;
 }
 
 /* ---------- the beach court (simple 3D) ---------- */
@@ -440,12 +463,12 @@ function drawToto() {
 
 /* ---------- the ball ---------- */
 const LV = [
-  {inT: 2.7, outT: 1.4, tb: 0.58, ring: 0, racket: 74, ballR: 44, xs: [0.28, 0.72], ys: [0.42, 0.72], high: 0, time: 60, stars: [3, 7, 11]},
-  {inT: 1.9, outT: 1.2, tb: 0.55, ring: 0.3, racket: 60, ballR: 36, xs: [0.15, 0.85], ys: [0.32, 0.8], high: 0.22, time: 60, stars: [6, 12, 20]}
+  {inT: 2.7, outT: 1.4, tb: 0.58, racket: 74, ballR: 44, xs: [0.28, 0.72], ys: [0.42, 0.72], high: 0, time: 60, stars: [3, 7, 11]},
+  {inT: 2.2, outT: 1.2, tb: 0.55, racket: 60, ballR: 36, xs: [0.15, 0.85], ys: [0.32, 0.8], high: 0.22, time: 60, stars: [6, 12, 20]}
 ];
 // a flight goes from one side to the other, with one bounce on the sand
 const ball = {phase: 'none', f: null, u: 0, timer: 0, vis: false, X: 0, Y: 0, z: 1, sx: 0, sy: 0, sr: 0, spin: 0, power: false, trail: []};
-let rally = 0, lastTx = 0.5, target = null;
+let rally = 0, lastTx = 0.5, target = null, turn = 0, wins = 0, misses = 0;
 function flightAt(f, u) {
   const z = lerp(f.z0, f.z1, u), X = lerp(f.x0, f.x1, u);
   let Y;
@@ -457,15 +480,34 @@ function pickTarget() {
   const L = LV[save.level];
   let tx = 0.5, ty = 0.5, high = false;
   for (let i = 0; i < 8; i++) { tx = lerp(L.xs[0], L.xs[1], R()); if (Math.abs(tx - lastTx) > 0.2) break; } // make the child move to a new spot each time
-  lastTx = tx;
-  if (R() < L.high && rally > 1) { ty = 0.17; high = true; } // a high one: reach up or jump
+  if (R() < L.high && rally > 1) { ty = 0.32; high = true; }
   else ty = lerp(L.ys[0], L.ys[1], R());
-  return {x: tx * W, y: ty * H, high};
+  if (coach.mode === 1) {
+    tx = 0.5 + (turn % 2 ? 1 : -1) * (save.level ? 0.29 : 0.2);
+    ty = turn % 4 < 2 ? 0.56 : 0.66;
+    high = false;
+  } else if (coach.mode === 3) {
+    high = turn % 2 === 0;
+    ty = high ? 0.36 : 0.74;
+    tx = turn % 4 < 2 ? 0.35 : 0.65;
+  }
+  // Keep the upper-right corner clear for the live camera preview.
+  if (inputMode === 'camera' && tx > 0.5 && ty * H < 210 + L.racket * S) {
+    if (coach.mode === 1) ty = 0.7;
+    else tx = 1 - tx;
+  }
+  lastTx = tx;
+  return {tx, ty, x: tx * W, y: ty * H, high, skip:coach.mode === 2 && turn % 2 === 1};
 }
 function serve() {
   const L = LV[save.level], r = totoRacket();
+  const T = Math.max(2.05, L.inT * (1 - rally * 0.02)) + (misses >= 2 ? 0.65 : 0);
+  if (tLeft < T * 1.14) { ball.phase = 'none'; return; }
   target = pickTarget();
-  const T = L.inT * Math.max(0.75, 1 - rally * 0.02);
+  turn++;
+  const cue = target.skip ? 'Biarkan lewat!' : coach.mode === 3 ? (target.high ? 'Angkat tangan!' : 'Turunkan tangan!') :
+    target.tx < 0.42 ? 'Ke kiri!' : target.tx > 0.58 ? 'Ke kanan!' : 'Ke tengah!';
+  coach.say(cue, {priority:2, ttl:Math.round(1000 * (target.skip ? T : T - 0.7))});
   ball.f = {z0: r.z, z1: 0, x0: r.X, x1: (target.x - vx) / half, y0: r.Y, y1: clamp((gy0 - target.y) / hS, 0.05, 1.1), tb: L.tb, p1: 0.62, p2: 0.22, T};
   ball.phase = 'in'; ball.u = 0; ball.power = false; ball.trail = []; ball.bounced = false;
   toto.swingT = 0; sfx.toto();
@@ -476,35 +518,85 @@ function hitBack(power) {
   ball.f = {z0: clamp(ball.z, -0.1, 0.3), z1: 1, x0: ball.X, x1: toto.tX + 0.75, y0: Math.max(0.05, ball.Y), y1: 0.85, tb: 0.72, p1: power ? 0.55 : 0.75, p2: 0.2, T: L.outT * (power ? 0.75 : 1)};
   ball.phase = 'out'; ball.u = 0; ball.power = power; ball.bounced = false; target = null;
 }
+function endServe(correct) {
+  ball.phase = correct ? 'wait' : 'missed';
+  ball.timer = correct ? 1.1 : 1.35;
+  if (correct && rally) {
+    misses = 0;
+    addScore(1, target.x, target.y, '#123a55'); coach.progress(++wins);
+    coach.fx(target.x, target.y, '#ffe066'); sfx.cheer();
+  } else if (!correct) {
+    misses++; rally = 0;
+    sfx.miss(); toto.mood = -1; toto.moodT = 1.2;
+    coach.say(target.skip ? 'Biarkan lewat!' : misses % 2 ? 'Coba lagi!' : 'Ikuti lingkarannya!', {ttl:1500});
+  }
+  target = null;
+}
 function updateBall(dt) {
   const L = LV[save.level];
   toto.X = lerp(toto.X, toto.tX, Math.min(1, dt * 3));
   if (ball.phase === 'wait') { ball.timer -= dt; if (ball.timer <= 0) serve(); }
   if (ball.phase === 'in' || ball.phase === 'out' || ball.phase === 'missed') {
     ball.u += dt / ball.f.T;
+    if (ball.phase === 'in') {
+      target.x = target.tx * W;
+      const k = clamp(ball.u / 0.83, 0, 1);
+      target.y = H * (coach.mode === 3 ? lerp(1.1 - target.ty, target.ty, k * k * (3 - 2 * k)) : target.ty);
+      ball.f.x1 = (target.x - vx) / half;
+      ball.f.y1 = (gy0 - target.y) / hS;
+      if (!target.skip && !target.green && (1 - ball.u) * ball.f.T <= 0.66) {
+        target.green = true;
+        coach.say(coach.mode === 4 ? 'Ayun cepat!' : 'Pukul!', {priority:2, ttl:800});
+      }
+    }
     const q = flightAt(ball.f, ball.u);
     ball.X = q.X; ball.Y = q.Y; ball.z = q.z;
-    if (!ball.bounced && ball.u >= ball.f.tb) { ball.bounced = true; sfx.bounce(); }
+    if (!ball.bounced && ball.u >= ball.f.tb) {
+      ball.bounced = true;
+      const bounce = scr(ball.X, 0, ball.z);
+      sfx.bounce(bounce.x);
+      if (!calm.matches) for (let i = 0; i < 9; i++) {
+        parts.push({x:bounce.x, y:bounce.y, vx:(R() - 0.5) * 210 * S, vy:-(50 + R() * 80) * S,
+          life:0.24 + R() * 0.14, t:0, col:i % 2 ? '#fff3d4' : '#ffd275', r:(2 + R() * 3) * S});
+      }
+    }
   }
   if (ball.phase === 'in') {
     toto.tX = lerp(toto.tX, -0.35, dt);
     const p = scr(ball.X, ball.Y, ball.z), br = L.ballR * S * p.k;
-    if (ball.u > 0.78 && ball.u < 1.14) {
+    if ((target.skip ? ball.u > 0.8 : target.green) && ball.u < 1.14) {
       for (const h of rackets()) {
-        if (Math.hypot(h.x - p.x, h.y - p.y) < L.racket * S + br * 0.9) {
-          const power = (h.speed || 0) > 1100;
+        const nearBall = Math.hypot(h.x - p.x, h.y - p.y) < L.racket * S + br * 0.9;
+        const nearRing = Math.hypot(h.x - target.x, h.y - target.y) < L.racket * S * (misses >= 2 ? 1.6 : 1.15);
+        if (nearRing && h.swingUntil > now) target.armed = true;
+        if (nearRing && h.powerUntil > now) target.smash = true;
+        if (coach.mode === 5 && !target.armed) continue;
+        if ((nearBall && ball.u > 0.8) || ((nearRing || (!target.skip && target.armed)) && ball.u > 0.93)) {
+          if (target.skip) { endServe(false); return; }
+          const power = target.smash || h.powerUntil > now;
+          if (coach.mode === 4 && !power && ball.u < 1) continue;
           rally++;
           const n = power ? 2 : 1, bonus = rally % 5 === 0 ? 2 : 0;
           addScore(n + bonus, p.x, p.y - 60 * S, power ? '#e0531f' : '#123a55');
-          if (power) { sfx.power(); burst(p.x, p.y, '#ffd23f', 26); toto.mood = 1; toto.moodT = 0.9; }
-          else { sfx.hit(); burst(p.x, p.y, '#d8f03c', 14); }
+          sfx.hit(p.x, power);
+          coach.fx(p.x, p.y, power ? '#ffd23f' : '#ffffff');
+          if (power) { burst(p.x, p.y, '#ffd23f', 26); toto.mood = 1; toto.moodT = 0.9; }
+          else burst(p.x, p.y, '#d8f03c', 14);
           if (bonus) { sfx.cheer(); for (let k = 0; k < 3; k++) burst(W * (0.25 + k * 0.25), H * 0.3, null, 20); toto.mood = 1; toto.moodT = 1.2; }
+          if (coach.mode === 4 && !power) {
+            misses++;
+            coach.say('Ayun cepat!', {ttl:1100});
+          } else {
+            if (misses || (rally % 3 === 0 && !bonus)) coach.say(power ? 'Hebat!' : 'Bagus!', {priority:0, ttl:900});
+            misses = 0;
+            if (coach.mode !== 2) coach.progress(coach.mode === 0 ? score : coach.mode === 1 ? rally : ++wins);
+          }
           hitBack(power);
           return;
         }
       }
     }
-    if (ball.u >= 1.14) { ball.phase = 'missed'; ball.timer = 1.3; rally = 0; sfx.miss(); toto.mood = -1; toto.moodT = 1.2; target = null; }
+    if (ball.u >= 1.14) endServe(target.skip);
   } else if (ball.phase === 'out') {
     if (ball.u >= 1) serve();
   } else if (ball.phase === 'missed') {
@@ -521,39 +613,85 @@ function drawBall() {
   ctx.save(); ctx.globalAlpha = fade;
   // shadow on the sand, so the child can see where it is
   ctx.fillStyle = 'rgba(0,0,0,.18)'; oval(p.x, p.gy, r * 1.1, r * 0.35); ctx.fill();
-  if (ball.power && ball.phase === 'out') {
-    ball.trail.push({x: p.x, y: p.y, r}); while (ball.trail.length > 10) ball.trail.shift();
-    ball.trail.forEach((q, i) => { ctx.globalAlpha = fade * i / 20; ctx.fillStyle = '#ffb020'; circle(q.x, q.y, q.r * (0.5 + i / 20)); ctx.fill(); });
+  const gold = ball.power || (coach.mode === 2 && !target?.skip);
+  if (!calm.matches) {
+    ball.trail.push({x:p.x, y:p.y, r, time:now});
+    while (ball.trail.length > 24 || now - ball.trail[0].time > (gold ? 0.22 : 0.13)) ball.trail.shift();
+    ctx.fillStyle = target?.skip ? '#ff5467' : gold ? '#ffb020' : '#fffcd3';
+    ball.trail.forEach((q, i) => {
+      const k = i / ball.trail.length;
+      ctx.globalAlpha = fade * k * (gold ? 0.48 : 0.25);
+      circle(q.x, q.y, q.r * (0.32 + 0.6 * k)); ctx.fill();
+    });
     ctx.globalAlpha = fade;
   }
-  ball.spin += 0.2;
-  ctx.fillStyle = ball.power && ball.phase === 'out' ? '#ffd23f' : '#d8f03c'; circle(p.x, p.y, r); ctx.fill();
+  ball.spin = now * 10;
+  const grad = ctx.createRadialGradient(p.x - r * 0.36, p.y - r * 0.45, r * 0.06, p.x, p.y, r);
+  grad.addColorStop(0, '#fffcc5');
+  grad.addColorStop(0.5, target?.skip ? '#ff6975' : gold ? '#ffe66a' : '#d8f03c');
+  grad.addColorStop(1, target?.skip ? '#c91743' : gold ? '#f49010' : '#78b40a');
+  ctx.fillStyle = grad; circle(p.x, p.y, r); ctx.fill();
+  ctx.strokeStyle = '#123a5555'; ctx.lineWidth = 1.6 * S; ctx.stroke();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, r * 0.14);
   ctx.beginPath(); ctx.arc(p.x - r * 1.05, p.y, r * 0.75, -0.9 + Math.sin(ball.spin) * 0.2, 0.9); ctx.stroke();
   ctx.beginPath(); ctx.arc(p.x + r * 1.05, p.y, r * 0.75, Math.PI - 0.9, Math.PI + 0.9 + Math.sin(ball.spin) * 0.2); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.5)'; oval(p.x - r * 0.35, p.y - r * 0.4, r * 0.28, r * 0.16, -0.6); ctx.fill();
+  if (target && coach.mode === 2) symbol(p.x, p.y, r * 0.69);
+  ctx.restore();
+}
+function symbol(x,y,r) {
+  ctx.save();
+  if (target.skip) {
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.4 * r; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r); ctx.moveTo(x+r,y-r); ctx.lineTo(x-r,y+r); ctx.stroke();
+  } else {
+    star(x,y,r,-Math.PI / 2,'#ffe34d'); ctx.strokeStyle = '#924904'; ctx.lineWidth = r * 0.11; ctx.stroke();
+  }
   ctx.restore();
 }
 /* the ring shows where the ball is going, so no reading is needed */
 function drawRing() {
   if (ball.phase !== 'in' || !target) return;
   const L = LV[save.level];
-  if (ball.u < L.ring) return;
-  const a = clamp((ball.u - L.ring) / 0.2, 0, 1), rr = L.racket * S * (1.25 - 0.25 * clamp(ball.u, 0, 1)) + Math.sin(now * 10) * 3 * S;
-  ctx.save(); ctx.globalAlpha = a;
-  ctx.fillStyle = 'rgba(255,255,255,.22)'; circle(target.x, target.y, rr); ctx.fill();
-  ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 7 * S; ctx.setLineDash([16 * S, 12 * S]); ctx.lineDashOffset = -now * 40;
-  circle(target.x, target.y, rr); ctx.stroke(); ctx.setLineDash([]);
-  if (target.high) {
-    const s = 40 * S, y = target.y + rr + 50 * S;
-    ctx.fillStyle = '#fff'; circle(target.x, y, s * 1.1); ctx.fill();
-    ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(target.x, y - s * 0.8); ctx.lineTo(target.x + s * 0.7, y); ctx.lineTo(target.x + s * 0.28, y); ctx.lineTo(target.x + s * 0.28, y + s * 0.7); ctx.lineTo(target.x - s * 0.28, y + s * 0.7); ctx.lineTo(target.x - s * 0.28, y); ctx.lineTo(target.x - s * 0.7, y); ctx.closePath(); ctx.fill();
+  const {x,y,skip,green} = target;
+  const rr = L.racket * S * (1.25 - 0.25 * clamp(ball.u, 0, 1));
+  const col = skip ? '#ce1649' : green ? '#008945' : '#ef6c00';
+  ctx.save(); ctx.globalAlpha = clamp(ball.u * 12, 0, 1);
+  if (coach.mode === 3 && !green) {
+    ctx.strokeStyle = '#123a5599'; ctx.lineWidth = 5 * S; ctx.setLineDash([5 * S, 8 * S]);
+    ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,target.ty * H); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; circle(x,target.ty * H,9 * S); ctx.fill();
+  }
+  ctx.fillStyle = skip ? '#db124bd9' : green ? '#55ffad88' : '#ffffff66';
+  circle(x, y, rr); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 13 * S; ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 8 * S;
+  if (!green && !skip) {
+    ctx.setLineDash([16 * S, 12 * S]); ctx.lineDashOffset = calm.matches ? 0 : -now * 40;
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  if (coach.mode === 2) symbol(x,y,rr * (skip ? 0.46 : 0.64));
+  else if (coach.mode === 5) {
+    ctx.fillStyle = col;
+    if (!green) {
+      ctx.fillRect(x - rr*0.32,y - rr*0.36,rr*0.23,rr*0.72);
+      ctx.fillRect(x + rr*0.09,y - rr*0.36,rr*0.23,rr*0.72);
+    } else {
+      ctx.lineWidth = 10 * S;
+      ctx.beginPath(); ctx.moveTo(x-rr*0.45,y); ctx.lineTo(x-rr*0.12,y+rr*0.32); ctx.lineTo(x+rr*0.48,y-rr*0.34); ctx.stroke();
+    }
+  } else if (coach.mode === 1) {
+    for (let i = 0; i < 5; i++) {
+      const dx = x + (i - 2) * 0.4 * rr;
+      circle(dx, y + rr * 1.38, rr * 0.16); ctx.fillStyle = '#123a55'; ctx.fill();
+      circle(dx, y + rr * 1.38, rr * 0.11); ctx.fillStyle = i < rally ? '#ffe34d' : '#ffffff'; ctx.fill();
+    }
   }
   ctx.restore();
 }
 function drawRacket(h) {
   const L = LV[save.level], rr = L.racket * S * 0.82, ang = h.side < 0 ? 0.55 : -0.55;
-  const fast = (h.speed || 0) > 1100;
+  const fast = h.powerUntil > now;
   ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(ang);
   if (fast) { ctx.fillStyle = 'rgba(255,210,63,.45)'; oval(0, 0, rr * 1.35, rr * 1.55); ctx.fill(); }
   ctx.strokeStyle = '#123a55'; ctx.lineWidth = 12 * S; ctx.lineCap = 'round';
@@ -571,6 +709,7 @@ function drawRacket(h) {
 /* ---------- effects ---------- */
 let parts = [], floats = [], score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1;
 function burst(x, y, col, n) {
+  if (calm.matches) n = 3;
   for (let i = 0; i < n; i++) { const a = R() * TAU, v = (120 + R() * 240) * S; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * S, life: 0.6 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,65%)`, r: (4 + R() * 5) * S}); }
 }
 function addScore(n, x, y, col) { score += n; $('scoreN').textContent = score; floats.push({x, y, t: 0, txt: '+' + n, col: col || '#123a55'}); }
@@ -582,24 +721,30 @@ function star(x, y, r, rot, col) {
 
 /* ---------- screens ---------- */
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
-function resetRound() { score = 0; $('scoreN').textContent = 0; rally = 0; ball.phase = 'none'; target = null; toto.tX = toto.X = -0.35; toto.mood = 0; }
+function resetRound() {
+  score = rally = turn = wins = misses = 0; $('scoreN').textContent = 0;
+  ball.phase = 'none'; target = null; lastTx = 0.5; toto.tX = toto.X = -0.35; toto.mood = 0;
+  parts = []; floats = []; mouse.in = false;
+  for (const h of [mouse, ...hands]) { h.hist = []; h.powerUntil = h.swingUntil = 0; }
+}
 function goMenu() {
+  coach.menu();
   state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; resetRound();
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { state = 'find'; show('find'); trk.seen = 0; }
-function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); }
+function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; }
+function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); coach.reset(); }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; ball.phase = 'wait'; ball.timer = 0.6; }
 function goEnd() {
-  state = 'end'; show('end'); ball.phase = 'none'; target = null;
-  const th = LV[save.level].stars, n = th.filter(t => score >= t).length || 1;
+  state = 'end'; show('end'); ball.phase = 'none'; target = null; const earned = coach.finish();
+  const th = LV[save.level].stars, n = earned || th.filter(t => score >= t).length || 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
   $('endN').textContent = score;
   const box = $('stars'); box.innerHTML = '';
   for (let i = 0; i < 3; i++) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
-  box.setAttribute('aria-label', n + ' of 3 stars');
-  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
-  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, null, 22), k * 200);
+  box.setAttribute('aria-label', n + ' dari 3 bintang');
+  [...box.children].forEach((s, i) => setTimeout(() => { if (state !== 'end') return; s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
+  for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22); }, k * 200);
   toto.mood = 1; toto.moodT = 3;
 }
 $('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
@@ -610,30 +755,14 @@ $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
 $('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
-$('soundBtn').setAttribute('aria-pressed', save.sound);
-$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
 window.addEventListener('resize', resize);
 window.addEventListener('pagehide', stopCamera);
-
-/* ---------- phones and tablets ---------- */
-if (TOUCH) {
-  const finger = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  finger.setAttribute('d', 'M9 13V5.5a1.5 1.5 0 0 1 3 0V11l5.5 1.2a2 2 0 0 1 1.6 2.2l-.6 4A3 3 0 0 1 15.5 21h-3.8a3 3 0 0 1-2.4-1.2L5.6 15a1.5 1.5 0 0 1 2.3-1.9z');
-  $('mouseBtn').querySelector('svg').replaceChildren(finger);
-  $('mouseBtn').lastChild.textContent = 'Play with touch';
-  $('findMouse').lastChild.textContent = 'Play with touch instead';
-  const hint = document.createElement('p');
-  hint.className = 'note'; hint.style.margin = '0 0 12px';
-  hint.textContent = 'Slide your finger to move the racket. Slide fast for a super hit!';
-  $('mouseBtn').after(hint);
-}
-if (!document.fullscreenEnabled) $('fsBtn').classList.add('hidden'); // iPhones cannot do this
 
 /* ---------- main loop ---------- */
 let last = performance.now();
 function frame(t) {
+  if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; now = t / 1000;
   const L = LV[save.level];
   const rk = rackets();
@@ -645,12 +774,12 @@ function frame(t) {
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'I can see you! Hold still…' : 'Step back so the camera can see your head and both hands.';
+    $('findMsg').textContent = since > 0 ? 'Sudah terlihat! Diam sebentar…' : 'Mundur sedikit sampai kepala dan kedua tanganmu terlihat.';
     if (since > 1200) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
-    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (n>=0 && n !== lastCount) { lastCount = n; sfx.tick(n); }
     if (countT <= 0) goPlay();
   }
   if (state === 'play') {
@@ -665,12 +794,12 @@ function frame(t) {
   const farBall = ball.z > NET_Z;
   if (farBall) drawBall();
   drawNet();
-  if (!farBall) drawBall();
   if (state === 'play') drawRing();
+  if (!farBall) drawBall();
 
   // the timer: a little crab walks along the top
-  if (state === 'play' || state === 'paused' || state === 'end') {
-    const p = state === 'end' ? 1 : clamp(1 - tLeft / L.time, 0, 1), x0 = W * 0.25, x1 = W * 0.75, y = W < 560 ? 88 : 40;
+  if (state === 'play' || state === 'end') {
+    const p = state === 'end' ? 1 : clamp(1 - tLeft / L.time, 0, 1), x0 = W * 0.25, x1 = W * 0.75, y = 40;
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 10 * S; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
     ctx.strokeStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(lerp(x0, x1, p), y); ctx.stroke();
@@ -685,7 +814,7 @@ function frame(t) {
     const n = Math.floor(countT), k = countT - n, sz = (150 + k * 60) * S;
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#ff7a1a' : '#0f7fbf';
-    const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.55); ctx.fillText(txt, W / 2, H * 0.55); ctx.restore();
+    const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.55); ctx.fillText(txt, W / 2, H * 0.55); ctx.restore();
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
@@ -700,7 +829,6 @@ function frame(t) {
   }
   ctx.globalAlpha = 1;
   if (state === 'count' || state === 'play' || state === 'find') rk.forEach(drawRacket);
-  if (state === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }
 
