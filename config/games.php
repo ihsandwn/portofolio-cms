@@ -11,4 +11,6 @@ return [
     'copy-the-animal' => 'Copy the Animal',
     'beach-rally' => 'Beach Rally',
     'fruit-tumble' => 'Fruit Tumble',
+    'mosquito-night' => 'Mosquito Night',
+    'dance-party' => 'Dance Party',
 ];

@@ -3,7 +3,9 @@ const games = {
   'jungle-run':['Jungle Run','#087757','#d4f6d0','Lompati rintangan'],
   'beach-rally':['Beach Rally','#1269b6','#d6f1ff','Balas pukulan Toto'],
   'fruit-tumble':['Fruit Tumble','#bb392a','#ffe6c5','Tangkap buah'],
-  'bubble-garden':['Bubble Garden','#ac3068','#ffdfed','Pecahkan gelembung']
+  'bubble-garden':['Bubble Garden','#ac3068','#ffdfed','Pecahkan gelembung'],
+  'mosquito-night':['Mosquito Night','#3f4bb0','#dfe3ff','Tepok dan menghindar'],
+  'dance-party':['Dance Party','#a12bd0','#f8e0ff','Joget ikuti ketukan']
 };
 
 function mascot(n) {
@@ -35,12 +37,24 @@ function mascot(n) {
     `<defs><radialGradient id="soap" cy=".34"><stop stop-color="#dbffff"/><stop offset=".68" stop-color="#8aedff"/><stop offset=".92" stop-color="#75bdff"/><stop offset="1" stop-color="#df91ef"/></radialGradient></defs>
      <g fill="url(#soap)" stroke="white" stroke-width="4"><circle cx="110" cy="95" r="73"/><circle cx="31" cy="46" r="18"/><circle cx="191" cy="137" r="21"/><circle cx="185" cy="28" r="12"/></g>
      <path d="M57 74q5-21 31-31m11-3 4-1" stroke="white" stroke-width="10" stroke-linecap="round" fill="none"/>
-     <path d="M81 145q35 27 70-7" stroke="#ffedab" stroke-width="5" fill="none" stroke-linecap="round"/>`
+     <path d="M81 145q35 27 70-7" stroke="#ffedab" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    `<g stroke="#3b3157" stroke-width="6" stroke-linecap="round" fill="none"><path d="M82 128q-34 4-38 40M94 140q-22 12-20 38M138 128q34 4 38 40M126 140q22 12 20 38"/></g>
+     <g fill="#dcebff" stroke="#8fa9dc" stroke-width="4"><ellipse cx="47" cy="50" rx="45" ry="24" transform="rotate(28 47 50)"/><ellipse cx="173" cy="50" rx="45" ry="24" transform="rotate(-28 173 50)"/></g>
+     <ellipse cx="110" cy="134" rx="31" ry="42" fill="#9384c2"/><path d="M81 140q29 11 58 0M86 158q24 9 48 0" stroke="#6b5b95" stroke-width="8" fill="none"/>
+     <path d="M92 46Q86 22 70 16M128 46Q134 22 150 16" stroke="#3b3157" stroke-width="5" stroke-linecap="round" fill="none"/>
+     <rect x="58" y="40" width="104" height="86" rx="43" fill="#6b5b95"/><circle cx="83" cy="78" r="20" fill="#fff"/><circle cx="137" cy="78" r="20" fill="#fff"/>
+     <path d="M110 112v52" stroke="#3b3157" stroke-width="7" stroke-linecap="round"/>`,
+    `<path d="M84 152l-13 30m64-30 13 30" stroke="#5b2aa8" stroke-width="19" stroke-linecap="round"/>
+     <path d="M76 122Q44 104 36 60M144 122Q178 128 194 92" stroke="#ff4fa3" stroke-width="18" stroke-linecap="round" fill="none"/><circle cx="35" cy="54" r="11" fill="#ffc99b"/><circle cx="196" cy="87" r="11" fill="#ffc99b"/>
+     <rect x="72" y="104" width="76" height="58" rx="24" fill="#ff4fa3"/><rect x="58" y="30" width="104" height="92" rx="45" fill="#ffc99b"/>
+     <path fill="#4a2b23" d="M57 74Q50 21 110 20T163 74Q150 50 122 49 96 58 57 74"/>
+     <path d="M52 78Q50 10 110 9t58 69" stroke="#37d5ff" stroke-width="9" fill="none"/><rect x="42" y="66" width="19" height="34" rx="9" fill="#1b84d1"/><rect x="159" y="66" width="19" height="34" rx="9" fill="#1b84d1"/>
+     <path d="M186 47V18l19-5v28" stroke="#a12bd0" stroke-width="5" fill="none" stroke-linejoin="round"/><g fill="#a12bd0"><ellipse cx="180" cy="48" rx="8" ry="6"/><ellipse cx="199" cy="42" rx="8" ry="6"/></g>`
   ][n];
-  const eye = [81,101,85,88,91][n], mouth = [126,121,105,124,114][n];
+  const eye = [81,101,85,88,91,79,80][n], mouth = [126,121,105,124,114,100,99][n];
   return `<svg viewBox="0 0 220 186" aria-hidden="true">
     <g fill="#ffc735" stroke="#fff9df" stroke-width="2" stroke-linejoin="round"><path d="M24 78q1 14 13 15-12 1-13 15-2-14-13-15 11-1 13-15"/><path d="M192 67q1 11 11 12-10 1-11 12-1-11-11-12 10-1 11-12"/></g>
-    <g transform="rotate(${[-6,5,-6,4,-8][n]} 110 94)">${art}
+    <g transform="rotate(${[-6,5,-6,4,-8,5,-4][n]} 110 94)">${art}
     ${[83,137].map(x=>`<ellipse cx="${x}" cy="${eye}" rx="6.2" ry="9" fill="#39243a"/><circle cx="${x-1}" cy="${eye-3}" r="2.2" fill="white"/><ellipse cx="${x<110?71:149}" cy="${eye+13}" rx="9" ry="5" fill="#ff7386" opacity=".78"/>`).join('')}
     <path d="M98 ${mouth}q12 16 24 0" fill="none" stroke="#53273b" stroke-linecap="round" stroke-width="4.5"/></g></svg>`;
 }

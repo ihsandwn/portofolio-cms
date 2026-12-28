@@ -1,0 +1,56 @@
+/* Dasar tampilan untuk game yang memakai gerak.js. Muat sebelum main.css. */
+:root{color-scheme:light;--ink:#1d3557;--card:#fffdf7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#1b1f4a;color:var(--ink);font:17px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block}
+video{display:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.hidden{display:none!important}
+
+#hud{position:fixed;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#score{display:flex;align-items:center;background:#ffffffe0;border-radius:40px;font-weight:700;box-shadow:0 4px 0 #1d355726}
+#gardenTime{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:24px;background:#fffdf5;box-shadow:0 4px #1d35572b;font-size:22px;font-weight:600;white-space:nowrap}
+#gardenTime svg{width:22px;height:22px}
+body:not([data-screen=round]) #gardenTime{display:none}
+#tools{display:flex;pointer-events:auto}
+.icon{border-radius:50%;display:grid;place-items:center;box-shadow:0 4px 0 #1d355726}
+.icon[aria-pressed=false] .on,.icon[aria-pressed=true] .off{display:none}
+
+#mirror{position:fixed;right:12px;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 4px 0 #1d355733;border:3px solid #fff}
+#mirror canvas{display:block;width:100%;aspect-ratio:4/3}
+#mirror span{position:absolute;left:8px;bottom:6px;color:#fff;background:#00000073;border-radius:10px;padding:1px 8px}
+#mirror span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4d4d;margin-right:6px;vertical-align:1px}
+
+.panel{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+.card{pointer-events:auto;background:var(--card);border-radius:32px;padding:28px 28px 24px;width:min(560px,100%);box-shadow:0 10px 0 #1d35572e,0 30px 60px #1d355740;text-align:center;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+h1{margin:0 0 6px;font-weight:700}
+.sub{margin:0 0 20px;color:#456}
+.big{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border-radius:40px;font-weight:700;color:#fff;margin-bottom:12px;transition:transform .08s}
+.big:active{transform:translateY(4px)}
+.big:disabled{opacity:.7;cursor:progress}
+.big.alt{color:var(--ink)}
+.seg{display:flex;justify-content:center}
+.seg button{border-radius:24px;font-weight:600}
+.seg button[aria-pressed=true]{color:#fff}
+.msg{background:#fff1d6;border-radius:16px;padding:10px 14px;margin:0 0 14px;color:#6a4500}
+#find .card{width:min(440px,100%)}
+#find svg.who{width:150px;height:170px;display:block;margin:0 auto 8px}
+.stars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
+.stars svg{width:92px;height:92px;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.8,.5,1)}
+.stars svg.show{transform:scale(1)}
+.stars svg:nth-child(2){width:112px;height:112px;margin-top:-14px}
+.tally{font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 18px}
+.tally svg{width:44px;height:44px}
+.row{display:flex;gap:12px}
+.row .big{flex:1}
+
+/* Tombol gerak untuk layar sentuh. */
+#pads{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;gap:10px;padding:0 14px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+#pads button{flex:1;max-width:150px;height:clamp(54px,11vh,74px);display:grid;place-items:center;border-radius:22px;border:3px solid #fff;background:var(--pad,#4a55b8);color:#fff;box-shadow:0 4px #0005;pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#pads button.on{transform:translateY(3px);filter:brightness(1.25);box-shadow:none}
+#pads svg{width:34px;height:34px}
+
+@media(max-width:525px){#gardenTime{position:absolute;top:54px;right:24vw;font-size:16px;padding:4px 8px;gap:4px}#gardenTime svg{width:17px;height:17px}.card{padding:22px 18px 18px}}
+@media(prefers-reduced-motion:reduce){.stars svg{transition:none}}

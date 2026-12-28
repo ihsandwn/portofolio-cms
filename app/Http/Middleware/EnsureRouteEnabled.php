@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Setting;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Pipeline;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,7 +17,10 @@ class EnsureRouteEnabled
     public function handle(Request $request, Closure $next, string $name): Response
     {
         if (! Setting::routeEnabled($name)) {
-            return response()->view('unavailable', status: 503);
+            // Game files run without a session, but this page needs it for the visitor's language.
+            return Pipeline::send($request)
+                ->through($request->hasSession() ? [] : SessionStack::ALL)
+                ->then(fn () => response()->view('unavailable', status: 503));
         }
 
         return $next($request);

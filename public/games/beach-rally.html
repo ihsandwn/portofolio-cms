@@ -111,7 +111,7 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--se
 <script src="teman.js"></script>
 <script>
 {
-const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const MP = 'mediapipe/0.5.1675469404/';
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
@@ -288,6 +288,7 @@ function toScreen(l) {
   return [x * W, y * H];
 }
 function onPose(r) {
+  if (!trk.on) return;
   const L = r.poseLandmarks;
   drawMirror(L);
   if (!L) { hands.forEach(h => h.vis = false); head.vis = false; return; }
@@ -739,7 +740,7 @@ function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; }
 function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); coach.reset(); }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; ball.phase = 'wait'; ball.timer = 0.6; }
 function goEnd() {
-  state = 'end'; show('end'); ball.phase = 'none'; target = null; const earned = coach.finish();
+  state = 'end'; show('end'); stopCamera(); ball.phase = 'none'; target = null; const earned = coach.finish();
   const th = LV[save.level].stars, n = earned || th.filter(t => score >= t).length || 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
   $('endN').textContent = score;
@@ -755,7 +756,7 @@ $('mouseBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'mouse'; go
 $('findMouse').onclick = () => { stopCamera(); inputMode = 'mouse'; goCount(); };
 $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
 $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
-$('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
+$('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') { goMenu(); $('camBtn').click(); } else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };

@@ -19,7 +19,13 @@ function teman(modes, save, store, game, controls, audioOn) {
   let round = false, points = 0, spoken = '', lastTip = '', lastCue, camera = false, master;
   let expires = 0, rank = -1, lastTime = 0, clearTimer, voiceTimer, token = 0;
   const synth = window.speechSynthesis;
-  let voice, bank, current;
+  let voice, bank, current, unduhan, siap = false;
+  // Rekaman suara diunduh setelah menu tampil, supaya tidak menahan halaman.
+  function unduh() {
+    return unduhan ??= fetch(rekaman).then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(data=>{ siap=true; return data; }).catch(()=>{ unduhan=undefined; });
+  }
+  if (save.sound && save.voice) window.addEventListener('load', ()=>setTimeout(unduh, 0));
   // Petunjuk singkat untuk perangkat tanpa suara bahasa Indonesia.
   const short = {
     'Mundur sedikit, lalu berdiri di tengah.':'Kembali ke tengah kamera.',
@@ -97,8 +103,9 @@ function teman(modes, save, store, game, controls, audioOn) {
     const clip = full || (typeof suara !== 'undefined' && suara[phrase]);
     async function playClip() {
       const ac = master.context;
-      bank ??= ac.decodeAudioData(Uint8Array.from(atob(rekaman), c=>c.charCodeAt(0)).buffer).catch(()=>null);
+      bank ??= unduh().then(data=>data && ac.decodeAudioData(data)).catch(()=>null);
       const decoded = await bank;
+      if (!decoded) bank = undefined;
       if (mine !== token || document.hidden || performance.now()>expires) return;
       if (decoded) {
         const node = ac.createBufferSource();
@@ -114,7 +121,7 @@ function teman(modes, save, store, game, controls, audioOn) {
         return true;
       }
     }
-    if (clip && master && (full || !voice || cue)) {
+    if (clip && master && (siap ? full || !voice || cue : !voice)) {
       if (await playClip() || mine!==token || document.hidden || performance.now()>expires) return;
     }
     if (!synth || !window.SpeechSynthesisUtterance) return;

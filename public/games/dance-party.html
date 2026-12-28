@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dance Party</title>
+<link href="gerak.css" rel="stylesheet">
+<link href="main.css" rel="stylesheet">
+<style>
+#cover #songs{grid-template-columns:1fr;width:100%;margin:0}
+#cover #songs button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+#cover #songs button small{flex:none;text-align:right}
+#cover #songs button:last-of-type{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+#cover #songs button:last-of-type small{text-align:left;flex:initial}
+#cover #songsTitle{align-self:flex-start;margin:16px 0 8px}
+@media(min-width:721px){#cover{padding:58px 20px 18px}#cover .hero{width:128px;margin-bottom:4px}#cover h1{font-size:40px}#cover .sub{font-size:17px;margin-top:6px}}
+#songs{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:14px}
+#songs button{display:block;text-align:left;font-size:16px;line-height:1.15;font-weight:600;min-height:46px;padding:5px 11px;border:2px solid #eae6dd;border-radius:14px;background:#fff;overflow:hidden;text-overflow:ellipsis}
+#songs button small{display:block;font-size:13px;font-weight:500;color:#5a6270}
+#songs button[aria-pressed=true]{border-color:var(--accent);background:var(--pastel)}
+#songs button:last-of-type{grid-column:1/-1;border-style:dashed}
+#songs button:disabled{opacity:.65;cursor:progress}
+#pads [data-move=left]{--pad:#e8437a}#pads [data-move=down]{--pad:#1f9d55}#pads [data-move=up]{--pad:#c98500}#pads [data-move=right]{--pad:#1b84d1}
+@media(hover:hover){#songs button:hover{border-color:var(--accent)}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Dance Party"></canvas>
+<video id="cam" playsinline muted></video>
+
+<div id="hud">
+  <div id="score" aria-live="off"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" fill="#ffd23f"/><path d="M21 36V15l17-4v21" fill="none" stroke="#7a2bbf" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="17" cy="36" rx="6" ry="4.6" fill="#7a2bbf"/><ellipse cx="34" cy="32" rx="6" ry="4.6" fill="#7a2bbf"/></svg><span id="scoreN">0</span></div>
+  <div id="gardenTime" role="timer" aria-label="Sisa waktu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span id="seconds">60 dtk</span></div>
+  <div id="tools">
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Semua suara"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1d3557"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+  </div>
+</div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>Kamera aktif</span></div>
+
+<div id="pads" role="group" aria-label="Gerakan joget" hidden>
+  <button data-move="left" aria-label="Kiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+  <button data-move="down" aria-label="Jongkok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 13l7 7 7-7"/></svg></button>
+  <button data-move="up" aria-label="Angkat tangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 11l7-7 7 7"/></svg></button>
+  <button data-move="right" aria-label="Kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+</div>
+
+<section id="start" class="panel">
+  <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
+    <h1>Dance Party</h1>
+    <p class="sub">Pilih lagunya, lalu joget mengikuti ketukan.</p>
+    <p class="msg hidden" id="startMsg" role="alert"></p>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
+    <button class="big alt" id="keyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#1d3557" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3h7v6h-7zM1.5 12h6.500v6h-6.500zM9 12h6v6H9zM16.500 12H23v6h-6.500z"/></svg>Tombol panah atau sentuh</button>
+    <div class="seg" role="group" aria-label="Usia">
+      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
+      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
+    </div>
+    <p class="note">Mundur dua langkah dan beri ruang di kiri dan kanan. Kamera dan lagumu diproses di perangkat ini, tidak diunggah.</p>
+  </div>
+</section>
+
+<section id="find" class="panel hidden">
+  <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
+    <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#a12bd0" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-38-24M75 72l38-24M75 114l-24 46M75 114l24 46"/></g></svg>
+    <p class="sub" id="findMsg">Berdiri di tengah sampai kepala dan bahumu terlihat.</p>
+    <button class="big alt" id="findKeys">Main tanpa kamera</button>
+  </div>
+</section>
+
+<section id="end" class="panel hidden">
+  <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
+    <div class="stars" id="stars"></div>
+    <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" fill="#ffd23f"/><path d="M21 36V15l17-4v21" fill="none" stroke="#7a2bbf" stroke-width="4.5" stroke-linejoin="round"/><ellipse cx="17" cy="36" rx="6" ry="4.6" fill="#7a2bbf"/><ellipse cx="34" cy="32" rx="6" ry="4.6" fill="#7a2bbf"/></svg><span id="endN">0</span></div>
+    <div class="row">
+      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Ulangi</button>
+      <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
+    </div>
+  </div>
+</section>
+
+<script src="taman.js"></script>
+<script src="suara.js"></script>
+<script src="teman.js"></script>
+<script src="gerak.js"></script>
+<script src="lagu.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const KOMBO = 1, BALIK = 2, PATUNG = 3, INGAT = 4, TEPAT = 5;
+const modes = [
+  {name:'Bebas',goal:15,desc:'Ikuti 15 gerakan saat kartunya masuk ke lingkaran.',intro:'Ikuti gerakannya sesuai ketukan!'},
+  {name:'Kombo',goal:10,desc:'Raih kombo 10 gerakan tanpa terlewat.',intro:'Jangan sampai ada gerakan yang terlewat!'},
+  {name:'Kebalikan',goal:10,desc:'Lakukan 10 gerakan kebalikan. Kiri jadi kanan, atas jadi bawah.',intro:'Lakukan gerakan kebalikannya!'},
+  {name:'Patung',goal:6,desc:'Diam 6 kali di kartu biru muda, setelah gerakan sebelumnya kena.',intro:'Joget, lalu diam seperti patung!'},
+  {name:'Ingat Gerakan',goal:3,desc:'Lihat contohnya, lalu ulangi 3 rangkaian tanpa petunjuk.',intro:'Ingat gerakannya!'},
+  {name:'Tepat Ketukan',goal:10,desc:'Dapatkan 10 nilai Sempurna.',intro:'Bergeraklah tepat di ketukan!'}
+];
+const g = gerak({
+  slug:'dance-party', modes, stars:[[8,20,34],[20,50,80]],
+  findText:'Berdiri di tengah sampai kepala dan bahumu terlihat.',
+  controls:{
+    camera:'Geser badan ke kiri atau kanan, angkat kedua tangan, atau jongkok saat kartu masuk ke lingkaran.',
+    other:'Tekan panah atau W A S D, atau sentuh tombol di bawah, saat kartu masuk ke lingkaran.'
+  },
+  reset, begin(){ putar(0); }, play, draw, resize, move,
+  left:() => trek().durasi - pos(), stop:henti, hold:jeda, release:lanjut
+});
+const {ctx, body, save, coach, clamp, lerp} = g;
+const DIRS = ['left', 'right', 'up', 'down'];
+const KEBALIKAN = {left:'right', right:'left', up:'down', down:'up'};
+const WARNA = {left:'#ff5c8a', right:'#37b6ff', up:'#ffc62e', down:'#3fcf7f', diam:'#a8ecff', tanya:'#b48cff'};
+
+/* ---------- lagu ---------- */
+// Lagu dari perangkat hanya disimpan di memori halaman ini.
+let sendiri = null, memuat = 0;
+if (!Number.isInteger(save.lagu) || !LAGU[save.lagu]) save.lagu = 0;
+let pilihan = save.lagu;
+const trek = () => pilihan === LAGU.length && sendiri ? sendiri : LAGU[Math.min(pilihan, LAGU.length - 1)];
+
+const musik = {bus:null, src:null, t0:0, pos:0, langkah:0, main:false, cuplik:0};
+const jam = () => g.ac ? g.ac.currentTime : performance.now() / 1000;
+// Suara keluar sedikit terlambat dari jam audio, terutama lewat Bluetooth.
+const telat = () => g.ac ? clamp(g.ac.outputLatency || g.ac.baseLatency || 0, 0, .35) : 0;
+const pos = () => musik.main ? jam() - musik.t0 - telat() : musik.pos;
+function putar(dari) {
+  henti();
+  const l = trek(); musik.main = true; musik.t0 = jam() + .08 - dari; musik.pos = dari;
+  if (!g.ac) return;
+  musik.bus = g.ac.createGain(); musik.bus.gain.value = save.sound ? .75 : 0;
+  const rata = g.ac.createDynamicsCompressor(); musik.bus.connect(rata).connect(g.ac.destination);
+  musik.rata = rata;
+  if (l.buf) {
+    const s = musik.src = g.ac.createBufferSource(); s.buffer = l.buf;
+    s.loop = true; s.loopStart = l.awal; s.loopEnd = l.awal + l.putaran; s.connect(musik.bus);
+    s.start(musik.t0 + dari, l.awal + dari % l.putaran);
+  } else musik.langkah = Math.ceil(dari / l.tik - .01);
+}
+function henti() {
+  if (musik.main) musik.pos = pos();
+  musik.main = false; musik.cuplik = 0;
+  try { musik.src?.stop(); } catch (e) {}
+  musik.bus?.disconnect(); musik.rata?.disconnect(); musik.bus = musik.src = musik.rata = null;
+}
+function jeda() { if (musik.main) { const cuplik = musik.cuplik; henti(); musik.lanjut = !cuplik && g.state === 'play'; } }
+function lanjut() { if (musik.lanjut && g.state === 'play') putar(Math.max(0, musik.pos)); musik.lanjut = false; }
+function jadwal() {
+  if (!musik.main || !musik.bus) return;
+  const l = trek(), p = pos(), sisa = l.durasi - p;
+  const diam = g.state === 'play' && notes.some(n => n.diam && p > n.t - .12 && p < n.t + jarak * .45);
+  musik.bus.gain.setTargetAtTime(save.sound ? (diam ? .06 : .75) * clamp(musik.cuplik ? (musik.cuplik - p) * 2 : sisa, 0, 1) : 0, jam(), .025);
+  if (!l.buf) while (musik.langkah < l.langkah && musik.t0 + musik.langkah * l.tik < jam() + .3) {
+    const t = musik.t0 + musik.langkah * l.tik;
+    if (t > jam() - .02) mainkanLangkah(g.ac, musik.bus, l, musik.langkah, Math.max(t, jam()));
+    musik.langkah++;
+  }
+  if (musik.cuplik && p > musik.cuplik) henti();
+}
+function cuplikan() {
+  if (!g.ac || g.state !== 'menu') return;
+  const l = trek(), dari = l.buf ? 0 : l.bagian.indexOf('d') * 64 * l.tik;
+  putar(dari); musik.cuplik = dari + 6;
+}
+
+/* ---------- lagu dari perangkat ---------- */
+function mono(buf, dari, lama) {
+  const a = Math.floor(dari * buf.sampleRate), n = Math.min(buf.length - a, Math.floor(lama * buf.sampleRate)), out = new Float32Array(n);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < n; i++) out[i] += d[a + i] / buf.numberOfChannels; }
+  return out;
+}
+// Potongan 60 detik yang paling ramai, biasanya bagian reff.
+function bagianRamai(buf, lama) {
+  const d = buf.getChannelData(0), rate = buf.sampleRate, detik = Math.floor(buf.duration), daya = [];
+  for (let s = 0; s < detik; s++) { let e = 0; for (let i = s * rate; i < (s + 1) * rate; i += 16) e += d[Math.floor(i)] ** 2; daya.push(e); }
+  let jumlah = daya.slice(0, lama).reduce((a, b) => a + b, 0), terbaik = jumlah, awal = 0;
+  for (let s = 1; s + lama <= detik; s++) { jumlah += daya[s + lama - 1] - daya[s - 1]; if (jumlah > terbaik * 1.02) { terbaik = jumlah; awal = s; } }
+  return awal;
+}
+// Durasi dibaca dulu tanpa membuka seluruh lagu, karena lagu panjang memakan banyak memori.
+function durasiFile(file) {
+  return new Promise(ok => {
+    const a = document.createElement('audio'), url = URL.createObjectURL(file);
+    const selesai = () => { clearTimeout(batas); const d = a.duration; a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); URL.revokeObjectURL(url); ok(Number.isFinite(d) ? d : 0); };
+    const batas = setTimeout(selesai, 5000);
+    a.preload = 'metadata'; a.onloadedmetadata = a.onerror = selesai; a.src = url;
+  });
+}
+const MAKS_MENIT = 10;
+async function muatLagu(file) {
+  const ini = ++memuat;
+  g.audioOn(); henti(); g.startMsg('');
+  if (!g.ac) return g.startMsg('Browser ini tidak bisa membaca file lagu. Pilih lagu lain.');
+  if (file.size > 60e6) return g.startMsg('File terlalu besar. Pilih lagu yang lebih kecil dari 60 MB.');
+  const btn = tombol[LAGU.length]; btn.disabled = true; isi(btn, 'Mencari ketukan…', file.name);
+  try {
+    const lama = await durasiFile(file);
+    if (ini !== memuat) return;
+    // Kalau durasinya tidak terbaca, hanya file kecil yang boleh lanjut.
+    if (lama > MAKS_MENIT * 60 || (!lama && file.size > 10e6)) throw new Error('panjang');
+    const buf = await g.ac.decodeAudioData(await file.arrayBuffer());
+    if (buf.duration < 8) throw new Error('pendek');
+    // Beri kesempatan layar menampilkan status sebelum analisis berjalan.
+    await new Promise(ok => setTimeout(ok, 30));
+    const panjang = Math.min(60, Math.floor(buf.duration)), dari = bagianRamai(buf, panjang);
+    const {bpm, mulai} = cariKetukan(mono(buf, dari, panjang), buf.sampleRate), bar = 240 / bpm;
+    if (ini !== memuat) return;
+    const awal = dari + mulai, putaran = Math.max(1, Math.floor((Math.min(buf.duration, awal + 64) - awal) / bar)) * bar;
+    // Klip pendek diulang per bar supaya ketukannya tetap sambung.
+    // Simpan bagian yang dimainkan saja, supaya memori lagu utuh bisa dilepas.
+    const rate = buf.sampleRate, a = Math.round(awal * rate), potong = g.ac.createBuffer(buf.numberOfChannels, Math.round(putaran * rate), rate);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) potong.copyToChannel(buf.getChannelData(ch).subarray(a, a + potong.length), ch);
+    sendiri = {judul:file.name.replace(/\.[^.]+$/, ''), gaya:Math.round(bpm) + ' BPM', bpm, buf:potong, awal:0, putaran, durasi:putaran < 40 ? Math.ceil(55 / putaran) * putaran : putaran};
+    pilih(LAGU.length); cuplikan();
+  } catch (e) {
+    if (ini === memuat) g.startMsg(e.message === 'pendek' ? 'Lagunya terlalu pendek. Pilih yang lebih dari 8 detik.' : e.message === 'panjang' ? `Lagunya terlalu panjang. Pilih yang paling lama ${MAKS_MENIT} menit.` : 'File ini tidak bisa dibaca. Coba MP3, M4A, atau WAV.');
+  } finally { if (ini === memuat) { btn.disabled = false; labelSendiri(); } }
+}
+
+/* ---------- pilihan lagu di menu ---------- */
+const kotak = document.createElement('div'), judul = document.createElement('h2'), file = document.createElement('input');
+judul.textContent = 'Pilih lagu'; judul.id = 'songsTitle'; kotak.id = 'songs'; kotak.setAttribute('role', 'group'); kotak.setAttribute('aria-label', 'Pilih lagu');
+file.type = 'file'; file.accept = 'audio/*,video/mp4'; file.hidden = true; file.id = 'songFile'; file.setAttribute('aria-label', 'File lagu');
+function isi(btn, a, b) { const kecil = document.createElement('small'); kecil.textContent = b; btn.replaceChildren(a, kecil); }
+const tombol = [...LAGU, null].map((l, i) => {
+  const btn = document.createElement('button');
+  if (l) { isi(btn, l.judul, l.gaya); btn.onclick = () => { g.audioOn(); pilih(i); save.lagu = i; g.store(); cuplikan(); }; }
+  else btn.onclick = () => { g.audioOn(); file.click(); };
+  kotak.append(btn); return btn;
+});
+function labelSendiri() { isi(tombol[LAGU.length], sendiri ? sendiri.judul : 'Pakai lagu viral dari perangkatmu', sendiri ? sendiri.gaya + ' · ketuk untuk mengganti' : 'MP3, M4A, atau WAV. Ketukannya dicari otomatis.'); }
+function pilih(i) { pilihan = i; tombol.forEach((b, j) => b.setAttribute('aria-pressed', i === j)); }
+file.onchange = () => { const f = file.files[0]; file.value = ''; if (f) muatLagu(f); };
+// Di layar lebar daftar lagu menempati kolom kiri, supaya tombol main langsung terlihat.
+const sempit = matchMedia('(max-width:720px)');
+function tempatkan() { if (sempit.matches) document.querySelector('.mission').after(judul, kotak, file); else $('cover').append(judul, kotak, file); }
+sempit.addEventListener('change', tempatkan); tempatkan();
+labelSendiri(); pilih(pilihan);
+
+/* ---------- koreografi ---------- */
+const POLA = ['LRLR', 'UDUD', 'LLRR', 'LURU', 'LDRD', 'UUDD', 'RLUD', 'LRUU', 'RDLU', 'LRDD'];
+const HURUF = {L:'left', R:'right', U:'up', D:'down'};
+let notes = [], jarak = 1, kombo = 0, made = 0, hitungGrup = {};
+// Acak berbenih: lagu yang sama selalu punya koreografi yang sama, jadi bisa dihafal.
+function acak(benih) { return () => { benih = benih * 16807 % 2147483647; return benih / 2147483647; }; }
+function susun() {
+  const l = trek(), spb = 60 / l.bpm, minimal = save.level ? .85 : 1.6, m = coach.mode;
+  let langkah = 1; while (langkah * spb < minimal) langkah *= 2;
+  jarak = langkah * spb; notes = []; hitungGrup = {};
+  const r = acak(Math.round(l.bpm * 100) + save.level * 7 + 11), akhir = l.durasi - 1.2;
+  let beat = 8, grup = 0;
+  const frasa = () => [...POLA[Math.floor(r() * POLA.length)]].map(c => HURUF[c]);
+  const tambah = n => { if (n.t < akhir) notes.push({need:n.show, status:0, ...n}); };
+  while (beat * spb < akhir) {
+    const f = frasa();
+    if (m === INGAT) {
+      const n = save.level ? 4 : 3, cepat = save.level ? langkah : Math.max(1, langkah / 2), habis = (beat + n * cepat + (n + 1) * langkah) * spb;
+      if (habis > akhir) break;
+      f.slice(0, n).forEach((d, i) => tambah({t:(beat + i * cepat) * spb, show:d, contoh:true, grup}));
+      beat += n * cepat + (save.level ? 0 : langkah - cepat);
+      f.slice(0, n).forEach((d, i) => tambah({t:(beat + i * langkah) * spb, show:d, tanya:true, grup}));
+      beat += (n + 1) * langkah; grup++;
+    } else for (let ulang = 0; ulang < 2; ulang++) f.forEach((d, i) => {
+      const diam = m === PATUNG && notes.length % 3 === 2;
+      tambah({t:beat * spb, show:diam ? 'diam' : d, need:diam ? 'diam' : m === BALIK ? KEBALIKAN[d] : d, diam}); beat += langkah;
+    });
+  }
+}
+
+/* ---------- penilaian ---------- */
+let aku = {side:0, up:0, duck:0}, tombolTurun = {}, terakhir = null, masuk = {}, hintT = 3, nilai = null;
+const jendela = () => {
+  const kam = g.input === 'camera', muda = !save.level;
+  return {pas:kam ? (muda ? .28 : .2) : muda ? .16 : .1, bagus:Math.min(jarak * .47, kam ? (muda ? .55 : .38) : muda ? .34 : .22)};
+};
+const JEDA_KAMERA = .12;
+function reset() {
+  musik.lanjut = false; henti(); musik.pos = 0; susun(); kombo = made = 0; aku = {side:0, up:0, duck:0}; tombolTurun = {}; terakhir = null; masuk = {}; hintT = 3; nilai = null;
+}
+function kena(n, selisih) {
+  const w = jendela(), pas = Math.abs(selisih) <= w.pas, warna = WARNA[n.need];
+  n.status = 1; n.saat = pos(); kombo++;
+  g.addScore(pas ? 2 : 1); nilai = {txt:n.diam ? 'Patung!' : pas ? 'Sempurna!' : 'Bagus!', col:pas ? '#ffe04a' : '#8ff0c0', t:0};
+  g.burst(ringX, trackY, warna, pas ? 14 : 6); coach.fx(ringX, trackY, pas ? '#ffe04a' : '#fff');
+  if (!trek().buf) g.tone(pas ? 1320 : 990, 0, .1, 'sine', .07);
+  const m = coach.mode;
+  if (m === 0 || m === BALIK || (m === TEPAT && pas) || (m === PATUNG && n.diam)) coach.progress(++made);
+  if (m === KOMBO) coach.progress(kombo);
+  if (m === INGAT) selesaiGrup(n);
+  if (kombo % 10 === 0) { g.float('Kombo ' + kombo + '!', g.W / 2, top + 40, '#e0218a', 60); for (let i = 0; i < 3; i++) g.burst(g.W * (.2 + .3 * i), top + 60, null, 14); }
+}
+function lewat(n, txt = 'Lewat') {
+  n.status = -1; n.saat = pos(); kombo = 0; nilai = {txt, col:'#ffb3c4', t:0};
+  if (coach.mode === INGAT) selesaiGrup(n);
+}
+function selesaiGrup(n) {
+  const isiGrup = notes.filter(q => q.tanya && q.grup === n.grup);
+  if (hitungGrup[n.grup] || isiGrup.some(q => !q.status)) return;
+  hitungGrup[n.grup] = true;
+  if (isiGrup.filter(q => q.status > 0).length >= isiGrup.length - 1) { coach.progress(++made); g.addScore(3); g.float('Ingatan hebat!', g.W / 2, top + 40, '#7a2bbf', 52); }
+}
+const aktif = p => notes.filter(n => !n.contoh && !n.status && Math.abs(n.t - p) <= jendela().bagus).sort((a, b) => Math.abs(a.t - p) - Math.abs(b.t - p));
+function move(dir, down) {
+  tombolTurun[dir] = down;
+  if (!down) return;
+  const p = pos(), n = aktif(p)[0];
+  terakhir = {dir, sampai:g.now + .38};
+  if (!n) return;
+  if (n.diam) lewat(n, 'Harusnya diam!');
+  else if (n.need === dir) kena(n, p - n.t);
+  else { kombo = 0; nilai = {txt:'Bukan itu', col:'#ffb3c4', t:0}; }
+}
+const pose = dir => dir === 'left' ? body.side < 0 : dir === 'right' ? body.side > 0 : dir === 'up' ? body.up : body.duck;
+function nilaiKamera(p) {
+  p -= JEDA_KAMERA;
+  const w = jendela(); let baru = false;
+  for (const d of DIRS) { const ya = body.ok && pose(d); if (ya && masuk[d] === undefined) { masuk[d] = p; baru = true; } else if (!ya) delete masuk[d]; }
+  for (const n of notes) {
+    if (n.status || n.contoh || Math.abs(n.t - p) > w.bagus) continue;
+    if (n.diam) { if (baru && Math.abs(n.t - p) < w.bagus * .7) lewat(n, 'Harusnya diam!'); }
+    // Pose yang sudah ditahan sebelum jendelanya terbuka tetap sah, tetapi bukan Sempurna.
+    else if (masuk[n.need] !== undefined) kena(n, Math.max(masuk[n.need] - n.t, -w.bagus));
+  }
+}
+function play(dt) {
+  jadwal();
+  const p = pos(), kam = g.input === 'camera', w = jendela();
+  if (kam) nilaiKamera(p);
+  notes.forEach((n, i) => {
+    if (n.status || n.contoh || p - (kam ? JEDA_KAMERA : 0) <= n.t + (n.diam ? w.bagus * .7 : w.bagus)) return;
+    if (!n.diam) return lewat(n);
+    // Diam hanya dihitung kalau pemain memang sedang ikut berjoget.
+    if (notes[i - 1]?.status > 0) kena(n, 0); else lewat(n);
+  });
+  if (kam && !body.ok && (hintT -= dt) <= 0) { hintT = 4; coach.say('Kembali ke tengah kamera.'); }
+}
+
+/* ---------- gambar ---------- */
+let bg = null, top = 0, trackY = 0, ringX = 0, kartu = 30, ground = 0, u = 1, contohX = 0, akuX = 0;
+function resize() {
+  const {W, H, S, DPR} = g;
+  kartu = clamp(56 * S, 25, 60);
+  trackY = H - g.pad - kartu * 1.35 - 8; ringX = Math.max(kartu * 1.7, W * .17);
+  ground = trackY - kartu * 1.35 - 36; top = Math.max(H < 530 ? 62 : 112, H * .13);
+  u = clamp(Math.min((ground - top) * .8 / 200, W * .5 / 200), .35, 2.4);
+  contohX = W / 2 - Math.min(W * .25, 190 * u); akuX = W - contohX;
+  bg = document.createElement('canvas'); bg.width = ctx.canvas.width; bg.height = ctx.canvas.height;
+  const c = bg.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const lang = c.createLinearGradient(0, 0, 0, H); lang.addColorStop(0, '#2a0f5e'); lang.addColorStop(.6, '#6a1f96'); lang.addColorStop(1, '#2b0d52');
+  c.fillStyle = lang; c.fillRect(0, 0, W, H);
+  // lantai panggung berpetak
+  const fy = ground - 34 * u; c.fillStyle = '#3c1470'; c.fillRect(0, fy, W, H - fy);
+  c.strokeStyle = '#ff7be033'; c.lineWidth = 2;
+  for (let i = -9; i <= 9; i++) { c.beginPath(); c.moveTo(W / 2 + i * W * .07, fy); c.lineTo(W / 2 + i * W * .2, H); c.stroke(); }
+  for (let i = 0, y = fy; y < H; i++, y += 12 + i * 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+}
+const LAMPU = ['#ff4fa3', '#37d5ff', '#ffd23f', '#8cff9e'];
+function latar(ketuk, denyut) {
+  const {W, H} = g, fy = ground - 34 * u;
+  ctx.drawImage(bg, 0, 0, W, H);
+  // batang irama di belakang panggung
+  const n = Math.max(9, Math.round(W / 58)), w = W / n;
+  for (let i = 0; i < n; i++) {
+    const h = (.16 + .34 * Math.abs(Math.sin(i * 1.7 + Math.floor(ketuk) * 2.3)) * (.35 + .65 * denyut)) * (fy - top * .5);
+    ctx.fillStyle = LAMPU[i % 4] + '40'; ctx.beginPath(); ctx.roundRect(i * w + 4, fy - h, w - 8, h, [8, 8, 0, 0]); ctx.fill();
+  }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4; i++) {
+    const x = W * (.14 + .24 * i), a = Math.sin(ketuk * Math.PI / 4 + i * 1.4) * .32, q = ctx.createLinearGradient(x, 0, x + Math.sin(a) * fy, fy);
+    q.addColorStop(0, LAMPU[i] + '66'); q.addColorStop(1, LAMPU[i] + '00'); ctx.fillStyle = q;
+    ctx.beginPath(); ctx.moveTo(x - 8, 0); ctx.lineTo(x + 8, 0); ctx.lineTo(x + Math.sin(a) * fy + W * .1, fy + 20); ctx.lineTo(x + Math.sin(a) * fy - W * .1, fy + 20); ctx.fill();
+  }
+  ctx.restore();
+  for (const [x, col] of [[contohX, '#37d5ff'], [akuX, '#ff4fa3']]) {
+    ctx.fillStyle = col + '55'; ctx.beginPath(); ctx.ellipse(x, ground, (76 + 8 * denyut) * u, (15 + 2 * denyut) * u, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
+  }
+}
+function panah(dir, r) {
+  ctx.rotate({right:0, down:Math.PI / 2, left:Math.PI, up:-Math.PI / 2}[dir]);
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-r * .5, 0); ctx.lineTo(r * .48, 0); ctx.moveTo(r * .06, -r * .42); ctx.lineTo(r * .5, 0); ctx.lineTo(r * .06, r * .42); ctx.stroke();
+}
+function gambarKartu(n, x, r) {
+  const jenis = n.diam ? 'diam' : n.tanya && !n.status ? 'tanya' : n.show;
+  ctx.save(); ctx.translate(x, trackY);
+  ctx.fillStyle = WARNA[jenis]; ctx.strokeStyle = n.contoh ? '#37d5ff' : '#fff'; ctx.lineWidth = r * .12;
+  ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * .5); ctx.fill(); ctx.stroke();
+  if (jenis === 'tanya') g.label('?', 0, r * .06, r * 1.4, '#fff', '#5b2aa8');
+  else if (jenis === 'diam') { ctx.fillStyle = '#14506b'; ctx.fillRect(-r * .4, -r * .48, r * .28, r * .96); ctx.fillRect(r * .12, -r * .48, r * .28, r * .96); }
+  else {
+    ctx.save(); ctx.strokeStyle = '#2b1140'; ctx.lineWidth = r * .26; panah(n.show, r); ctx.restore();
+    if (coach.mode === BALIK) { ctx.fillStyle = '#2b1140'; ctx.beginPath(); ctx.arc(r * .82, -r * .82, r * .42, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * .1; ctx.beginPath(); ctx.moveTo(r * .62, -r * .92); ctx.lineTo(r * 1.0, -r * .92); ctx.lineTo(r * .9, -r * 1.04); ctx.moveTo(r * 1.02, -r * .7); ctx.lineTo(r * .64, -r * .7); ctx.lineTo(r * .74, -r * .58); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function lintasan(p, denyut) {
+  const {W} = g, r = kartu, laju = (W - ringX) / Math.max(2.1, jarak * 1.6);
+  ctx.fillStyle = '#12052ecc'; ctx.beginPath(); ctx.roundRect(8, trackY - r * 1.35, W - 16, r * 2.7, r * .8); ctx.fill();
+  ctx.strokeStyle = '#ffffff30'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ringX + r * 1.4, trackY); ctx.lineTo(W - 22, trackY); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(8, trackY - r * 1.5, W - 16, r * 3, r * .8); ctx.clip();
+  for (let i = notes.length - 1; i >= 0; i--) {
+    const n = notes[i], x = ringX + (n.t - p) * laju;
+    if (x > W + r * 2 || x < -r * 2) continue;
+    if (n.status > 0) { const k = (p - n.saat) / .28; if (k < 1) { ctx.globalAlpha = 1 - k; gambarKartu(n, ringX, r * (1 + k * .7)); ctx.globalAlpha = 1; } continue; }
+    if (n.contoh && p > n.t + .15) continue;
+    ctx.globalAlpha = n.status < 0 ? .3 : 1; gambarKartu(n, x, r * .92); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = r * .15; ctx.beginPath(); ctx.roundRect(ringX - r * (1.16 + .07 * denyut), trackY - r * (1.16 + .07 * denyut), r * (2.32 + .14 * denyut), r * (2.32 + .14 * denyut), r * .62); ctx.stroke();
+}
+let guru = {side:0, up:0, duck:0};
+function keArah(o, dir, k) {
+  o.side = lerp(o.side, dir === 'left' ? -1 : dir === 'right' ? 1 : 0, k); o.up = lerp(o.up, dir === 'up' ? 1 : 0, k); o.duck = lerp(o.duck, dir === 'down' ? 1 : 0, k);
+}
+function draw(dt) {
+  if (g.state === 'menu') jadwal();
+  const l = trek(), main = g.state === 'play', p = main ? pos() : musik.main ? pos() : g.now, ketuk = Math.max(0, p) * l.bpm / 60, denyut = g.calm.matches ? .4 : Math.exp(-(ketuk % 1) * 4);
+  latar(ketuk, denyut);
+  if (g.state === 'menu') return;
+  const goyang = Math.sin(ketuk * Math.PI) * .9, turun = .1 * (1 - denyut), k = Math.min(1, dt * 16);
+  const dekat = main && notes.find(n => p > n.t - .3 && p < n.t + Math.min(.4, jarak * .4)), diam = dekat?.diam;
+  keArah(guru, dekat && !diam && !dekat.tanya ? dekat.show : null, k);
+  if (g.input === 'camera') {
+    aku.side = lerp(aku.side, clamp(body.dx / .8, -1, 1), k); aku.up = lerp(aku.up, body.up ? 1 : 0, k); aku.duck = lerp(aku.duck, body.duck ? 1 : 0, k);
+  } else keArah(aku, DIRS.find(d => tombolTurun[d]) || (terakhir && g.now < terakhir.sampai ? terakhir.dir : null), k);
+  if (g.state === 'end') { aku.up = guru.up = .5 + .5 * Math.sin(g.now * 8); }
+  const goyangKu = g.input === 'camera' && main ? 0 : goyang;
+  tokoh(ctx, {x:contohX, ground, u, ...guru, duck:Math.max(guru.duck, diam ? 0 : turun), sway:diam ? 0 : goyang, baju:'#22b8e6', celana:'#28307a', rambut:'#1f2a52', kulit:'#e9a878'});
+  tokoh(ctx, {x:akuX, ground, u, ...aku, duck:Math.max(aku.duck, diam ? 0 : turun), sway:diam ? 0 : goyangKu, baju:'#ff4fa3', celana:'#5b2aa8'});
+  if (diam) for (const x of [contohX, akuX]) { ctx.fillStyle = '#a8ecff40'; ctx.beginPath(); ctx.roundRect(x - 62 * u, ground - 200 * u, 124 * u, 206 * u, 24 * u); ctx.fill(); ctx.strokeStyle = '#d8f8ff'; ctx.lineWidth = 3; ctx.stroke(); }
+  if (g.state === 'play' || g.state === 'count') {
+    const f = clamp(19 * u, 14, 26), giliran = coach.mode === INGAT && dekat ? (dekat.contoh ? 'Lihat!' : 'Giliranmu!') : '';
+    g.label(coach.mode === INGAT && dekat?.contoh ? 'Lihat!' : 'Contoh', contohX, ground + 22, f, '#c9f5ff', '#12052e'); g.label(giliran === 'Giliranmu!' ? giliran : 'Kamu', akuX, ground + 22, f, '#ffd3e8', '#12052e');
+    lintasan(main ? p : -1, denyut);
+    if (nilai && (nilai.t += dt) < .7) { ctx.globalAlpha = Math.min(1, (.7 - nilai.t) * 4); g.label(nilai.txt, akuX, ground - (222 + 20 * nilai.t) * u, clamp(34 * u, 18, Math.min(46, g.W * .065)), nilai.col, '#2b0d52'); ctx.globalAlpha = 1; }
+    if (kombo > 1) g.label(kombo + '×', g.W / 2, ground - 110 * u, clamp(46 * u, 24, 64) * (1 + .08 * denyut), '#fff', '#e0218a');
+  }
+}
+g.start();
+}
+</script>
+</body>
+</html>
