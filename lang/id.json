@@ -438,5 +438,13 @@
     "Page Access Help": "Pengunjung halaman yang dimatikan akan melihat pesan bahwa halaman saat ini tidak bisa diakses.",
     "Turn on": "Aktifkan",
     "Turn off": "Matikan",
-    "Play Full Screen": "Main Layar Penuh"
+    "Play Full Screen": "Main Layar Penuh",
+    "Donate with Saweria": "Donasi lewat Saweria",
+    "opens in a new tab": "buka di tab baru",
+    "Donate Title": "Suka gamenya?",
+    "Donate Text": "Semua game gratis. Dukung game berikutnya lewat Saweria. Adik-adik, minta izin orang tua dulu, ya.",
+    "Saweria Donations": "Donasi Saweria",
+    "Saweria Username": "Username atau link Saweria",
+    "Saweria Help": "Menampilkan tombol donasi di halaman game. Kosongkan untuk menyembunyikannya.",
+    "Saweria Invalid": "Isi dengan username Saweria atau link saweria.co."
 }

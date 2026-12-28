@@ -59,4 +59,9 @@ return [
         ],
     ],
 
+    // Donate button on the games pages. A username saved under Site Settings replaces this one.
+    'saweria' => [
+        'username' => env('SAWERIA_USERNAME', 'fraternity7th'),
+    ],
+
 ];

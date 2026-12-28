@@ -73,6 +73,8 @@ body[data-screen=round]:not(.sentuh) canvas#game{cursor:none}
 <script src="suara.js"></script>
 <script src="teman.js"></script>
 <script src="gerak.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const R = Math.random;
@@ -292,10 +294,27 @@ function resize() {
   laneW = Math.min(W * .3, 250 * u);
   area = {top:Math.min(low + 24, H * .4), bottom:Math.max(H * .42, ground - 215 * u)};
   bg = document.createElement('canvas'); bg.width = g.ctx.canvas.width; bg.height = g.ctx.canvas.height; bg.w = W; bg.h = H;
-  const c = bg.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); room(c);
+  const c = bg.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0); room(c); tata3d();
   dark = document.createElement('canvas'); dark.width = Math.ceil(W / 2); dark.height = Math.ceil(H / 2);
   me.x = laneX(me.side);
   if (w0) for (const b of bugs) for (const [p, k] of [['x', W / w0], ['tx', W / w0], ['x0', W / w0], ['y', H / h0], ['ty', H / h0], ['y0', H / h0]]) if (b[p] !== undefined) b[p] *= k;
+}
+// Kamar 3D (dunia.js). Gambar 2D di room() dipakai kalau perangkat tidak mendukung.
+let dn = null;
+const pakai3d = () => dn && !dn.mati;
+function tata3d() {
+  if (!dn) return;
+  const {W, H} = g, floor = ground - 62 * u, v = clamp(Math.min(W / 820, floor / 520), .38, 1.7), low = Math.max(108, H * .15);
+  const horizon = ground - (ground - low) * .62, D0 = 3.5, tinggi = 1.25, dinding = D0 * (ground - horizon) / (floor - horizon), F = (ground - horizon) / tinggi * D0, m = dinding / F;
+  const bw = Math.min(W * .62, 470 * v), bx = W - bw - 14 * v, by = floor + 16 * v, wx = W * .27, wy = Math.max(area.top + 78 * v, floor * .4);
+  dn.susun(W, H, {horizon, kaki:ground, D0, tinggi, dinding, v, jendela:[(wx - W / 2) * m, tinggi + (horizon - wy) * m, 85 * v * m, 88 * v * m], kasurX:bx + bw / 2, kasurY:by, kasurW:bw, kasurT:clamp(470 * v / bw, 1, 1.5),
+    lampuX:Math.max(44 * v, Math.min(bx - 74 * v, W / 2 - laneW * .5)), gambarX:W * .72, gambarY:Math.max(area.top + 40 * v, floor * .27), jalur:laneW});
+}
+function gambar3d(dt, gelap) {
+  // Bulan purnama berada di seberang matahari, jadi arahnya ikut waktu malam.
+  const t = 185 * u / dn.ppm * (1 - me.duck * .35), D = dn.D0, Dn = dn.data.dinding - .35, [x, y, z, s] = dn.lampu, k = gelap ? .06 : 1 + .03 * Math.sin(clock * 7);
+  dn.gambar(ctx, dt, {surya:arahSurya(-34 + 8 * Math.sin(clock * .02), 40), geser:clamp((me.x - g.W / 2) / g.W, -1, 1) * .12, lampu:[[x, y, z, 1.6 / (s * s), 5.2 * k, 3.1 * k, 1.35 * k]],
+    tabrak:[[dn.X(me.x, D), t * .5, D, t * .3, t * .28, 1], ...bugs.slice(0, 9).map(b => [dn.X(b.x, Dn), dn.Y(b.y, Dn), Dn, .22])]});
 }
 function room(c) {
   const {W, H} = g, floor = ground - 62 * u, v = clamp(Math.min(W / 820, floor / 520), .38, 1.7);
@@ -448,10 +467,11 @@ function draw(dt) {
   if (g.state !== 'play') clock += dt;
   me.x = lerp(me.x, laneX(me.side), Math.min(1, dt * 15)); me.duck = lerp(me.duck, me.down ? 1 : 0, Math.min(1, dt * 16)); me.hurt = Math.max(0, me.hurt - dt);
   const shake = me.hurt > .6 && !g.calm.matches ? Math.sin(clock * 60) * 6 * g.S : 0;
-  ctx.drawImage(bg, shake, 0, g.W, g.H);
-  const round = g.state === 'play' || g.state === 'count', gelap = coach.mode === GELAP && round, warn = bugs.filter(attacking);
+  const round = g.state === 'play' || g.state === 'count', gelap = coach.mode === GELAP && round, warn = bugs.filter(attacking), dunia3d = pakai3d();
+  if (dunia3d) gambar3d(dt, gelap); else ctx.drawImage(bg, shake, 0, g.W, g.H);
   if (!gelap) warn.forEach(drawWarning);
   if (g.state !== 'menu') tokoh(ctx, {x:me.x + shake, ground, u, duck:me.duck, side:clamp((laneX(me.side) - me.x) / laneW, -1, 1), sway:Math.sin(clock * 2.4) * .4, up:g.state === 'end' ? 1 : 0, wajah:me.hurt > 0 ? 'sakit' : 'senang', bentol:5 - me.hearts, baju:'#ffd166', celana:'#ef8354'});
+  if (dunia3d) dn.gambarDepan(ctx);
   bugs.forEach(drawBug);
   if (gelap) { drawDark(); warn.forEach(b => { drawWarning(b); drawBug(b); }); }
   if (round) {
@@ -461,6 +481,7 @@ function draw(dt) {
   }
 }
 g.start();
+bukaDunia('kamar', d => { dn = d; tata3d(); });
 }
 </script>
 </body>

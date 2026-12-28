@@ -108,5 +108,13 @@
     "Inactive": "Inactive",
     "Turn on": "Turn on",
     "Turn off": "Turn off",
-    "Play Full Screen": "Play Full Screen"
+    "Play Full Screen": "Play Full Screen",
+    "Donate with Saweria": "Donate with Saweria",
+    "opens in a new tab": "opens in a new tab",
+    "Donate Title": "Enjoying the games?",
+    "Donate Text": "All games are free. You can support the next ones through Saweria. Kids, please ask a parent first.",
+    "Saweria Donations": "Saweria Donations",
+    "Saweria Username": "Saweria username or link",
+    "Saweria Help": "Shows a donate button on the games pages. Leave it empty to hide the button.",
+    "Saweria Invalid": "Enter a Saweria username or a saweria.co link."
 }

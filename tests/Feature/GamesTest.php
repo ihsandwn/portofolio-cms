@@ -77,7 +77,7 @@ class GamesTest extends TestCase
     public function test_shared_game_assets_are_present_with_exact_filename_case(): void
     {
         $files = scandir(public_path('games'));
-        foreach (['main.css', 'taman.js', 'suara.js', 'teman.js', 'gerak.css', 'gerak.js', 'lagu.js', 'Fredoka.woff2', 'Fredoka-OFL.txt'] as $asset) {
+        foreach (['main.css', 'taman.js', 'suara.js', 'teman.js', 'gerak.css', 'gerak.js', 'lagu.js', 'dunia.js', 'aset.js', 'Fredoka.woff2', 'Fredoka-OFL.txt'] as $asset) {
             $this->assertContains($asset, $files);
             $this->assertGreaterThan(0, filesize(public_path("games/{$asset}")), $asset);
         }

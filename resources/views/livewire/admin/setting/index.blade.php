@@ -25,6 +25,19 @@
         @endforeach
     </div>
 
+    <form wire:submit="saveSaweria" class="bg-surface-container-lowest p-6 border border-outline-variant/20">
+        <h2 class="text-lg font-headline font-semibold text-on-background mb-1">{{ __('Saweria Donations') }}</h2>
+        <p id="saweria-help" class="text-sm text-secondary mb-4 border-b border-outline-variant/20 pb-4">{{ __('Saweria Help') }}</p>
+
+        <label for="saweria" class="block font-label text-[10px] font-semibold uppercase tracking-wider text-secondary mb-1">{{ __('Saweria Username') }}</label>
+        <div class="flex flex-wrap items-center gap-3">
+            <input type="text" id="saweria" wire:model="saweria" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="saweria.co/username" aria-describedby="saweria-help @error('saweria') saweria-error @enderror" @error('saweria') aria-invalid="true" @enderror class="{{ $fin }} sm:max-w-md">
+            <button type="submit" wire:loading.attr="disabled" class="px-4 py-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint disabled:opacity-50">{{ __('Save') }}</button>
+            <span role="status" class="text-xs text-primary font-label uppercase" x-data="{ show: false }" x-init="@this.on('saweria-saved', () => { show = true; setTimeout(() => show = false, 2000) })" x-show="show" x-transition>{{ __('Saved!') }}</span>
+        </div>
+        @error('saweria')<p id="saweria-error" class="mt-2 text-sm text-error">{{ $message }}</p>@enderror
+    </form>
+
     @foreach($settings_group as $group => $settings)
         <div class="bg-surface-container-lowest p-6 border border-outline-variant/20">
             <h2 class="text-lg font-headline font-semibold text-on-background capitalize mb-4 border-b border-outline-variant/20 pb-2">{{ $group === 'home' ? __('Home') : ucfirst($group) }}</h2>

@@ -109,6 +109,8 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--se
 <script src="taman.js"></script>
 <script src="suara.js"></script>
 <script src="teman.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const MP = 'mediapipe/0.5.1675469404/';
@@ -351,7 +353,17 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   horizon = H * 0.36; gy0 = H * 0.98; half = Math.min(W * 0.44, H * 0.78); hS = H * 0.85; vx = W / 2;
-  buildBg();
+  buildBg(); layout3d();
+}
+/* ---------- the 3D beach (dunia.js); the drawings below are the fallback ---------- */
+let dn = null;
+const live3d = () => dn && !dn.mati;
+function layout3d() { if (dn) { const m = 1.9 / (gy0 - horizon); dn.susun(W, H, {horizon, kaki: gy0, D0: 3, tinggi: 1.9, setengah: half * m, net: NET_H * hS * m, air: 20}); } }
+function draw3d(dt) {
+  const m = 1 / dn.ppm, at = (X, Y, z, r, t, b) => [X * half * m, Y * hS * m, dn.D0 * (1 + 4 * z), r, t, b];
+  const p = state === 'play' ? clamp(1 - tLeft / LV[save.level].time, 0, 1) : state === 'end' ? 1 : .2;
+  dn.gambar(ctx, dt, {surya: arahSurya(42, lerp(46, 13, p)), iris: dn.D0 * (1 + 4 * NET_Z) + .2, tabrak: [
+    at(toto.X, .45, 1.06, 60 * 4.6 * S * m, 50 * 4.6 * S * m, 1), ...(state === 'play' && ball.vis ? [at(ball.X, ball.Y, ball.z, .55, 0, 1)] : [])]});
 }
 function proj(z) { const k = 1 / (1 + Math.max(z, -0.12) * 4); return {k, gy: horizon + (gy0 - horizon) * k}; } // never flips, even behind the child
 function scr(X, Y, z) { const p = proj(z); return {x: vx + X * half * p.k, y: p.gy - Y * hS * p.k, k: p.k, gy: p.gy}; }
@@ -773,8 +785,12 @@ function frame(t) {
   rk.forEach(trackSpeed);
   if (inputMode === 'camera') hands.forEach(h => { if (!h.vis) h.hist = []; });
 
-  ctx.drawImage(bg, 0, 0, W, H);
-  clouds.forEach(c => { c.x += c.v * dt; if (c.x > 1.15) c.x = -0.15; drawCloud(c); });
+  const world = live3d();
+  if (world) draw3d(dt);
+  else {
+    ctx.drawImage(bg, 0, 0, W, H);
+    clouds.forEach(c => { c.x += c.v * dt; if (c.x > 1.15) c.x = -0.15; drawCloud(c); });
+  }
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
@@ -797,7 +813,7 @@ function frame(t) {
   drawToto();
   const farBall = ball.z > NET_Z;
   if (farBall) drawBall();
-  drawNet();
+  if (world) dn.gambarDepan(ctx); else drawNet();
   if (state === 'play') drawRing();
   if (!farBall) drawBall();
 
@@ -842,6 +858,7 @@ function start(data) {
   resize(); goMenu();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
+bukaDunia('pantai', d => { dn = d; layout3d(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

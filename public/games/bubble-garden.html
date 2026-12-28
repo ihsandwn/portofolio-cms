@@ -116,6 +116,8 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pi
 <script src="taman.js"></script>
 <script src="suara.js"></script>
 <script src="teman.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const MP = 'mediapipe/0.5.1675469404/';
@@ -359,6 +361,18 @@ function buildScene() {
   }));
   clouds = Array.from({length: 5}, () => ({x: R() * W, y: (0.08 + R() * 0.3) * H, s: (0.7 + R() * 0.8) * S, v: (6 + R() * 10) * S}));
   flies = Array.from({length: 3}, (_, i) => ({x: R() * W, y: H * (0.4 + R() * 0.3), ph: R() * 6, col: ['#ff8a5b', '#b07cff', '#ffd23f'][i], tx: R() * W, ty: H * 0.5}));
+  layout3d();
+}
+/* ---------- the 3D garden (dunia.js); the drawings below are the fallback ---------- */
+let dn = null;
+const live3d = () => dn && !dn.mati;
+function layout3d() { if (dn) dn.susun(W, H, {horizon: H * .6, kaki: H * .97, D0: 3, tinggi: 1.5}); }
+function draw3d(dt, p, ptrs) {
+  // the sun walks across the sky during a round: it is the timer, and it lights everything
+  const surya = dn.arah(W * (.12 + .76 * p), H * (.42 - .3 * Math.sin(p * Math.PI))), D = 3.05, m = D / dn.cam[2];
+  const at = (q, r) => [dn.X(q.x, D), dn.Y(q.y, D), D, r];
+  dn.gambar(ctx, dt, {surya, iris: 3.6, geser: Math.sin(now * .17) * .06, tabrak: [
+    ...flies.map(f => at(f, .16)), ...ptrs.slice(0, 3).map(q => at(q, Math.max(.24, q.r * m * 1.6))), ...bubbles.filter(b => b.y > H * .6).slice(0, 4).map(b => at(b, b.r * m * 1.25))]});
 }
 function hill(b, y0, amp, freq, col, ph) {
   b.fillStyle = col; b.beginPath(); b.moveTo(0, H);
@@ -621,13 +635,16 @@ let last = performance.now();
 function frame(t) {
   if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
-  ctx.drawImage(bg, 0, 0, W, H);
-  clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 120 * S) c.x = -140 * S; drawCloud(c); });
   const p = state === 'play' || state === 'paused' ? 1 - tLeft / LV[save.level].time : state === 'end' ? 1 : 0.15;
-  drawSun(p);
+  const ptrs = pointers();
+  if (live3d()) draw3d(dt, p, ptrs);
+  else {
+    ctx.drawImage(bg, 0, 0, W, H);
+    clouds.forEach(c => { c.x += c.v * dt; if (c.x > W + 120 * S) c.x = -140 * S; drawCloud(c); });
+    drawSun(p);
+  }
   drawFlies(dt);
 
-  const ptrs = pointers();
   if(mouse.tap) { if(!mouse.in)ptrs.push(mouse.tap); mouse.tap=null; }
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
@@ -704,7 +721,7 @@ function frame(t) {
     ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
   }
   bubbles.forEach(drawBubble);
-  drawFlowers();
+  if (live3d()) dn.gambarDepan(ctx); else drawFlowers();
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
     q.vy += 500 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt;
@@ -730,6 +747,7 @@ function start(data) {
   resize(); goMenu();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
+bukaDunia('taman', d => { dn = d; layout3d(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

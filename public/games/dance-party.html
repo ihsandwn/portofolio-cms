@@ -88,6 +88,8 @@
 <script src="teman.js"></script>
 <script src="gerak.js"></script>
 <script src="lagu.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -348,6 +350,7 @@ function resize() {
   u = clamp(Math.min((ground - top) * .8 / 200, W * .5 / 200), .35, 2.4);
   contohX = W / 2 - Math.min(W * .25, 190 * u); akuX = W - contohX;
   bg = document.createElement('canvas'); bg.width = ctx.canvas.width; bg.height = ctx.canvas.height;
+  tata3d();
   const c = bg.getContext('2d'); c.setTransform(DPR, 0, 0, DPR, 0, 0);
   const lang = c.createLinearGradient(0, 0, 0, H); lang.addColorStop(0, '#2a0f5e'); lang.addColorStop(.6, '#6a1f96'); lang.addColorStop(1, '#2b0d52');
   c.fillStyle = lang; c.fillRect(0, 0, W, H);
@@ -358,8 +361,25 @@ function resize() {
   for (let i = 0, y = fy; y < H; i++, y += 12 + i * 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
 }
 const LAMPU = ['#ff4fa3', '#37d5ff', '#ffd23f', '#8cff9e'];
+// Panggung 3D (dunia.js). Gambar 2D di latar() dipakai kalau perangkat tidak mendukung.
+let dn = null, waktuPenuh = 60;
+const pakai3d = () => dn && !dn.mati, SOROT = [[7, 1.2, 3.4], [.8, 4.6, 7], [6.5, 4.2, .7], [1.6, 6.4, 2.4]];
+function tata3d() { if (dn) dn.susun(g.W, g.H, {horizon:ground - (ground - top) * .42, kaki:ground, D0:4, tinggi:1.3, atas:top}); }
+function gambar3d(dt, ketuk, denyut) {
+  if (g.state === 'count') waktuPenuh = Math.max(1, g.tLeft);
+  // Matahari terbenam selama lagu berjalan.
+  const p = g.state === 'play' ? clamp(1 - g.tLeft / waktuPenuh, 0, 1) : g.state === 'end' ? 1 : .15, D = dn.D0, t = 185 * u / dn.ppm, n = dn.nBatang, l = dn.lebarBatang;
+  for (let i = 0; i < 20; i++) {
+    if (i >= n) { dn.sembunyi(i); continue; }
+    const h = (.45 + 1.25 * Math.abs(Math.sin(i * 1.7 + Math.floor(ketuk) * 2.3)) * (.35 + .65 * denyut)) * (g.W < g.H ? .62 : 1), s = l * .8 / .3;
+    dn.taruh(i, dn.X(0, dn.Db) + (i + .5) * l, 0, dn.Db, s, 0, h / s, 1, .1 + .45 * denyut + .35 * p);
+  }
+  const lampu = SOROT.map((c, i) => { const k = .45 + .55 * (Math.floor(ketuk) % 4 === i ? denyut : .15) + p * .5; return [dn.X(g.W * (.14 + .24 * i), D * 1.1) + Math.sin(ketuk * Math.PI / 4 + i * 1.4) * .5, 2.3, D * 1.1, .55, ...c.map(q => q * k)]; });
+  dn.gambar(ctx, dt, {surya:arahSurya(-16, 4 - 8 * p), lampu, geser:Math.sin(g.now * .2) * .06, tabrak:g.state === 'menu' ? [] : [[contohX, guru], [akuX, aku]].map(([x, o]) => [dn.X(x + o.side * 16 * u, D), t * .5 * (1 - o.duck * .3), D, t * .3, t * .3, 1])});
+}
 function latar(ketuk, denyut) {
   const {W, H} = g, fy = ground - 34 * u;
+  if (!pakai3d()) {
   ctx.drawImage(bg, 0, 0, W, H);
   // batang irama di belakang panggung
   const n = Math.max(9, Math.round(W / 58)), w = W / n;
@@ -369,11 +389,12 @@ function latar(ketuk, denyut) {
   }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 4; i++) {
-    const x = W * (.14 + .24 * i), a = Math.sin(ketuk * Math.PI / 4 + i * 1.4) * .32, q = ctx.createLinearGradient(x, 0, x + Math.sin(a) * fy, fy);
+    const x = W * (.14 + .24 * i), cx = x + Math.sin(ketuk * Math.PI / 4 + i * 1.4) * W * .08, cy = fy * .45, r = Math.min(W, fy) * .34, q = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
     q.addColorStop(0, LAMPU[i] + '66'); q.addColorStop(1, LAMPU[i] + '00'); ctx.fillStyle = q;
-    ctx.beginPath(); ctx.moveTo(x - 8, 0); ctx.lineTo(x + 8, 0); ctx.lineTo(x + Math.sin(a) * fy + W * .1, fy + 20); ctx.lineTo(x + Math.sin(a) * fy - W * .1, fy + 20); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
   }
   ctx.restore();
+  }
   for (const [x, col] of [[contohX, '#37d5ff'], [akuX, '#ff4fa3']]) {
     ctx.fillStyle = col + '55'; ctx.beginPath(); ctx.ellipse(x, ground, (76 + 8 * denyut) * u, (15 + 2 * denyut) * u, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
@@ -418,7 +439,8 @@ function keArah(o, dir, k) {
 function draw(dt) {
   if (g.state === 'menu') jadwal();
   const l = trek(), main = g.state === 'play', p = main ? pos() : musik.main ? pos() : g.now, ketuk = Math.max(0, p) * l.bpm / 60, denyut = g.calm.matches ? .4 : Math.exp(-(ketuk % 1) * 4);
-  latar(ketuk, denyut);
+  if (pakai3d()) gambar3d(dt, ketuk, denyut);
+  if (g.state !== 'menu' || !pakai3d()) latar(ketuk, denyut);
   if (g.state === 'menu') return;
   const goyang = Math.sin(ketuk * Math.PI) * .9, turun = .1 * (1 - denyut), k = Math.min(1, dt * 16);
   const dekat = main && notes.find(n => p > n.t - .3 && p < n.t + Math.min(.4, jarak * .4)), diam = dekat?.diam;
@@ -430,6 +452,7 @@ function draw(dt) {
   const goyangKu = g.input === 'camera' && main ? 0 : goyang;
   tokoh(ctx, {x:contohX, ground, u, ...guru, duck:Math.max(guru.duck, diam ? 0 : turun), sway:diam ? 0 : goyang, baju:'#22b8e6', celana:'#28307a', rambut:'#1f2a52', kulit:'#e9a878'});
   tokoh(ctx, {x:akuX, ground, u, ...aku, duck:Math.max(aku.duck, diam ? 0 : turun), sway:diam ? 0 : goyangKu, baju:'#ff4fa3', celana:'#5b2aa8'});
+  if (pakai3d()) dn.gambarDepan(ctx);
   if (diam) for (const x of [contohX, akuX]) { ctx.fillStyle = '#a8ecff40'; ctx.beginPath(); ctx.roundRect(x - 62 * u, ground - 200 * u, 124 * u, 206 * u, 24 * u); ctx.fill(); ctx.strokeStyle = '#d8f8ff'; ctx.lineWidth = 3; ctx.stroke(); }
   if (g.state === 'play' || g.state === 'count') {
     const f = clamp(19 * u, 14, 26), giliran = coach.mode === INGAT && dekat ? (dekat.contoh ? 'Lihat!' : 'Giliranmu!') : '';
@@ -440,6 +463,7 @@ function draw(dt) {
   }
 }
 g.start();
+bukaDunia('panggung', d => { dn = d; tata3d(); });
 }
 </script>
 </body>
