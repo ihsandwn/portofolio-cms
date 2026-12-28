@@ -1,13 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Jungle Run</title>
-<meta name="claude:search" content="A movement game for young children: a little explorer runs down a jungle path and the laptop camera follows the child's body, so they jump over logs, crouch under vines and lean or step left and right to dodge rocks and grab fruit. One-minute rounds with sounds and one to three stars. An endless runner style camera exergame for kids, with keyboard controls for testing.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#14352a;--orange:#ff7a1a;--leaf:#1f8a4c;--card:#fffaf0}
 *{box-sizing:border-box;min-width:0}
@@ -43,9 +39,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--le
 .seg button[aria-pressed=true]{background:var(--leaf);color:#fff}
 .note{font-size:15px;color:#4a6357;margin:10px 0 0}
 .msg{background:#fff1d6;border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:16px;color:#6a4500}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
-.moves div{background:#eef7f0;border-radius:18px;padding:10px 6px 8px;font-size:15px;font-weight:600}
-.moves svg{width:54px;height:54px;display:block;margin:0 auto 4px}
 #find .card{width:min(440px,100%)}
 #find svg.who{width:150px;height:170px;display:block;margin:0 auto 8px}
 .stars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
@@ -58,61 +51,75 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--le
 .row .big{flex:1}
 @media (max-width:520px){#mirror{width:120px}#score{font-size:30px}.card{padding:22px 18px 18px}}
 @media (prefers-reduced-motion:reduce){.stars svg{transition:none}}
+#steer{display:none;position:fixed;inset:auto 8px max(8px,env(safe-area-inset-bottom));gap:8px;pointer-events:none}
+#steer button{width:clamp(44px,13vw,60px);aspect-ratio:1;border-radius:50%;pointer-events:auto;touch-action:none;color:#fff;background:#08668c;border:3px solid #fff;box-shadow:0 4px #12382485;font:bold 30px/1 sans-serif}
+#steer button:nth-child(3){margin-left:auto;background:#c14f00}
+#steer button:last-child{background:#6140c7}
+#steer button:active{transform:translateY(3px)}
+@media(any-pointer:coarse){#steer:not([hidden]){display:flex}}
 </style>
+<link href="main.css" rel="stylesheet">
 </head>
 <body>
-<canvas id="game" aria-label="Jungle Run play area"></canvas>
+<canvas id="game" aria-label="Area bermain Jungle Run"></canvas>
 <video id="cam" playsinline muted></video>
+<div id="steer" hidden>
+  <button aria-label="Ke kiri" data-key="ArrowLeft">←</button>
+  <button aria-label="Ke kanan" data-key="ArrowRight">→</button>
+  <button aria-label="Lompat" data-key="ArrowUp">↑</button>
+  <button aria-label="Menunduk" data-key="ArrowDown">↓</button>
+</div>
 
 <div id="hud">
   <div id="score" aria-live="polite"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="29" r="18" fill="#ff9f1c"/><path d="M26 11c2-6 8-7 11-6-1 4-5 7-11 6z" fill="#2fa35a"/><ellipse cx="20" cy="23" rx="5" ry="3" fill="#ffd27a" transform="rotate(-35 20 23)"/></svg><span id="scoreN">0</span></div>
   <div id="tools">
-    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#14352a"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
-    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Nyalakan atau matikan efek suara"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#14352a"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   </div>
 </div>
-<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>kamera aktif</span></div>
 
 <section id="start" class="panel">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <h1>Jungle Run</h1>
-    <p class="sub">Help Pip the explorer run through the jungle and grab the fruit.</p>
-    <div class="moves" aria-hidden="true">
-      <div><svg viewBox="0 0 60 60"><path d="M30 6l16 18H36v14H24V24H14z" fill="#ff7a1a"/><rect x="10" y="46" width="40" height="9" rx="4.5" fill="#8a5a33"/></svg>Jump over logs</div>
-      <div><svg viewBox="0 0 60 60"><path d="M6 8h48" stroke="#1f8a4c" stroke-width="6" stroke-linecap="round"/><path d="M30 54L14 36h10V22h12v14h10z" fill="#ff7a1a"/></svg>Crouch under vines</div>
-      <div><svg viewBox="0 0 60 60"><path d="M4 30l14-14v8h24v-8l14 14-14 14v-8H18v8z" fill="#ff7a1a"/></svg>Lean to dodge rocks</div>
-    </div>
+    <p class="sub">Temani Pip menyusuri hutan sambil memetik buah.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
-    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
-    <button class="big alt" id="keyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/></svg>Play with arrow keys</button>
-    <div class="seg" role="group" aria-label="Age">
-      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
-      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
+    <button class="big alt" id="keyBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#14352a" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 10h1M10 10h1M14 10h1M18 10h1M7 14h10"/></svg>Panah atau sentuhan</button>
+    <div class="seg" role="group" aria-label="Usia">
+      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
+      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
     </div>
-    <p class="note">Make room to jump. Stand about three big steps back so the camera sees your child from head to knees. The camera picture is processed on this computer and is never sent anywhere.</p>
+    <p class="note">Kosongkan ruang untuk melompat. Mundur tiga langkah sampai kepala dan lutut terlihat. Gambar kamera diproses di perangkat ini.</p>
   </div>
 </section>
 
 <section id="find" class="panel hidden">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-30 30M75 72l30 30M75 114l-20 46M75 114l20 46"/></g></svg>
-    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back and stand in the middle so the camera can see you.</p>
-    <button class="big alt" id="findKeys">Play with arrow keys instead</button>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Mundur dan berdiri di tengah kamera.</p>
+    <button class="big alt" id="findKeys">Pakai panah atau sentuhan</button>
   </div>
 </section>
 
 <section id="end" class="panel hidden">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <div class="stars" id="stars"></div>
     <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="29" r="18" fill="#ff9f1c"/><path d="M26 11c2-6 8-7 11-6-1 4-5 7-11 6z" fill="#2fa35a"/></svg><span id="endN">0</span></div>
     <div class="row">
-      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
+      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Lagi</button>
       <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
     </div>
   </div>
 </section>
 
+<script src="taman.js"></script>
+<script src="suara.js"></script>
+<script src="teman.js"></script>
 <script>
 {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
@@ -130,7 +137,7 @@ function store() { try { localStorage.setItem('jungle-run', JSON.stringify(save)
 let ac = null, master = null, musicT = 0, beat = 0;
 function audioOn() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); coach.mix(master); }
     if (ac.state === 'suspended') ac.resume();
     master.gain.value = save.sound ? 0.9 : 0;
   } catch (e) { ac = null; }
@@ -143,13 +150,32 @@ function tone(f, t0, dur, type, vol, f2) {
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
+let wind;
+function rustle(hz, dur, pan = 0) {
+  if (!ac || !save.sound) return;
+  if (!wind) {
+    wind = ac.createBuffer(1, Math.ceil(ac.sampleRate * .5), ac.sampleRate);
+    const samples = wind.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = R() * 2 - 1;
+  }
+  const t = ac.currentTime, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = wind; f.type = 'bandpass'; f.frequency.setValueAtTime(hz, t); f.frequency.exponentialRampToValueAtTime(hz * .3, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.28, t + .025); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  src.connect(f); f.connect(g);
+  if (pan && ac.createStereoPanner) {
+    const p = ac.createStereoPanner(); p.pan.setValueAtTime(-pan * .3, t); p.pan.linearRampToValueAtTime(pan, t + dur * .45);
+    g.connect(p); p.connect(master);
+  } else g.connect(master);
+  src.start(t); src.stop(t + dur);
+}
 const sfx = {
-  fruit() { if (!ac) return; const t = ac.currentTime; tone(880, t, 0.1, 'triangle', 0.2); tone(1320, t + 0.07, 0.15, 'triangle', 0.18); },
-  jump() { if (!ac) return; tone(300, ac.currentTime, 0.25, 'square', 0.08, 700); },
-  duck() { if (!ac) return; tone(500, ac.currentTime, 0.2, 'triangle', 0.08, 220); },
-  clear() { if (!ac) return; const t = ac.currentTime; [523, 784].forEach((f, i) => tone(f, t + i * 0.07, 0.18, 'triangle', 0.14)); },
-  bonk() { if (!ac) return; const t = ac.currentTime; tone(160, t, 0.25, 'sawtooth', 0.12, 80); tone(900, t + 0.05, 0.3, 'sine', 0.06, 1800); },
-  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'square', 0.12); },
+  fruit(gold) { if (!ac) return; const t = ac.currentTime; tone(560, t, .11, 'sine', .17, 990); tone(1320, t + .055, .25, 'sine', .1); if (gold) tone(1760, t + .12, .38, 'sine', .08); },
+  jump() { if (!ac) return; rustle(2600, .39); tone(260, ac.currentTime, .36, 'triangle', .105, 950); },
+  land() { if (!ac) return; rustle(1700, .22); tone(170, ac.currentTime, .14, 'sine', .16, 58); },
+  duck() { if (!ac) return; rustle(3400, .45); tone(460, ac.currentTime, .29, 'sine', .1, 165); },
+  clear() { if (!ac) return; const t = ac.currentTime; [523, 784].forEach((f, i) => tone(f, t + i * .07, .24, 'triangle', .12)); },
+  bonk() { if (!ac) return; const t = ac.currentTime; rustle(1100, .28); tone(200, t, .23, 'triangle', .15, 64); tone(340, t + .08, .29, 'sine', .09, 155); },
+  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? .15 : .35, 'triangle', .12); },
   star(i) { if (!ac) return; const t = ac.currentTime; tone(880 + i * 220, t, 0.5, 'sine', 0.25); tone(1320 + i * 330, t + 0.05, 0.4, 'triangle', 0.1); }
 };
 const BASS = [196, 196, 262, 220];
@@ -166,7 +192,7 @@ function music(dt) {
 }
 
 /* ---------- body tracking (camera stays on this device) ---------- */
-const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0};
+const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0, request: 0};
 const body = {ok: false, x: 0.5, y: 0.5, sw: 0.2, baseY: null, cx: 0.5, lane: 1, ducking: false, jumpReady: true, nose: null, lw: null, rw: null};
 let inputMode = 'none'; // 'camera' | 'keys'
 
@@ -177,38 +203,51 @@ function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => set
 function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
 
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('This browser has no camera access here. Try the arrow keys, or open the game in Chrome or Edge on the laptop.'); return false; }
-  $('camLabel').textContent = 'Opening camera…';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('Kamera tidak tersedia. Coba Chrome atau Edge, atau gunakan panah atau sentuhan.'); return false; }
+  $('camLabel').textContent = 'Membuka kamera…';
+  const request = ++trk.request;
+  $('camBtn').disabled = true;
   try {
-    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
+    trk.stream = stream;
   } catch (e) {
-    $('camLabel').textContent = 'Play with camera';
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this computer. You can still play with the arrow keys.');
-    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game, or play with the arrow keys.');
+    if (request !== trk.request) return false;
+    stopCamera();
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Coba panah atau sentuhan.');
+    else startMsg('Kamera belum bisa dibuka. Periksa izin kamera, lalu coba lagi. Panah atau sentuhan juga bisa dipakai.');
     return false;
   }
   video.srcObject = trk.stream;
-  try { await video.play(); } catch (e) {}
-  $('camLabel').textContent = 'Getting the body tracker ready…';
   try {
+    await video.play();
+    if (request !== trk.request) return false;
+    $('camLabel').textContent = 'Memuat pelacak gerak…';
     if (!trk.pose) {
       if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
+      if (request !== trk.request) return false;
       const p = new window.Pose({locateFile: f => MP + f});
       p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
       p.onResults(onPose);
       await withTimeout(p.initialize(), 45000);
+      if (request !== trk.request) { p.close(); return false; }
       trk.pose = p;
     }
   } catch (e) {
-    stopCamera(); $('camLabel').textContent = 'Play with camera';
-    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game, or play with the arrow keys.');
+    if (request !== trk.request) return false;
+    stopCamera();
+    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan panah atau sentuhan.');
     return false;
   }
-  $('camLabel').textContent = 'Play with camera';
+  $('camLabel').textContent = 'Main dengan kamera';
+  $('camBtn').disabled = false;
   trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
   feed(); return true;
 }
 function stopCamera() {
+  trk.request++;
+  $('camBtn').disabled = false;
+  $('camLabel').textContent = 'Main dengan kamera';
   trk.on = false;
   if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
   trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden'); body.ok = false;
@@ -219,6 +258,7 @@ async function feed() {
   requestAnimationFrame(feed);
 }
 function onPose(r) {
+  if (!trk.on || coach.paused || document.hidden || state === 'end') return;
   const L = r.poseLandmarks;
   drawMirror(L);
   if (!L) { body.ok = false; return; }
@@ -232,7 +272,7 @@ function onPose(r) {
   body.rw = L[16] && L[16].visibility > 0.5 ? {x: 1 - L[16].x, y: L[16].y} : null;
   if (body.baseY === null) { body.baseY = body.y; body.cx = body.x; }
   const now2 = performance.now();
-  if (!trk.seen) trk.seenSince = now2; trk.seen = now2;
+  if (!trk.seen || now2 - trk.seen > 450) trk.seenSince = now2; trk.seen = now2;
   readMoves();
 }
 function readMoves() {
@@ -245,7 +285,7 @@ function readMoves() {
   if (body.lane === 1) { if (dx < -L) body.lane = 0; else if (dx > L) body.lane = 2; }
   else if (body.lane === 0) { if (dx > -L + hy) body.lane = 1; }
   else if (dx < L - hy) body.lane = 1;
-  pip.laneT = body.lane;
+  changeLane(body.lane);
   // jump: shoulders go up; crouch: shoulders go down a lot
   if (dy < -0.35 && body.jumpReady) { body.jumpReady = false; doJump(); }
   if (dy > -0.12) body.jumpReady = true;
@@ -269,21 +309,46 @@ function drawMirror(L) {
   });
 }
 
-/* ---------- keyboard (for testing, or for grown-ups) ---------- */
-let duckKeyT = 0;
+/* ---------- keyboard, tap or swipe ---------- */
+let duckKeyT = 0, swipe;
+function changeLane(lane) {
+  if (lane !== pip.laneT && state === 'play') rustle(2200, .32, Math.sign(lane - pip.laneT));
+  pip.laneT = lane;
+}
+function move(key) {
+  if (coach.paused || document.hidden || inputMode !== 'keys' || (state !== 'play' && state !== 'count')) return false;
+  if (key === 'ArrowLeft' || key === 'ArrowRight') {
+    const dir = key === 'ArrowLeft' ? -1 : 1;
+    const safe = things.find(o => o.warned && !o.resolved)?.safe;
+    // A single matching gesture can cross both lanes on a wide turn.
+    changeLane(Math.sign(safe - pip.laneT) === dir ? safe : clamp(pip.laneT + dir, 0, 2));
+  }
+  else if (key === 'ArrowUp' || key === ' ') doJump();
+  else if (key === 'ArrowDown') duckKeyT = coach.mode === 2 ? 2.25 : 1.5;
+  else return false;
+  return true;
+}
 addEventListener('keydown', e => {
-  if (inputMode !== 'keys' || (state !== 'play' && state !== 'count')) return;
-  if (e.key === 'ArrowLeft') pip.laneT = Math.max(0, pip.laneT - 1);
-  else if (e.key === 'ArrowRight') pip.laneT = Math.min(2, pip.laneT + 1);
-  else if (e.key === 'ArrowUp' || e.key === ' ') doJump();
-  else if (e.key === 'ArrowDown') duckKeyT = 0.9;
-  else return;
-  e.preventDefault();
+  if (e.repeat || e.key === ' ' && e.target.closest?.('button')) return;
+  if (move(e.key)) e.preventDefault();
 });
+for (const btn of $('steer').children) {
+  btn.onpointerdown = e => { if (move(btn.dataset.key)) e.preventDefault(); };
+  btn.onclick = e => { if (e.detail === 0) move(btn.dataset.key); };
+}
+cv.onpointerdown = e => { swipe = e; cv.setPointerCapture(e.pointerId); };
+cv.onpointermove = e => {
+  if (swipe?.pointerId !== e.pointerId) return;
+  const dx = e.clientX - swipe.clientX, dy = e.clientY - swipe.clientY;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+  move(Math.abs(dx) > Math.abs(dy) ? dx < 0 ? 'ArrowLeft' : 'ArrowRight' : dy < 0 ? 'ArrowUp' : 'ArrowDown');
+  swipe = null;
+};
+cv.onpointercancel = cv.onpointerup = () => swipe = null;
 
 /* ---------- the explorer ---------- */
 const pip = {lane: 1, laneT: 1, jumpT: -1, duck: 0, bonkT: 0, run: 0};
-const JUMP = 0.85;
+const JUMP = 1.4;
 function doJump() { if (pip.jumpT < 0 && (state === 'play' || state === 'count')) { pip.jumpT = 0; sfx.jump(); } }
 function jumpH() { return pip.jumpT < 0 ? 0 : Math.sin(pip.jumpT / JUMP * Math.PI); }
 function isDucking() { return inputMode === 'keys' ? duckKeyT > 0 : body.ducking; }
@@ -294,9 +359,10 @@ function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  horizon = H * 0.4; bottom = H * 1.02; half = Math.min(W * 0.42, H * 0.75); vx = W / 2;
+  horizon = H * 0.4; bottom = pathEnd(); half = Math.min(W * 0.42, H * 0.75); vx = W / 2;
   buildSky();
 }
+function pathEnd() { return ($('steer').offsetHeight ? $('steer').getBoundingClientRect().top : H) - 14 * S; }
 // z = 0 is where Pip runs, z = 1 is far away near the horizon
 function proj(z) { const k = 1 / (1 + Math.max(z, -0.08) * 7); return {k, y: horizon + (bottom - horizon) * k}; } // never let things behind Pip flip upside down
 function laneX(lane, k) { return vx + (lane - 1) * half * 0.62 * k; }
@@ -306,6 +372,10 @@ function buildSky() {
   const b = sky.getContext('2d'); b.setTransform(DPR, 0, 0, DPR, 0, 0);
   const g = b.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, '#2fb7a8'); g.addColorStop(1, '#ffd98a');
   b.fillStyle = g; b.fillRect(0, 0, W, horizon + 2);
+  const sx = W * .32, sy = horizon * .4;
+  const sun = b.createRadialGradient(sx, sy, 0, sx, sy, horizon * .74);
+  sun.addColorStop(0,'#fffed4'); sun.addColorStop(.19,'#fffabe'); sun.addColorStop(.2,'#ffe49999'); sun.addColorStop(1,'#fff6bc00');
+  b.fillStyle = sun; b.fillRect(0, 0, W, horizon);
   // misty mountains far away
   [['#7cc7a0', 0.006, 70, 0.0], ['#4fa77a', 0.009, 50, 1.7]].forEach(([c, f, a, p], i) => {
     b.fillStyle = c; b.beginPath(); b.moveTo(0, horizon);
@@ -315,6 +385,30 @@ function buildSky() {
   // the jungle floor
   const gg = b.createLinearGradient(0, horizon, 0, H); gg.addColorStop(0, '#2e8b4f'); gg.addColorStop(1, '#17643a');
   b.fillStyle = gg; b.fillRect(0, horizon, W, H - horizon);
+  // Layered forest behind the moving trees.
+  for (let j = 0; j < 3; j++) {
+    b.fillStyle = ['#408f68','#247957','#166349'][j];
+    for (let i = -12; i <= 12; i++) {
+      const x = W/2 + i * W/22, d = Math.abs(i)/12;
+      const y = horizon + (bottom - horizon) * (.08 + j*.026 - d*.18);
+      const r = W/27 * (1 + .32*Math.cos(i*8-j));
+      b.beginPath(); b.ellipse(x,y,r*1.4,S*(20 + 110*d + j*13),0,0,7); b.fill();
+    }
+  }
+  for (const side of [-1,1]) {
+    b.save(); b.translate(side < 0 ? 0 : W,0); b.scale(-side,1);
+    for (let i=0; i<8; i++) {
+      const x = (i*.031)*W, y = horizon*(.75 - i*.09);
+      b.fillStyle = i%2 ? '#15593e' : '#1b7045';
+      b.beginPath(); b.ellipse(x,0,W*.073,y,.05,0,7); b.fill();
+      b.fillStyle = '#319252';
+      b.beginPath(); b.ellipse(x,y*.86,W*.013,y*.11,-.62,0,7); b.fill();
+    }
+    b.restore();
+  }
+  const mist = b.createLinearGradient(0,H*.31,0,H*.6);
+  mist.addColorStop(0,'#c4e5ac00'); mist.addColorStop(.37,'#c4e5ac35'); mist.addColorStop(1,'#c4e5ac00');
+  b.fillStyle = mist; b.fillRect(0,H*.31,W,H*.29);
 }
 const scen = [];
 function addScenery(z) {
@@ -323,16 +417,18 @@ function addScenery(z) {
 }
 function drawPath(dist) {
   // dirt path as a trapezoid
-  const far = proj(1.2), near = proj(0);
-  ctx.fillStyle = '#c99a5b';
+  const far = proj(1.6), end = half * (H - horizon) / (bottom - horizon);
+  const dirt = ctx.createLinearGradient(0, far.y, 0, bottom);
+  dirt.addColorStop(0, '#f7d290'); dirt.addColorStop(1, '#b07343');
+  ctx.fillStyle = dirt;
   ctx.beginPath();
   ctx.moveTo(vx - half * far.k, far.y); ctx.lineTo(vx + half * far.k, far.y);
-  ctx.lineTo(vx + half * near.k * 1.05, H); ctx.lineTo(vx - half * near.k * 1.05, H); ctx.closePath(); ctx.fill();
+  ctx.lineTo(vx + end, H); ctx.lineTo(vx - end, H); ctx.closePath(); ctx.fill();
   // stripes that rush toward you, so it feels fast
   for (let i = 0; i < 14; i++) {
     const z0 = ((i * 0.1 - dist * 0.5) % 1.4 + 1.4) % 1.4, z1 = z0 + 0.04;
     const a = proj(z0), c = proj(z1);
-    ctx.fillStyle = 'rgba(160,110,55,.45)';
+    ctx.fillStyle = 'rgba(160,110,55,.22)';
     ctx.beginPath(); ctx.moveTo(vx - half * a.k, a.y); ctx.lineTo(vx + half * a.k, a.y); ctx.lineTo(vx + half * c.k, c.y); ctx.lineTo(vx - half * c.k, c.y); ctx.closePath(); ctx.fill();
   }
   // lane lines made of pebbles
@@ -346,41 +442,118 @@ function drawPath(dist) {
   });
   // grass edge
   ctx.strokeStyle = '#3fae5e'; ctx.lineWidth = 8 * S; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(vx - half * far.k, far.y); ctx.lineTo(vx - half * near.k * 1.05, H); ctx.moveTo(vx + half * far.k, far.y); ctx.lineTo(vx + half * near.k * 1.05, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(vx - half * far.k, far.y); ctx.lineTo(vx - end, H); ctx.moveTo(vx + half * far.k, far.y); ctx.lineTo(vx + end, H); ctx.stroke();
 }
 function drawScenery(s) {
   const p = proj(s.z), x = vx + s.side * half * s.off * p.k, y = p.y, k = p.k * S * 1.4;
+  ctx.fillStyle = '#093e2b66'; ctx.beginPath(); ctx.ellipse(x, y, 71*k,11*k,0,0,7); ctx.fill();
   if (s.kind === 'tree') {
     ctx.fillStyle = '#6b4226'; ctx.fillRect(x - 14 * k, y - 220 * k, 28 * k, 220 * k);
+    ctx.fillStyle = '#985f37'; ctx.fillRect(x - 10 * k, y - 220 * k, 8 * k, 218 * k);
     ctx.fillStyle = s.hue < 0.5 ? '#1f8a4c' : '#2aa05a';
     [[0, -250, 90], [-60, -210, 70], [60, -210, 70], [0, -320, 70]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(x + dx * k, y + dy * k, r * k, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#62bd60';
+    ctx.beginPath(); ctx.ellipse(x - 21*k,y - 332*k,43*k,24*k,-.43,0,7); ctx.fill();
     ctx.fillStyle = '#ff5a7a'; ctx.beginPath(); ctx.arc(x - 40 * k, y - 240 * k, 10 * k, 0, 7); ctx.arc(x + 50 * k, y - 300 * k, 10 * k, 0, 7); ctx.fill();
   } else {
     ctx.fillStyle = s.hue < 0.5 ? '#36b36a' : '#2a9c58';
     for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(x + i * 18 * k, y - 50 * k, 16 * k, 70 * k, i * 0.35, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffce62'; ctx.beginPath(); ctx.arc(x+15*k, y-53*k, 8*k,0,7); ctx.fill();
   }
 }
 
 /* ---------- obstacles and fruit ---------- */
 const LV = [
-  {speed: 0.32, every: 3.4, kinds: ['log', 'rock', 'rock', 'log', 'vine'], vineAfter: 25, fruitEvery: 2.2, time: 60, stars: [8, 15, 22]},
-  {speed: 0.45, every: 2.1, kinds: ['log', 'rock', 'vine', 'rock2', 'log', 'vine'], vineAfter: 0, fruitEvery: 1.6, time: 60, stars: [15, 28, 40]}
+  {speed: .32, every: 3.45, time: 60, stars: [8, 15, 22]},
+  {speed: .45, every: 2.65, time: 60, stars: [12, 20, 28]}
 ];
-let things = [], parts = [], floats = [], score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, dist = 0, obT = 0, frT = 0, elapsed = 0;
-function spawnObstacle() {
-  const L = LV[save.level];
-  let kinds = L.kinds.slice();
-  if (elapsed < L.vineAfter) kinds = kinds.filter(k => k !== 'vine');
-  const kind = kinds[(R() * kinds.length) | 0];
-  if (kind === 'rock') things.push({kind: 'rock', z: 1.25, lane: R() < 0.7 ? Math.round(pip.laneT) : (R() * 3) | 0}); // mostly in Pip's lane, so the child has to move
-  else if (kind === 'rock2') { const free = (R() * 3) | 0; [0, 1, 2].filter(l => l !== free).forEach(l => things.push({kind: 'rock', z: 1.25, lane: l})); }
-  else things.push({kind, z: 1.25, lane: -1});
+const modes = [
+  {name:'Bebas', goal:10, desc:'Raih 10 poin dari buah dan rintangan.', intro:'Hindari rintangan dan kumpulkan buah.'},
+  {name:'Lompatan Emas', goal:7, desc:'Lompati 7 batang kayu untuk meraih buah emas.', intro:'Lompati batang kayu untuk mengambil emas.'},
+  {name:'Lorong Daun', goal:5, desc:'Lewati 5 lorong. Tetap menunduk sampai daun kedua lewat.', intro:'Menunduklah sampai melewati daun terakhir.'},
+  {name:'Batu Berliku', goal:8, desc:'Lewati 8 celah di antara batu. Ikuti jalur hijau.', intro:'Ikuti jalur hijau di antara bebatuan.'},
+  {name:'Panen Kilat', goal:9, desc:'Tangkap 9 buah emas. Buah jingga hanya memberi poin.', intro:'Tangkap buah emas di jalur bercahaya.'},
+  {name:'Tiga Serangkai', goal:3, desc:'Selesaikan 3 set. Lewati 3 rintangan tanpa tersandung di tiap set.', intro:'Lewati tiga rintangan berturut-turut.'}
+];
+const controls = {
+  camera:'Condong ke kiri atau kanan untuk pindah jalur. Lompat kecil saat melihat kayu. Tekuk lutut untuk menunduk di bawah daun.',
+  other:'Tekan panah atau usap layar. ↑ lompat, ↓ menunduk, ← dan → pindah jalur. Ikuti panah saat lingkaran muncul.'
+};
+const coach = teman(modes, save, store, 'jungle-run', controls, audioOn);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let things = [], parts = [], floats = [], score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, dist = 0, obT = 0;
+let wave = 0, done = 0, chain = 0, target = 1, misses = 0, lost = false;
+function spawnWave() {
+  const mode = coach.mode, L = LV[save.level], i = wave++;
+  const gap = L.every * (.95 + R() * .12);
+  // Side-to-side challenges pick a new lane after the last wave has passed.
+  const z = mode === 3 || mode === 4 ? L.speed * (save.level ? 2.05 : 2.62) : 1.25;
+  if (mode === 4) {
+    // Three fruit ripen together. Only one has the golden ring.
+    target = (pip.laneT + (R() < .5 ? 1 : 2)) % 3;
+    things.push({kind:'fruit', lane:target, gold:true, z, spin:i});
+    return gap * .85;
+  }
+  let kind;
+  if (mode === 1) kind = 'log';
+  else if (mode === 2) kind = 'vine';
+  else if (mode === 3) kind = 'gate';
+  else if (mode === 5) kind = ['log','vine','gate','vine','gate','log','gate','log','vine'][i % 9];
+  else kind = ['log','gate','vine','gate'][i] || ['log','vine','rock','gate'][Math.floor(R()*4)];
+  const o = {kind, z};
+  if (kind === 'rock') o.lane = pip.laneT;
+  if (kind === 'gate') {
+    if (mode === 3) target = [0,1,2,1][i % 4];
+    else if (!mode && i < 4) target = i === 1 ? 2 : 0;
+    else target = target === 1 ? (R() < .5 ? 0 : 2) : 1;
+    if (target === pip.laneT) target = target === 1 ? (i % 4 === 1 ? 2 : 0) : 1;
+    o.safe = target;
+  }
+  if (mode === 2) {
+    o.length = L.speed * (.55 + (i % 3)*.12);
+    o.held = true;
+  }
+  things.push(o);
+  if (!mode) {
+    const lane = o.safe ?? (kind === 'rock' ? (o.lane + 1) % 3 : pip.laneT);
+    const high = kind === 'log', low = kind === 'vine';
+    things.push({kind:'fruit', lane, gold:R() < .15, high, low, z:z + L.speed * (high || low ? .1 : .72), spin:i});
+  }
+  return gap + (mode === 2 ? .95 : 0);
 }
-function spawnFruit() {
-  const lane = (R() * 3) | 0, high = save.level === 1 && R() < 0.3, gold = R() < 0.1;
-  // keep fruit away from obstacles so it is never a trick
-  if (things.some(t => t.z > 1.1 && (t.lane === -1 || t.lane === lane))) return;
-  things.push({kind: 'fruit', z: 1.25, lane, high, gold, spin: R() * 6});
+function guide(o, seconds) {
+  if (o.warned || seconds <= 0 || o.kind === 'fruit' && (coach.mode !== 4 || !o.gold)) return;
+  const turn = o.kind !== 'log' && o.kind !== 'vine';
+  if (seconds > (turn ? 1.9 : 1.28)) return;
+  const here = pip.laneT;
+  if (o.kind === 'rock') o.safe = here !== o.lane ? here : here === 1 ? (R() < .5 ? 0 : 2) : 1;
+  if (o.kind === 'fruit') o.safe = o.lane;
+  const text = o.kind === 'log' ? 'Lompat!' : o.kind === 'vine' ? 'Menunduk!' :
+    o.safe === here ? 'Tetap di sini!' : o.safe === 1 ? 'Ke tengah!' :
+    o.safe > here ? 'Belok kanan!' : 'Belok kiri!';
+  o.warned = true;
+  coach.say(text, {priority:2, ttl:Math.max(600, (seconds - .14 + (o.length || 0) / LV[save.level].speed) * 1000)});
+}
+function resolve(o, ok, pp) {
+  const mode = coach.mode, x = pp.x, y = pp.y - 110 * S;
+  if (!ok) {
+    chain = 0;
+    if (o.kind !== 'fruit') { pip.bonkT = .68; sfx.bonk(); }
+    if (++misses === 1 || misses % 3 === 0) coach.say('Coba lagi!', {priority:0, ttl:950});
+    return;
+  }
+  misses = 0;
+  if (mode === 5) {
+    chain++;
+    floats.push({x, y:y - 90*S, t:0, txt:chain + '/3', col:'#167550'});
+  }
+  const gold = mode === 1 || mode === 4 || chain === 3;
+  addScore(gold ? 3 : mode === 2 ? 2 : 1, x, y, gold ? '#ac5100' : '#145436');
+  if (gold) sfx.fruit(true); else sfx.clear();
+  if (mode && (mode !== 5 || chain === 3)) { done++; chain = 0; }
+  coach.progress(mode ? done : score);
+  if (!calm.matches) { burst(x, y, gold ? '#ffd23f' : '#adffb8', gold ? 19 : 10); coach.fx(x, y, gold ? '#ffd23f' : '#84feca'); }
+  if (wave % 4 === 0 || mode === 5 && gold) coach.say('Bagus!', {priority:0,ttl:850});
 }
 function burst(x, y, col, n) {
   for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, v = (120 + R() * 240) * S; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * S, life: 0.6 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,65%)`, r: (4 + R() * 5) * S}); }
@@ -397,42 +570,92 @@ function drawThing(t) {
     ctx.fillStyle = '#d9a86c'; ctx.beginPath(); ctx.ellipse(vx + w - hgt / 2, y - hgt / 2, hgt * 0.32, hgt / 2, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.ellipse(vx + w - hgt / 2, y - hgt / 2, hgt * 0.15, hgt * 0.25, 0, 0, 7); ctx.stroke();
     ctx.fillStyle = '#3fae5e'; ctx.beginPath(); ctx.ellipse(vx - w * 0.3, y - hgt, 14 * k, 6 * k, -0.3, 0, 7); ctx.fill();
-    cue(vx, y - hgt - 70 * k, 'up', t.z);
+    if (coach.mode === 1 && t.z > 0) drawThing({kind:'fruit', lane:pip.lane, z:t.z, high:true, gold:true, spin:0});
   } else if (t.kind === 'vine') {
-    const w = half * 1.25 * p.k, top = y - 150 * k;
-    ctx.strokeStyle = '#1b7a3e'; ctx.lineWidth = 10 * k; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(vx - w, top - 160 * k); ctx.quadraticCurveTo(vx, top + 30 * k, vx + w, top - 160 * k); ctx.stroke();
-    ctx.fillStyle = '#2fbf63';
-    for (let i = -5; i <= 5; i++) { const lx = vx + i * w / 6, ly = top - 160 * k * Math.pow(i / 6, 2) + 12 * k; ctx.beginPath(); ctx.ellipse(lx, ly + 10 * k, 9 * k, 16 * k, 0.3 * i, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#ff5a7a'; [-3, 1, 4].forEach(i => { ctx.beginPath(); ctx.arc(vx + i * w / 6, top - 160 * k * Math.pow(i / 6, 2) + 6 * k, 7 * k, 0, 7); ctx.fill(); });
-    cue(vx, top - 60 * k, 'down', t.z);
+    if (t.length) drawThing({kind:'vine', z:t.z + t.length});
+    if (t.z < -.035) return;
+    const w = half * 1.18 * p.k, top = y - 109 * k;
+    ctx.fillStyle = '#123e2955'; ctx.beginPath(); ctx.ellipse(vx, y, w, 10*k,0,0,7); ctx.fill();
+    ctx.strokeStyle = '#6e4227'; ctx.lineWidth = 16 * k; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(vx - w,y); ctx.lineTo(vx - w, top - 86 * k);
+    ctx.quadraticCurveTo(vx, top + 86 * k, vx + w, top - 86 * k); ctx.lineTo(vx + w,y); ctx.stroke();
+    for (let i = -6; i <= 6; i++) {
+      const lx = vx + i*w/6, ly = top - 86*k*(i/6)**2;
+      ctx.fillStyle = i%2 ? '#2fbf63' : '#84d344';
+      ctx.beginPath(); ctx.ellipse(lx, ly + 6*k, 12*k, 21*k, .24*i, 0, 7); ctx.fill();
+      if (i%3 === 0) { ctx.fillStyle = '#ff5a7a'; ctx.beginPath(); ctx.arc(lx,ly - 8*k, 9*k,0,7); ctx.fill(); }
+    }
+  } else if (t.kind === 'gate') {
+    for (let lane = 0; lane < 3; lane++) if (lane !== t.safe) drawThing({kind:'rock', lane, z:t.z});
   } else if (t.kind === 'rock') {
     const x = laneX(t.lane, p.k), r = 46 * k;
     ctx.fillStyle = '#8d8f99'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.6, r, r * 0.75, 0, Math.PI, 0); ctx.lineTo(x + r, y); ctx.lineTo(x - r, y); ctx.fill();
     ctx.fillStyle = '#a9abb5'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.9, r * 0.35, r * 0.2, -0.4, 0, 7); ctx.fill();
     ctx.fillStyle = '#5fbf6f'; ctx.beginPath(); ctx.ellipse(x + r * 0.4, y - r * 1.2, r * 0.3, r * 0.14, 0.2, 0, 7); ctx.fill();
-    cue(x, y - r * 1.9, 'side', t.z);
   } else if (t.kind === 'fruit') {
+    if (coach.mode === 4 && t.gold) {
+      for (let lane = 0; lane < 3; lane++) if (lane !== t.lane) drawThing({...t, lane, gold:false});
+    }
     const x = laneX(t.lane, p.k), r = 24 * k, fy = y - (t.high ? 150 : 45) * k + Math.sin(now * 4 + t.spin) * 5 * k;
     ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill();
+    if (t.gold) {
+      const glow = ctx.createRadialGradient(x,fy,r*.6,x,fy,r*2.6);
+      glow.addColorStop(0,'#fff478'); glow.addColorStop(1,'#ffef5500');
+      ctx.fillStyle = glow; ctx.fillRect(x - 3*r, fy - 3*r, 6*r, 6*r);
+      star(x + 1.42*r, fy - r, r*.42, now, '#fff');
+    }
     ctx.fillStyle = t.gold ? '#ffd23f' : '#ff9f1c'; ctx.beginPath(); ctx.arc(x, fy, r, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, fy - r * 0.35, r * 0.3, r * 0.18, -0.6, 0, 7); ctx.fill();
     ctx.fillStyle = '#2fa35a'; ctx.beginPath(); ctx.ellipse(x + r * 0.3, fy - r * 1.05, r * 0.45, r * 0.2, -0.5, 0, 7); ctx.fill();
     if (t.gold) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(x, fy, r * 1.35 + Math.sin(now * 8) * 3 * k, 0, 7); ctx.stroke(); }
   }
 }
-/* a big arrow over each obstacle as it comes close, so no reading is needed */
-function cue(x, y, dir, z) {
-  if (z > 0.75 || z < 0.04) return;
-  const a = clamp((0.75 - z) / 0.25, 0, 1), s = 46 * S * (1 + Math.sin(now * 10) * 0.08);
-  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y);
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, s * 1.15, 0, 7); ctx.fill();
-  ctx.fillStyle = dir === 'up' ? '#ff7a1a' : dir === 'down' ? '#7b5cff' : '#11a0d9';
-  ctx.beginPath();
-  if (dir === 'up') { ctx.moveTo(0, -s * 0.8); ctx.lineTo(s * 0.7, 0); ctx.lineTo(s * 0.28, 0); ctx.lineTo(s * 0.28, s * 0.7); ctx.lineTo(-s * 0.28, s * 0.7); ctx.lineTo(-s * 0.28, 0); ctx.lineTo(-s * 0.7, 0); }
-  else if (dir === 'down') { ctx.moveTo(0, s * 0.8); ctx.lineTo(s * 0.7, 0); ctx.lineTo(s * 0.28, 0); ctx.lineTo(s * 0.28, -s * 0.7); ctx.lineTo(-s * 0.28, -s * 0.7); ctx.lineTo(-s * 0.28, 0); ctx.lineTo(-s * 0.7, 0); }
-  else { ctx.moveTo(-s * 0.85, 0); ctx.lineTo(-s * 0.35, -s * 0.5); ctx.lineTo(-s * 0.35, -s * 0.2); ctx.lineTo(s * 0.35, -s * 0.2); ctx.lineTo(s * 0.35, -s * 0.5); ctx.lineTo(s * 0.85, 0); ctx.lineTo(s * 0.35, s * 0.5); ctx.lineTo(s * 0.35, s * 0.2); ctx.lineTo(-s * 0.35, s * 0.2); ctx.lineTo(-s * 0.35, s * 0.5); }
-  ctx.closePath(); ctx.fill(); ctx.restore();
+// The bright lane is the destination, even when a child starts two lanes away.
+function drawLane(lane) {
+  const a = proj(0), b = proj(1.25), x = laneX(lane, 1), w = half * .27;
+  ctx.save();
+  const glow = ctx.createLinearGradient(0, a.y, 0, b.y);
+  glow.addColorStop(0,'#a2ffc199'); glow.addColorStop(1,'#37dc8200');
+  ctx.fillStyle = glow; ctx.strokeStyle = '#dbffba'; ctx.lineWidth = 3 * S;
+  ctx.beginPath(); ctx.moveTo(x - w, a.y); ctx.lineTo(laneX(lane,b.k) - w*b.k, b.y);
+  ctx.lineTo(laneX(lane,b.k) + w*b.k, b.y); ctx.lineTo(x + w, a.y); ctx.stroke(); ctx.fill();
+  ctx.strokeStyle = '#fff9b5'; ctx.lineCap = ctx.lineJoin = 'round';
+  for (let i = 0; i < 7; i++) {
+    const p = proj((i + (calm.matches ? 0 : now * 2) % 1) * .14);
+    const cx = laneX(lane,p.k), r = 32*S*p.k;
+    ctx.lineWidth = .38*r; ctx.beginPath(); ctx.moveTo(cx-r,p.y); ctx.lineTo(cx,p.y-r*.54); ctx.lineTo(cx+r,p.y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawCue(o) {
+  const dir = o.safe === undefined ? o.kind === 'log' ? 'up' : 'down' : o.safe === pip.laneT ? 'ok' : o.safe < pip.laneT ? 'left' : 'right';
+  const s = Math.max(22, 39*S), color = {up:'#e76a0c',down:'#6742cc',ok:'#168442',left:'#0d74a9',right:'#0d74a9'}[dir];
+  const y = Math.min(H*.32, horizon - s);
+  const x = o.safe === undefined ? vx : laneX(o.safe, .6);
+  const sector = (o.z + (o.length || 0)) / (LV[save.level].speed * (o.safe === undefined ? 1.28 : 1.9) + (o.length || 0));
+  ctx.save(); ctx.translate(x,y); ctx.scale(s,s);
+  ctx.fillStyle = '#12382452'; ctx.beginPath(); ctx.arc(0,.13,1.19,0,7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0,0,1.19,0,7); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = .13;
+  ctx.beginPath(); ctx.arc(0,0,1.01,-Math.PI/2,Math.PI*(2*clamp(sector,0,1)-.5)); ctx.stroke();
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = .31; ctx.beginPath();
+  if (dir === 'ok') {
+    ctx.moveTo(-.5,0); ctx.lineTo(-.13,.38); ctx.lineTo(.52,-.37);
+  } else {
+    ctx.rotate({up:0,left:-Math.PI/2,right:Math.PI/2,down:Math.PI}[dir]);
+    ctx.moveTo(0,.5); ctx.lineTo(0,-.5); ctx.moveTo(-.51,-.02); ctx.lineTo(0,-.53); ctx.lineTo(.51,-.02);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function drawMotes() {
+  if (calm.matches) return;
+  ctx.save();
+  for (let i = 0; i < 35; i++) {
+    const x = W * ((i * .618 + .01*now) % 1), y = H * (.51 - (i * .23 + .04*now) % .5);
+    ctx.globalAlpha = .3 + .22*Math.sin(i + now * 3);
+    star(x, y, (3 + i%5)*S, now*.4 + i, '#fffab2');
+  }
+  ctx.restore();
 }
 function drawPip() {
   const p = proj(0), x = laneX(pip.lane, p.k), base = p.y - 10 * S, up = jumpH() * 170 * S, d = pip.duck, s = S * 1.25;
@@ -456,9 +679,11 @@ function drawPip() {
   ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.roundRect(-14 * s, -84 * s, 28 * s, 18 * s, 6 * s); ctx.fill();
   // head and leaf hat
   ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.arc(0, -132 * s, 24 * s, 0, 7); ctx.fill();
-  ctx.fillStyle = '#2fa35a'; ctx.beginPath(); ctx.ellipse(0, -150 * s, 36 * s, 12 * s, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#41c174'; ctx.beginPath(); ctx.ellipse(0, -160 * s, 22 * s, 14 * s, 0, Math.PI, 0); ctx.fill();
-  ctx.strokeStyle = '#1e7a42'; ctx.lineWidth = 3 * s; ctx.beginPath(); ctx.moveTo(0, -172 * s); ctx.quadraticCurveTo(6 * s, -186 * s, 16 * s, -188 * s); ctx.stroke();
+  ctx.fillStyle = '#ffc22e'; ctx.beginPath(); ctx.ellipse(0, -156*s, 28*s, 27*s, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#007b57'; ctx.fillRect(-28*s, -163*s, 56*s, 10*s);
+  ctx.fillStyle = '#ffd451'; ctx.beginPath(); ctx.ellipse(0, -152*s, 43*s, 8*s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#24b865'; ctx.beginPath(); ctx.ellipse(23*s, -175*s, 9*s, 20*s,.75 + legSw*.12,0,7); ctx.fill();
+  star(0,-74*s,8*s,-Math.PI/2,'#fff6b5');
   ctx.restore();
   if (pip.bonkT > 0) for (let i = 0; i < 3; i++) { const a = now * 6 + i * 2.1; star(x + Math.cos(a) * 40 * S, base - up - 230 * S * squash + Math.sin(a) * 10 * S, 12 * S, a, '#ffd23f'); }
 }
@@ -469,25 +694,37 @@ function star(x, y, r, rot, col) {
 }
 
 /* ---------- screens ---------- */
-function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
-function resetRun() { things = []; score = 0; $('scoreN').textContent = 0; pip.lane = pip.laneT = 1; pip.jumpT = -1; pip.bonkT = 0; obT = 2; frT = 1; elapsed = 0; }
+function show(id) {
+  ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  $('steer').hidden = !!id || inputMode !== 'keys';
+  bottom = pathEnd();
+}
+function resetRun() {
+  things = []; parts = []; floats = []; swipe = null; lost = false;
+  score = done = wave = chain = misses = duckKeyT = pip.duck = pip.bonkT = 0;
+  $('scoreN').textContent = 0;
+  target = pip.lane = pip.laneT = 1; pip.jumpT = -1; obT = .65;
+}
 function goMenu() {
+  coach.menu();
   state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; resetRun();
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { state = 'find'; show('find'); trk.seen = 0; body.baseY = null; body.lane = 1; }
-function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRun(); }
+function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; body.baseY = null; body.lane = 1; body.jumpReady = true; }
+function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRun(); coach.reset(); }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; }
 function goEnd() {
   state = 'end'; show('end');
-  const th = LV[save.level].stars, n = th.filter(t => score >= t).length || 1;
+  const earned = coach.finish();
+  const th = LV[save.level].stars;
+  const n = earned || th.filter(t => score >= t).length || 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
   $('endN').textContent = score;
   const box = $('stars'); box.innerHTML = '';
   for (let i = 0; i < 3; i++) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
-  box.setAttribute('aria-label', n + ' of 3 stars');
-  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
-  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, null, 22), k * 200);
+  box.setAttribute('aria-label', n + ' dari 3 bintang');
+  [...box.children].forEach((s, i) => setTimeout(() => { if (state === 'end') { s.classList.add('show'); if (i < n) sfx.star(i); } }, 350 + i * 420));
+  if (!calm.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22); }, k * 200);
 }
 $('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
 $('keyBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'keys'; goCount(); };
@@ -497,10 +734,7 @@ $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
 $('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
-$('soundBtn').setAttribute('aria-pressed', save.sound);
-$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
 window.addEventListener('resize', resize);
 window.addEventListener('pagehide', stopCamera);
 
@@ -508,15 +742,35 @@ window.addEventListener('pagehide', stopCamera);
 for (let i = 0; i < 14; i++) addScenery(i * 0.09);
 let last = performance.now();
 function frame(t) {
+  if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
+  if (inputMode === 'camera' && (state === 'play' || state === 'count')) {
+    if (performance.now() - trk.seen > 1100) {
+      if (!lost) {
+        coach.say('Kembali ke tengah kamera.', {priority:2, ttl:3200});
+        lost = true;
+        ctx.fillStyle = '#12382499'; ctx.fillRect(0,0,W,H);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '700 ' + Math.min(32, W/18) + 'px Fredoka,sans-serif';
+        ctx.fillText('Gerakan belum terlihat', W/2, H/2);
+      }
+      last = t; requestAnimationFrame(frame); return;
+    }
+    if (lost) { lost = false; for (const o of things) if (o.z > 0) o.warned = false; }
+  }
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
   const L = LV[save.level];
-  const moving = state === 'play' || state === 'count' || state === 'menu' || state === 'find' || state === 'end';
+  const moving = state === 'play' || state === 'count' || !calm.matches;
   const spd = (state === 'play' ? L.speed : 0.18) * (pip.bonkT > 0 ? 0.45 : 1);
   if (moving) { dist += spd * dt; pip.run += dt * (state === 'play' ? 1 : 0.6); }
 
   // pip moves between lanes and jumps
   pip.lane = lerp(pip.lane, pip.laneT, Math.min(1, dt * 12));
-  if (pip.jumpT >= 0) { pip.jumpT += dt; if (pip.jumpT > JUMP) pip.jumpT = -1; }
+  if (pip.jumpT >= 0) {
+    pip.jumpT += dt;
+    if (pip.jumpT > JUMP) {
+      pip.jumpT = -1; sfx.land();
+      if (!calm.matches) burst(laneX(pip.lane,1), bottom, '#ffdda6', 6);
+    }
+  }
   duckKeyT -= dt;
   const wantDuck = (state === 'play' || state === 'count') && isDucking() && pip.jumpT < 0;
   if (wantDuck && !pip.wanted) sfx.duck();
@@ -526,6 +780,7 @@ function frame(t) {
 
   ctx.drawImage(sky, 0, 0, W, H);
   drawPath(dist);
+  drawMotes();
   // scenery moves toward you
   scen.forEach(s => { if (moving) s.z -= spd * dt; });
   for (let i = scen.length - 1; i >= 0; i--) if (scen[i].z < -0.06) { scen.splice(i, 1); addScenery(1.25); }
@@ -533,48 +788,67 @@ function frame(t) {
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'I can see you! Stand still…' : 'Step back and stand in the middle so the camera can see you.';
+    $('findMsg').textContent = since > 0 ? 'Sudah terlihat! Tahan sebentar…' : 'Mundur dan berdiri di tengah kamera.';
     if (since > 1500) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
-    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (n >= 0 && n !== lastCount) { lastCount = n; sfx.tick(n); }
     if (countT <= 0) goPlay();
   }
   if (state === 'play') {
-    tLeft -= dt; elapsed += dt; music(dt);
-    obT -= dt; if (obT <= 0) { spawnObstacle(); obT = L.every * (0.8 + R() * 0.4); }
-    frT -= dt; if (frT <= 0) { spawnFruit(); frT = L.fruitEvery * (0.7 + R() * 0.6); }
+    tLeft -= dt; obT -= dt; music(dt);
+    if (obT <= 0 && tLeft > 1.25 / L.speed + (coach.mode === 2 ? .8 : 0)) obT = spawnWave();
+    const pp = pipPos();
     for (let i = things.length - 1; i >= 0; i--) {
-      const o = things[i], before = o.z;
+      const o = things[i], tail = o.length || 0;
       o.z -= spd * dt;
-      const pp = pipPos();
-      if (o.kind === 'fruit') {
-        const close = Math.abs(o.z) < 0.05 && Math.abs(pip.lane - o.lane) < 0.5 && (o.high ? jumpH() > 0.45 : jumpH() < 0.6);
-        if (close) { things.splice(i, 1); const n = o.gold ? 3 : 1; addScore(n, pp.x, pp.y - 120 * S, o.gold ? '#e0531f' : '#14352a'); sfx.fruit(); burst(pp.x, pp.y - 100 * S, o.gold ? '#ffd23f' : '#ff9f1c', 12); continue; }
-      } else if (before > 0 && o.z <= 0) {
-        // the obstacle reaches Pip: did they get past it?
-        let ok;
-        if (o.kind === 'log') ok = jumpH() > 0.25;
-        else if (o.kind === 'vine') ok = pip.duck > 0.5;
-        else ok = Math.abs(pip.lane - o.lane) > 0.5;
-        if (ok) { if (o.kind !== 'rock' || !things.some(q => q !== o && q.kind === 'rock' && Math.abs(q.z - o.z) < 0.01 && q.passed)) { addScore(1, pp.x, pp.y - 140 * S, '#1f8a4c'); sfx.clear(); } o.passed = true; burst(pp.x, pp.y - 60 * S, null, 8); }
-        else { pip.bonkT = 1; sfx.bonk(); }
+      if (!o.resolved) {
+        guide(o, o.z / L.speed);
+        if (o.z <= 0 && tail && pip.duck < .5) o.held = false;
+        if (o.kind === 'fruit' && !coach.mode) {
+          if (Math.abs(o.z) < .05 && Math.abs(pip.lane-o.lane) < .5 && (o.high ? jumpH() > .35 : o.low ? pip.duck > .5 : jumpH() < .6)) {
+            addScore(o.gold ? 3 : 1, pp.x, pp.y - 120*S, '#ac460a');
+            coach.progress(score); sfx.fruit(o.gold);
+            if (!calm.matches) burst(pp.x, pp.y - 100*S, o.gold ? '#ffd23f' : '#ff9f1c', 12);
+            things.splice(i, 1); continue;
+          }
+        } else if (o.z + tail <= 0) {
+          o.resolved = true;
+          const lane = Math.round(pip.lane);
+          const ok = o.kind === 'log' ? pip.jumpT >= 0 :
+            o.kind === 'vine' ? (tail ? o.held : pip.duck > .5) :
+            o.kind === 'rock' ? lane !== o.lane : lane === o.safe;
+          resolve(o, ok, pp);
+          if (o.kind === 'fruit') {
+            if (!ok) {
+              addScore(1, pp.x, pp.y - 120*S, '#ac460a');
+              sfx.fruit(false);
+            }
+            things.splice(i, 1); continue;
+          }
+        }
       }
-      if (o.z < -0.07) things.splice(i, 1);
+      if (o.z + tail < -.07) things.splice(i, 1);
     }
     if (tLeft <= 0) goEnd();
   }
+  const active = state === 'play' && things.find(o => o.warned && !o.resolved);
+  if (active && active.safe !== undefined) drawLane(active.safe);
   things.forEach(o => draw.push({z: o.z, f: () => drawThing(o)}));
   draw.sort((a, b) => b.z - a.z);
   // things behind pip first, then pip, then things that already passed
   draw.filter(d => d.z >= 0).forEach(d => d.f());
   drawPip();
   draw.filter(d => d.z < 0).forEach(d => d.f());
+  if (active) drawCue(active);
 
   // the timer: a vine with a little monkey climbing across the top
-  if (state === 'play' || state === 'paused' || state === 'end') {
-    const p = state === 'end' ? 1 : 1 - tLeft / L.time, x0 = W * 0.25, x1 = W * 0.75, y = 40;
+  if (state === 'play' || state === 'end') {
+    const p = state === 'end' ? 1 : 1 - tLeft / L.time;
+    const x0 = W < 530 ? $('target').offsetWidth + 36 : Math.max(128, W*.23);
+    const x1 = W < 530 ? W - $('mirror').offsetWidth - 32 : Math.min(W*.75, W - $('tools').offsetWidth - 40);
+    const y = W < 530 ? 78 : H < 480 ? 22 : 32;
     ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 10 * S; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
     ctx.strokeStyle = '#2fbf63'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(lerp(x0, x1, p), y); ctx.stroke();
@@ -588,7 +862,7 @@ function frame(t) {
     const n = Math.floor(countT), k = countT - n, sz = (150 + k * 60) * S;
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#ff7a1a' : '#1f8a4c';
-    const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.4); ctx.fillText(txt, W / 2, H * 0.4); ctx.restore();
+    const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.4); ctx.fillText(txt, W / 2, H * 0.4); ctx.restore();
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
@@ -602,7 +876,6 @@ function frame(t) {
     ctx.lineWidth = 6 * S; ctx.strokeStyle = '#fff'; ctx.strokeText(f.txt, f.x, f.y - f.t * 80 * S); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y - f.t * 80 * S);
   }
   ctx.globalAlpha = 1;
-  if (state === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }
 
