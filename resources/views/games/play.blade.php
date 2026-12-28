@@ -5,7 +5,10 @@
     <header class="tool-heading !my-5">
         <h1 class="!mt-0">{{ $name }}</h1>
         {{-- Opens the game file itself, which also works on iPhones, where pages cannot go fullscreen. --}}
-        <a href="{{ asset('games/'.$slug.'.html') }}" class="action ghost">{{ __('Play Full Screen') }} <x-icon name="ArrowUpRight" /></a>
+        <div class="flex flex-wrap items-center gap-3">
+            <x-saweria-button />
+            <a href="{{ asset('games/'.$slug.'.html') }}" class="action ghost">{{ __('Play Full Screen') }} <x-icon name="ArrowUpRight" /></a>
+        </div>
     </header>
 
     {{-- Sized to the visible screen so the whole game fits on a phone, upright or sideways. The strip left over is for scrolling past it. --}}

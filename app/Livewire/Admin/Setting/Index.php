@@ -10,6 +10,29 @@ class Index extends Component
     // public $settings_group = []; // Removed to avoid hydration issues with grouped collections
 
 
+    public string $saweria = '';
+
+    public function mount(): void
+    {
+        $this->saweria = Setting::saweriaUsername() ?? '';
+    }
+
+    public function saveSaweria(): void
+    {
+        $this->resetErrorBag('saweria');
+        $username = Setting::parseSaweria($this->saweria);
+
+        if ($username === null && trim($this->saweria) !== '') {
+            $this->addError('saweria', __('Saweria Invalid'));
+
+            return;
+        }
+
+        Setting::setSaweriaUsername($username);
+        $this->saweria = $username ?? '';
+        $this->dispatch('saweria-saved');
+    }
+
     public function update($id, $key, $value)
     {
         $setting = Setting::find($id);
@@ -42,7 +65,7 @@ class Index extends Component
 
     public function render()
     {
-        $settings_group = Setting::where('group', '!=', 'routes')->get()->groupBy('group');
+        $settings_group = Setting::whereNotIn('group', ['routes', 'donation'])->get()->groupBy('group');
         return view('livewire.admin.setting.index', [
             'settings_group' => $settings_group,
             'routes' => collect(Setting::TOGGLEABLE_ROUTES)->map(fn ($path, $name) => [

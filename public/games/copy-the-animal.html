@@ -109,6 +109,8 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pl
 <script src="taman.js"></script>
 <script src="suara.js"></script>
 <script src="teman.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const MP = 'mediapipe/0.5.1675469404/';
@@ -455,7 +457,21 @@ function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  buildBg();
+  buildBg(); layout3d();
+}
+/* ---------- the 3D clearing (dunia.js); the drawings below are the fallback ---------- */
+let dn = null;
+const live3d = () => dn && !dn.mati;
+function layout3d() {
+  if (!dn) return;
+  const st = stage();
+  dn.susun(W, H, {horizon: H * (st.kground ? .34 : .5), kaki: st.kground || st.ground, D0: 3.6, tinggi: st.kground ? 2.3 : 1.5, lantaiHewan: st.ground, xHewan: st.ax, xAnak: st.kx, ukuran: st.size, lampuY: 70 * S + 40});
+}
+function draw3d(dt, st) {
+  const Da = dn.cam[3] * dn.cam[2] / (st.ground - dn.cam[1]), p = state === 'play' && list.length ? clamp(idx / list.length, 0, 1) : state === 'end' ? 1 : .15;
+  const body = (x, D) => { const m = st.size * D / dn.cam[2]; return [dn.X(x, D), m * .95, D, m * .5, m * .55, 1]; };
+  dn.gambar(ctx, dt, {surya: arahSurya(-34, lerp(44, 14, p)), iris: dn.D0 - 1.25 * st.size * dn.D0 / dn.cam[2], geser: Math.sin(now * .15) * .05, tabrak: [
+    body(st.ax - slide * W * .6, Da), ...(state === 'menu' ? [] : [body(st.kx, dn.D0)])]});
 }
 function buildBg() {
   bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height;
@@ -473,8 +489,8 @@ function buildBg() {
   for (let i = 0; i < 12; i++) {
     const x = (i / 11) * W + Math.sin(i * 3.3) * 30 * S, y = H * 0.62, h = (180 + (i % 3) * 60) * S;
     b.fillStyle = i % 2 ? '#2f7a48' : '#3a8c52';
-    b.beginPath(); b.moveTo(x - 70 * S, y); b.lineTo(x, y - h); b.lineTo(x + 70 * S, y); b.closePath(); b.fill();
-    b.beginPath(); b.moveTo(x - 55 * S, y - h * 0.35); b.lineTo(x, y - h * 1.15); b.lineTo(x + 55 * S, y - h * 0.35); b.closePath(); b.fill();
+    const crown = b.fillStyle; b.fillStyle = '#6b4a32'; b.beginPath(); b.roundRect(x - 9 * S, y - h * 0.55, 18 * S, h * 0.55, 6 * S); b.fill(); b.fillStyle = crown;
+    for (const [dx, dy, r] of [[-34, 0.56, 40], [32, 0.6, 42], [0, 0.82, 48], [4, 0.5, 38]]) { b.beginPath(); b.arc(x + dx * S, y - h * dy, r * S, 0, 7); b.fill(); }
   }
   // Sunlit flowers and two leafy wings framing the stage.
   for (let i = 0; i < 70; i++) {
@@ -814,9 +830,8 @@ function updatePose(dt, st) {
 function frame(t) {
   if (coach.paused || document.hidden) { last=t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, (t - last) / 1000); last = t; now = t / 1000;
-  ctx.drawImage(bg, 0, 0, W, H);
-  drawLights();
-  const st = stage();
+  const st = stage(), world = live3d();
+  if (world) draw3d(dt, st); else { ctx.drawImage(bg, 0, 0, W, H); drawLights(); }
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
@@ -904,6 +919,7 @@ function frame(t) {
       label(msg, st.kx, kg + st.size * 0.34, match || phase === 'yay' ? '#046547' : '#562e9c', st.kground ? W * 0.76 : W * 0.45);
     }
   }
+  if (world) dn.gambarDepan(ctx);
   if (state === 'count') {
     const n = Math.floor(countT), k = countT - n, sz = (150 + k * 60) * S;
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -927,6 +943,7 @@ function start(data) {
   resize(); goMenu();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
+bukaDunia('lapang', d => { dn = d; layout3d(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

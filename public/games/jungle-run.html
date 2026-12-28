@@ -120,6 +120,8 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--le
 <script src="taman.js"></script>
 <script src="suara.js"></script>
 <script src="teman.js"></script>
+<script src="dunia.js"></script>
+<script src="aset.js"></script>
 <script>
 {
 const MP = 'mediapipe/0.5.1675469404/';
@@ -360,12 +362,39 @@ function resize() {
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   horizon = H * 0.4; bottom = pathEnd(); half = Math.min(W * 0.42, H * 0.75); vx = W / 2;
-  buildSky();
+  buildSky(); layout3d();
 }
 function pathEnd() { return ($('steer').offsetHeight ? $('steer').getBoundingClientRect().top : H) - 14 * S; }
 // z = 0 is where Pip runs, z = 1 is far away near the horizon
 function proj(z) { const k = 1 / (1 + Math.max(z, -0.08) * 7); return {k, y: horizon + (bottom - horizon) * k}; } // never let things behind Pip flip upside down
 function laneX(lane, k) { return vx + (lane - 1) * half * 0.62 * k; }
+/* ---------- the 3D jungle (dunia.js); the drawings below are the fallback ---------- */
+let dn = null;
+const live3d = () => dn && !dn.mati, FAR = 1.62, deep = z => dn.D0 * (1 + 7 * z);
+// objects 0-13 are trees, 14-27 ferns, 28-31 logs, 32-41 rocks, 42-47 vine arches, 48-71 grass
+const grove = Array.from({length: 52}, (_, i) => ({id: i < 28 ? i : i + 20, z0: i < 14 ? i / 14 : i < 28 ? (i - 13.5) / 14 : (i - 28) / 24, side: i % 2 ? 1 : -1, turn: -1, off: 0, yaw: 0}));
+function layout3d() { if (dn) dn.susun(W, H, {horizon, kaki: bottom, D0: 4, tinggi: 1.9, setengah: half / ((bottom - horizon) / 1.9)}); }
+function draw3d(dt) {
+  const w = half / dn.ppm, unit = 1.6 * S / dn.ppm, count = {log: 28, rock: 32, vine: 42};
+  for (const g of grove) {
+    const grass = g.id >= 48, span = grass ? .8 : FAR + .12, q = g.z0 - dist / span, turn = Math.floor(q), z = (q - turn) * span - .12;
+    if (turn !== g.turn) { g.turn = turn; g.off = R(); g.yaw = g.id < 14 || g.id >= 48 ? R() * 6.28 : g.side > 0 ? R() * .5 - .25 : 3.14 + R() * .5 - .25; }
+    const x = w * 1.08 + (grass ? .35 + (g.id % 3) * .9 : g.id < 14 ? .5 + g.off * 1.7 : .22 + g.off * .8);
+    dn.taruh(g.id, g.side * x, 0, deep(z), grass ? 1 : .9 + g.off * .25, g.yaw, 1, clamp((span - .12 - z) * 8, 0, 1.01));
+  }
+  for (let i = 28; i < 48; i++) dn.sembunyi(i);
+  const put = (kind, end, ...at) => { if (count[kind] < end) dn.taruh(count[kind]++, ...at); };
+  const rock = (lane, z) => put('rock', 42, (lane - 1) * w * .62, 0, deep(z), 46 * unit, lane * 2);
+  const vine = z => put('vine', 48, 0, 0, deep(z), w * 1.18, 0, 116 * unit / (.4 * w * 1.18));
+  things.forEach(o => {
+    if (o.kind === 'log') put('log', 32, 0, 0, deep(o.z), w);
+    if (o.kind === 'rock') rock(o.lane, o.z);
+    if (o.kind === 'gate') for (let lane = 0; lane < 3; lane++) if (lane !== o.safe) rock(lane, o.z);
+    if (o.kind === 'vine') { vine(o.z); if (o.length) vine(o.z + o.length); }
+  });
+  const p = state === 'play' ? 1 - tLeft / LV[save.level].time : state === 'end' ? 1 : .1, tall = 200 * S / dn.ppm * (1 - pip.duck * .42);
+  dn.gambar(ctx, dt, {surya: arahSurya(24, lerp(46, 17, p)), jalan: dist * 7 * dn.D0, tabrak: [[(pip.lane - 1) * w * .62, jumpH() * 170 * S / dn.ppm + tall * .5, dn.D0, tall * .36, tall * .3, 1]]});
+}
 let sky = null;
 function buildSky() {
   sky = document.createElement('canvas'); sky.width = cv.width; sky.height = cv.height;
@@ -562,6 +591,7 @@ function addScore(n, x, y, col) { score += n; $('scoreN').textContent = score; f
 function pipPos() { const p = proj(0); return {x: laneX(pip.lane, p.k), y: p.y - 30 * S - jumpH() * 170 * S}; }
 
 function drawThing(t) {
+  if (live3d() && t.kind !== 'fruit') { if (t.kind === 'log' && coach.mode === 1 && t.z > 0) drawThing({kind:'fruit', lane:pip.lane, z:t.z, high:true, gold:true, spin:0}); return; }
   const p = proj(t.z), k = p.k * S * 1.6, y = p.y;
   if (t.kind === 'log') {
     const w = half * 1.0 * p.k, hgt = 34 * k;
@@ -697,7 +727,7 @@ function star(x, y, r, rot, col) {
 function show(id) {
   ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('steer').hidden = !!id || inputMode !== 'keys';
-  bottom = pathEnd();
+  bottom = pathEnd(); layout3d();
 }
 function resetRun() {
   things = []; parts = []; floats = []; swipe = null; lost = false;
@@ -778,13 +808,12 @@ function frame(t) {
   pip.duck = lerp(pip.duck, wantDuck ? 1 : 0, Math.min(1, dt * 14));
   pip.bonkT -= dt;
 
-  ctx.drawImage(sky, 0, 0, W, H);
-  drawPath(dist);
-  drawMotes();
+  const world = live3d();
+  if (world) draw3d(dt); else { ctx.drawImage(sky, 0, 0, W, H); drawPath(dist); drawMotes(); }
   // scenery moves toward you
   scen.forEach(s => { if (moving) s.z -= spd * dt; });
   for (let i = scen.length - 1; i >= 0; i--) if (scen[i].z < -0.06) { scen.splice(i, 1); addScenery(1.25); }
-  const draw = scen.map(s => ({z: s.z, f: () => drawScenery(s)}));
+  const draw = world ? [] : scen.map(s => ({z: s.z, f: () => drawScenery(s)}));
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
@@ -840,6 +869,7 @@ function frame(t) {
   // things behind pip first, then pip, then things that already passed
   draw.filter(d => d.z >= 0).forEach(d => d.f());
   drawPip();
+  if (world) dn.gambarDepan(ctx);
   draw.filter(d => d.z < 0).forEach(d => d.f());
   if (active) drawCue(active);
 
@@ -885,6 +915,7 @@ function start(data) {
   resize(); goMenu();
   requestAnimationFrame(t => { last = t; frame(t); });
 }
+bukaDunia('rimba', d => { dn = d; layout3d(); });
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
