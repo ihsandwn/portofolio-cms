@@ -27,3 +27,32 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/wasm .wasm
+</IfModule>
+
+# Compress static files only. Dynamic pages hold CSRF tokens, and compressing those
+# next to user input opens the door to BREACH.
+<IfModule mod_deflate.c>
+    <FilesMatch "\.(css|js|svg|wasm|data|tflite)$">
+        SetOutputFilter DEFLATE
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always unset X-Powered-By
+
+    <IfModule mod_setenvif.c>
+        # These names or folders carry a version, so browsers may keep them for a year.
+        SetEnvIf Request_URI "/(build/assets/|games/mediapipe/|games/suara-[0-9a-f]+\.mp3$)" static_versioned
+        Header set Cache-Control "public, max-age=31536000, immutable" env=static_versioned
+
+        # Shared game code has no version in its name, so browsers check it on each visit.
+        # Without the ETag, which mod_deflate alters, that check can answer 304.
+        SetEnvIf Request_URI "/games/[^/]+\.(js|css)$" static_games
+        Header set Cache-Control "no-cache" env=static_games
+        Header unset ETag env=static_games
+    </IfModule>
+</IfModule>

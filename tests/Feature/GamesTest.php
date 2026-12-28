@@ -18,6 +18,8 @@ class GamesTest extends TestCase
             'copy-the-animal' => ['copy-the-animal', 'Copy the Animal'],
             'beach-rally' => ['beach-rally', 'Beach Rally'],
             'fruit-tumble' => ['fruit-tumble', 'Fruit Tumble'],
+            'mosquito-night' => ['mosquito-night', 'Mosquito Night'],
+            'dance-party' => ['dance-party', 'Dance Party'],
         ];
     }
 
@@ -40,7 +42,7 @@ class GamesTest extends TestCase
 
         preg_match_all('#<a [^>]*href="[^"]*/games/[^"]+"[^>]*>#', $html, $links);
 
-        $this->assertCount(5, $links[0]);
+        $this->assertCount(count(self::games()), $links[0]);
         foreach ($links[0] as $link) {
             $this->assertStringNotContainsString('wire:navigate', $link);
         }
@@ -75,9 +77,53 @@ class GamesTest extends TestCase
     public function test_shared_game_assets_are_present_with_exact_filename_case(): void
     {
         $files = scandir(public_path('games'));
-        foreach (['main.css', 'taman.js', 'suara.js', 'teman.js', 'Fredoka.woff2', 'Fredoka-OFL.txt'] as $asset) {
+        foreach (['main.css', 'taman.js', 'suara.js', 'teman.js', 'gerak.css', 'gerak.js', 'lagu.js', 'Fredoka.woff2', 'Fredoka-OFL.txt'] as $asset) {
             $this->assertContains($asset, $files);
             $this->assertGreaterThan(0, filesize(public_path("games/{$asset}")), $asset);
+        }
+    }
+
+    /** The recording is a separate file, so a wrong name would only show up as silence. */
+    public function test_voice_recording_named_in_suara_js_exists(): void
+    {
+        $this->assertSame(1, preg_match("#rekaman\s*=\s*'(suara-[0-9a-f]+\.mp3)'#", file_get_contents(public_path('games/suara.js')), $name));
+        $this->assertFileExists(public_path("games/{$name[1]}"));
+    }
+
+    /** A cached response with a session cookie would hand one visitor's session to another. */
+    #[DataProvider('games')]
+    public function test_game_file_sets_no_cookie_and_stays_out_of_shared_caches(string $slug): void
+    {
+        $response = $this->get("/games/{$slug}.html")->assertOk();
+
+        $this->assertSame([], $response->headers->getCookies());
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertFalse($response->headers->hasCacheControlDirective('public'));
+
+        $this->get("/games/{$slug}.html", ['If-Modified-Since' => $response->headers->get('Last-Modified')])
+            ->assertStatus(304);
+    }
+
+    #[DataProvider('games')]
+    public function test_game_file_only_allows_its_own_scripts(string $slug): void
+    {
+        $csp = $this->get("/games/{$slug}.html")->headers->get('Content-Security-Policy');
+        preg_match('#script-src ([^;]+)#', $csp, $scripts);
+
+        $this->assertStringContainsString("'sha256-", $scripts[1]);
+        $this->assertStringNotContainsString("'unsafe-inline'", $scripts[1]);
+        $this->assertStringNotContainsString('http', $csp);
+    }
+
+    /** The tracker can reach the camera, so it must come from this site. */
+    public function test_motion_tracker_is_served_from_this_site(): void
+    {
+        foreach ([...array_keys(self::games()), 'gerak'] as $name) {
+            $source = file_get_contents(public_path('games/'.$name.($name === 'gerak' ? '.js' : '.html')));
+            $this->assertStringNotContainsString('jsdelivr', $source, $name);
+        }
+        foreach (['pose.js', 'pose_web.binarypb', 'pose_landmark_lite.tflite', 'pose_solution_packed_assets_loader.js', 'pose_solution_packed_assets.data', 'pose_solution_simd_wasm_bin.js', 'pose_solution_simd_wasm_bin.wasm', 'pose_solution_wasm_bin.js', 'pose_solution_wasm_bin.wasm'] as $file) {
+            $this->assertFileExists(public_path("games/mediapipe/0.5.1675469404/{$file}"));
         }
     }
 

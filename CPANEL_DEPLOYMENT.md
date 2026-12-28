@@ -20,6 +20,9 @@ APP_DEBUG=false
 APP_URL=https://yourdomain.com
 AUTH_OWNER_EMAIL=your-existing-admin-email@example.com
 
+# Send the session cookie over HTTPS only
+SESSION_SECURE_COOKIE=true
+
 # Use file sessions/cache on shared hosting (simpler, no extra tables)
 SESSION_DRIVER=file
 CACHE_STORE=file
@@ -71,7 +74,8 @@ DB_PASSWORD=your_password
 | **Purifier cache** | HTML Purifier writes to `storage/app/purifier`. Ensure `storage/app` is writable (775). |
 | **Security headers** | Middleware runs on every request; no extra setup. |
 | **Storage route** | Fallback serves `/storage/*` when symlink is disabled; path traversal is protected. |
-| **Browser games** | Upload all of `public/games/` together. The five HTML files need the shared JS, CSS and Fredoka font. Keep the font license and filename case. Laravel serves the list at `/games`. Camera mode needs HTTPS and access to `cdn.jsdelivr.net` for MediaPipe. |
+| **Browser games** | Upload all of `public/games/` together. The HTML files need the shared JS, CSS and Fredoka font. Keep the font license and filename case. Laravel serves the list at `/games`. That includes `mediapipe/` (about 18 MB) and `suara-*.mp3`; no CDN is used. Camera mode needs HTTPS. |
+| **Static files** | `public/.htaccess` turns on compression and browser caching for static files. On nginx use the matching blocks in `docker/nginx/app.conf`. |
 
 ---
 

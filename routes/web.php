@@ -78,14 +78,9 @@ Route::get('/ai-lab/{slug}', App\Livewire\Public\AiLab\Show::class)->name('ai-la
 Route::middleware('route.enabled:games')->group(function () {
     Route::get('/games', fn () => view('games.index', ['games' => config('games')]))->name('games.index');
 
-    // The web server hands these files to Laravel (see public/.htaccess) so that
-    // switching games off also blocks direct links to them.
-    Route::get('/games/{slug}.html', function (string $slug) {
-        $file = public_path("games/{$slug}.html");
-        abort_unless(isset(config('games')[$slug]) && is_file($file), 404);
-
-        return response()->file($file, ['Content-Type' => 'text/html']);
-    })->name('games.file');
+    Route::get('/games/{slug}.html', App\Http\Controllers\GameFileController::class)
+        ->withoutMiddleware(App\Http\Middleware\SessionStack::ALL)
+        ->name('games.file');
 
     Route::get('/games/{slug}', function (string $slug) {
         $games = config('games');
@@ -117,6 +112,6 @@ Route::get('storage/{path}', function (string $path) {
         abort(404);
     }
     return response()->file($filePath, ['X-Content-Type-Options' => 'nosniff']);
-})->where('path', '.*');
+})->where('path', '.*')->withoutMiddleware(App\Http\Middleware\SessionStack::ALL);
 
 require __DIR__.'/auth.php';

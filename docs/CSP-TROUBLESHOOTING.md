@@ -2,7 +2,10 @@
 
 ## Actual state (verified in this repo)
 
-- Laravel does **not** emit `Content-Security-Policy`. `App\Http\Middleware\SecurityHeaders`
+- Laravel emits `Content-Security-Policy` only for the game files (`/games/{slug}.html`), from
+  `App\Http\Controllers\GameFileController`. They load nothing from other sites, and their
+  inline scripts are allowed by hash. Those responses carry `X-CSP-Source: laravel:games`.
+- Other pages get **no** `Content-Security-Policy` from Laravel. `App\Http\Middleware\SecurityHeaders`
   sets only `X-Content-Type-Options`, `X-Frame-Options: SAMEORIGIN`, `X-XSS-Protection`,
   `Referrer-Policy`, and `Permissions-Policy`, plus a diagnostic `X-CSP-Source: laravel:none`
   header so you can tell in DevTools that any CSP you see comes from somewhere else
