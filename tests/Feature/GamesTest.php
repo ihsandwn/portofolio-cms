@@ -72,6 +72,15 @@ class GamesTest extends TestCase
         $this->get("/games/{$slug}.html")->assertOk();
     }
 
+    public function test_shared_game_assets_are_present_with_exact_filename_case(): void
+    {
+        $files = scandir(public_path('games'));
+        foreach (['main.css', 'taman.js', 'suara.js', 'teman.js', 'Fredoka.woff2', 'Fredoka-OFL.txt'] as $asset) {
+            $this->assertContains($asset, $files);
+            $this->assertGreaterThan(0, filesize(public_path("games/{$asset}")), $asset);
+        }
+    }
+
     /** On the start, waiting-for-camera and end cards. It must leave the frame, not load the list inside it. */
     #[DataProvider('games')]
     public function test_every_card_in_a_game_links_back_to_the_games_list(string $slug): void

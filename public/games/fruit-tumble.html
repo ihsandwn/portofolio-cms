@@ -1,13 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fruit Tumble</title>
-<meta name="claude:search" content="A catching movement game for young children: Bo the bear cub drops apples, pears and cherries from a big tree, and the laptop camera follows the child's body, so they step left and right to catch the fruit in a big basket and reach up with their hands to touch butterflies. One-minute rounds with sounds and one to three stars. A camera exergame for kids aged 3 to 7, with mouse and arrow key controls for testing.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#3a2316;--orange:#ff7a1a;--red:#e8413c;--card:#fffaf0}
 *{box-sizing:border-box;min-width:0}
@@ -43,9 +39,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--re
 .seg button[aria-pressed=true]{background:var(--red);color:#fff}
 .note{font-size:15px;color:#6a5444;margin:10px 0 0}
 .msg{background:#fff1d6;border-radius:16px;padding:10px 14px;margin:0 0 14px;font-size:16px;color:#6a4500}
-.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 18px}
-.moves div{background:#f6efe0;border-radius:18px;padding:10px 6px 8px;font-size:15px;font-weight:600}
-.moves svg{width:54px;height:54px;display:block;margin:0 auto 4px}
 #find .card{width:min(440px,100%)}
 #find svg.who{width:150px;height:170px;display:block;margin:0 auto 8px}
 .stars{display:flex;justify-content:center;gap:10px;margin:6px 0 4px}
@@ -59,60 +52,62 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--re
 @media (max-width:520px){#mirror{width:120px}#score{font-size:30px}.card{padding:22px 18px 18px}}
 @media (prefers-reduced-motion:reduce){.stars svg{transition:none}}
 </style>
+<link href="main.css" rel="stylesheet">
 </head>
 <body>
-<canvas id="game" aria-label="Fruit Tumble play area"></canvas>
+<canvas id="game" aria-label="Fruit Tumble"></canvas>
 <video id="cam" playsinline muted></video>
 
 <div id="hud">
   <div id="score" aria-live="polite"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="30" r="17" fill="#e8413c"/><path d="M26 13c1-5 5-7 9-7-1 4-4 6-9 7z" fill="#3fae5e"/><path d="M26 14v-4" stroke="#7a4a2a" stroke-width="3" stroke-linecap="round"/><ellipse cx="19" cy="24" rx="4" ry="2.5" fill="#ff9a96" transform="rotate(-35 19 24)"/></svg><span id="scoreN">0</span></div>
   <div id="tools">
-    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#3a2316"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
-    <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-    <button class="icon" id="homeBtn" aria-label="Back to start"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="icon" id="soundBtn" aria-pressed="true" aria-label="Semua suara"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#3a2316"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button class="icon" id="fsBtn" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="icon" id="homeBtn" aria-label="Kembali ke menu"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
   </div>
 </div>
-<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>camera on</span></div>
+<div id="mirror" class="hidden"><canvas id="mirrorCv" width="240" height="180"></canvas><span>Kamera aktif</span></div>
 
 <section id="start" class="panel">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <h1>Fruit Tumble</h1>
-    <p class="sub">Bo the bear cub is shaking the fruit tree. Catch the fruit in your basket!</p>
-    <div class="moves" aria-hidden="true">
-      <div><svg viewBox="0 0 60 60"><path d="M4 30l14-14v8h24v-8l14 14-14 14v-8H18v8z" fill="#ff7a1a"/></svg>Step side to side</div>
-      <div><svg viewBox="0 0 60 60"><circle cx="30" cy="14" r="9" fill="#e8413c"/><path d="M10 34h40l-5 20H15z" fill="#c98a4a"/><path d="M10 34h40" stroke="#8a5a33" stroke-width="4" stroke-linecap="round"/></svg>Catch the fruit</div>
-      <div><svg viewBox="0 0 60 60"><path d="M30 30c-6-14-22-16-22-4 0 8 12 10 22 4zM30 30c6-14 22-16 22-4 0 8-12 10-22 4z" fill="#ff5fa2"/><path d="M30 18v24" stroke="#3a2316" stroke-width="4" stroke-linecap="round"/></svg>Reach up to touch butterflies</div>
-    </div>
+    <p class="sub">Geser keranjang untuk menangkap buah yang dijatuhkan Bo.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
-    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Play with camera</span></button>
-    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Play with mouse or arrow keys</button>
-    <div class="seg" role="group" aria-label="Age">
-      <button id="lvl0" aria-pressed="true">Ages 3 to 4</button>
-      <button id="lvl1" aria-pressed="false">Ages 5 to 7</button>
+    <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
+    <button class="big alt" id="mouseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#3a2316" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v6"/></svg>Mouse, sentuhan, atau panah</button>
+    <div class="seg" role="group" aria-label="Usia">
+      <button id="lvl0" aria-pressed="true">3–4 tahun</button>
+      <button id="lvl1" aria-pressed="false">5–7 tahun</button>
     </div>
-    <p class="note">Clear some floor space. Stand about two big steps back so the camera sees your child from head to waist, with room to step left and right. The camera picture is processed on this computer and is never sent anywhere.</p>
+    <p class="note">Sisakan ruang untuk melangkah ke kiri dan kanan. Gambar kamera diproses di perangkat ini.</p>
   </div>
 </section>
 
 <section id="find" class="panel hidden">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <svg class="who" viewBox="0 0 150 170" aria-hidden="true"><g fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 10"><circle cx="75" cy="34" r="22"/><path d="M75 58v56M75 72l-30 30M75 72l30 30M75 114l-20 46M75 114l20 46"/></g></svg>
-    <p class="sub" id="findMsg" style="margin-bottom:14px">Step back and stand in the middle so the camera can see you.</p>
-    <button class="big alt" id="findMouse">Play with mouse instead</button>
+    <p class="sub" id="findMsg" style="margin-bottom:14px">Mundur sedikit dan berdiri di tengah.</p>
+    <button class="big alt" id="findMouse">Main tanpa kamera</button>
   </div>
 </section>
 
 <section id="end" class="panel hidden">
   <div class="card">
+    <a class="back" href="../games" target="_top">Semua game</a>
     <div class="stars" id="stars"></div>
     <div class="tally"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="30" r="17" fill="#e8413c"/><path d="M26 13c1-5 5-7 9-7-1 4-4 6-9 7z" fill="#3fae5e"/></svg><span id="endN">0</span></div>
     <div class="row">
-      <button class="big" id="againBtn" aria-label="Play again"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Again</button>
+      <button class="big" id="againBtn" aria-label="Main lagi"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Ulangi</button>
       <button class="big alt" id="menuBtn" style="flex:.6">Menu</button>
     </div>
   </div>
 </section>
 
+<script src="taman.js"></script>
+<script src="suara.js"></script>
+<script src="teman.js"></script>
 <script>
 {
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
@@ -127,6 +122,26 @@ let save = {level: 0, best: [0, 0], sound: true};
 try { Object.assign(save, JSON.parse(localStorage.getItem('fruit-tumble') || '{}')); } catch (e) {}
 function store() { try { localStorage.setItem('fruit-tumble', JSON.stringify(save)); } catch (e) {} }
 
+const modes = [
+  {name:'Bebas',goal:12,desc:'Kumpulkan 12 poin dari buah dan kupu-kupu.',intro:'Geser keranjang untuk menangkap buah.'},
+  {name:'Buah Emas',goal:6,desc:'Tangkap 6 buah emas. Buah biasa tetap memberi poin.',intro:'Tangkap buah emas yang bercahaya.'},
+  {name:'Awas Lebah',goal:5,desc:'Hindari lebah lalu tangkap buah berikutnya. Ulangi 5 kali.',intro:'Hindari lebah, lalu tangkap buahnya.'},
+  {name:'Sayap Ceria',goal:5,desc:'Sentuh 5 kupu-kupu dengan tangan, jari, atau mouse.',intro:'Sentuh kupu-kupu yang terbang.'},
+  {name:'Angin Nakal',goal:8,desc:'Tangkap 8 buah yang melengkung tertiup angin.',intro:'Ikuti buah yang tertiup angin.'},
+  {name:'Tanpa Jatuh',goal:5,desc:'Tangkap 5 buah beruntun. Satu jatuh, mulai lagi dari awal.',intro:'Tangkap lima buah berturut-turut.'}
+];
+const coach = teman(modes,save,store,'fruit-tumble',{
+  camera:'Geser badan ke kiri dan kanan. Arahkan keranjang ke tanda di bawah buah. Angkat tangan untuk menyentuh kupu-kupu.',
+  other:'Geser jari, mouse, atau pakai panah kiri dan kanan. Untuk kupu-kupu, sentuh sayapnya atau tekan panah atas saat ia di atas keranjang.'
+}, audioOn);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let turn, done, safe, misses, helpIn;
+function resetGoal(){
+  turn = done = misses = helpIn = 0; safe = false;
+  keys.left = keys.right = keys.up = mouse.in = mouse.tap = false;
+  parts = []; floats = [];
+}
+
 /* safe shapes: a size can never go below zero, so drawing never throws */
 function circle(x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, TAU); }
 function oval(x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, 0, TAU); }
@@ -135,7 +150,7 @@ function oval(x, y, rx, ry, rot) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(0
 let ac = null, master = null, musicT = 0, beat = 0;
 function audioOn() {
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); coach.mix(master); }
     if (ac.state === 'suspended') ac.resume();
     master.gain.value = save.sound ? 0.9 : 0;
   } catch (e) { ac = null; }
@@ -149,14 +164,20 @@ function tone(f, t0, dur, type, vol, f2) {
   o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 const sfx = {
-  catch(n) { if (!ac) return; const t = ac.currentTime, b = 523 * Math.pow(1.06, Math.min(n, 10)); tone(b, t, 0.12, 'triangle', 0.2); tone(b * 1.5, t + 0.07, 0.16, 'triangle', 0.16); },
+  catch(n) {
+    if (!ac) return;
+    const t = ac.currentTime, b = 405 * Math.pow(1.065, Math.min(n, 9));
+    tone(185,t,.13,'sine',.24,74);
+    tone(b,t+.022,.24,'triangle',.17,b*1.03);
+    tone(b*2.04,t+.073,.28,'sine',.095);
+  },
   gold() { if (!ac) return; const t = ac.currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.06, 0.25, 'triangle', 0.15)); },
-  rustle() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 4; i++) tone(1800 + R() * 900, t + i * 0.04, 0.05, 'square', 0.015); },
+  rustle() { coach.noise(2300,.22,.075); },
   plop() { if (!ac) return; tone(300, ac.currentTime, 0.18, 'sine', 0.12, 120); },
   buzz() { if (!ac) return; tone(180, ac.currentTime, 0.4, 'sawtooth', 0.06, 230); },
   flutter() { if (!ac) return; const t = ac.currentTime; [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.05, 0.2, 'sine', 0.12)); },
   cheer() { if (!ac) return; const t = ac.currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.08, 0.22, 'triangle', 0.14)); },
-  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'square', 0.12); },
+  tick(n) { if (!ac) return; tone(n ? 660 : 990, ac.currentTime, n ? 0.15 : 0.35, 'triangle', 0.11); },
   star(i) { if (!ac) return; const t = ac.currentTime; tone(880 + i * 220, t, 0.5, 'sine', 0.25); tone(1320 + i * 330, t + 0.05, 0.4, 'triangle', 0.1); }
 };
 const BASS = [196, 262, 220, 175];
@@ -179,7 +200,7 @@ const hands = [
   {x: 0, y: 0, vis: false, col: '#ff5fa2'},
   {x: 0, y: 0, vis: false, col: '#14b8a6'}
 ];
-const mouse = {x: -999, y: -999, in: false};
+const mouse = {x: -999, y: -999, in: false, tap: false};
 let inputMode = 'none'; // 'camera' | 'mouse'
 
 function loadScript(src) {
@@ -189,47 +210,70 @@ function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => set
 function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
 
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('This browser has no camera access here. Try the mouse mode, or open the game in Chrome or Edge on the laptop.'); return false; }
-  $('camLabel').textContent = 'Opening camera…';
-  try {
-    trk.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-  } catch (e) {
-    $('camLabel').textContent = 'Play with camera';
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('No camera was found on this computer. You can still play with the mouse or arrow keys.');
-    else startMsg('The camera is not available here. If you just allowed it, press Play with camera again. Otherwise use the downloadable copy of the game, or play with the mouse.');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    startMsg('Kamera tidak tersedia di sini. Gunakan mouse, sentuhan, atau tombol panah.');
     return false;
   }
-  video.srcObject = trk.stream;
-  try { await video.play(); } catch (e) {}
-  $('camLabel').textContent = 'Getting the body tracker ready…';
+  if ($('camBtn').disabled) return false;
+  const request = trk.request = {};
+  $('camBtn').disabled = true;
+  $('camLabel').textContent = 'Membuka kamera…';
   try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
+    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
+    trk.stream = stream;
+  } catch (e) {
+    if (request !== trk.request) return false;
+    stopCamera();
+    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan mouse, sentuhan, atau tombol panah.');
+    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai mouse, sentuhan, atau tombol panah.');
+    return false;
+  }
+  let p;
+  try {
+    video.srcObject = trk.stream;
+    await video.play();
+    if (request !== trk.request) return false;
+    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
     if (!trk.pose) {
       if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      const p = new window.Pose({locateFile: f => MP + f});
+      if (request !== trk.request) return false;
+      p = new window.Pose({locateFile: f => MP + f});
       p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(onPose);
+      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
       await withTimeout(p.initialize(), 45000);
+      if (request !== trk.request) { p.close?.(); return false; }
       trk.pose = p;
     }
   } catch (e) {
-    stopCamera(); $('camLabel').textContent = 'Play with camera';
-    startMsg('The body tracker could not load on this page. Use the downloadable copy of the game, or play with the mouse.');
+    p?.close?.();
+    if (request !== trk.request) return false;
+    stopCamera();
+    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan mouse, sentuhan, atau tombol panah.');
     return false;
   }
-  $('camLabel').textContent = 'Play with camera';
+  $('camLabel').textContent = 'Main dengan kamera';
+  $('camBtn').disabled = false;
   trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(); return true;
+  feed(request); return true;
 }
 function stopCamera() {
+  trk.request = null;
+  $('camBtn').disabled = false;
+  $('camLabel').textContent = 'Main dengan kamera';
   trk.on = false;
   if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
   trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
   body.ok = false; hands.forEach(h => h.vis = false);
 }
-async function feed() {
-  if (!trk.on) return;
-  if (!trk.busy && video.readyState >= 2) { trk.busy = true; try { await trk.pose.send({image: video}); } catch (e) {} trk.busy = false; }
-  requestAnimationFrame(feed);
+async function feed(request) {
+  if (!trk.on || request !== trk.request) return;
+  if (!trk.busy && video.readyState >= 2) {
+    trk.busy = request;
+    try { await trk.pose.send({image: video}); } catch (e) {}
+    trk.busy = false;
+  }
+  if (request === trk.request) requestAnimationFrame(() => feed(request));
 }
 function toScreen(l) {
   const x = clamp((0.5 - l.x) * 1.35 + 0.5, 0, 1), y = clamp((l.y - 0.45) * 1.3 + 0.5, 0, 1);
@@ -256,7 +300,7 @@ function onPose(r) {
     if (!h.vis) { h.x = x; h.y = y; }
     h.x += (x - h.x) * 0.7; h.y += (y - h.y) * 0.7; h.vis = true;
   });
-  if (body.ok) { if (!trk.seen) trk.seenSince = performance.now(); trk.seen = performance.now(); }
+  if (body.ok) { if (!trk.seen || performance.now() - trk.seen > 400) trk.seenSince = performance.now(); trk.seen = performance.now(); }
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -276,25 +320,39 @@ function drawMirror(L) {
 }
 
 /* ---------- mouse and keys (for testing, or for grown-ups) ---------- */
-const keys = {left: false, right: false};
-cv.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; });
-cv.addEventListener('pointerdown', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true; });
+const keys = {left: false, right: false, up:false};
+function point(e) {
+  if (coach.paused || inputMode !== 'mouse') return;
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true;
+  // A quick tap can end before the next frame reads its position.
+  if (e.type === 'pointerdown') mouse.tap = true;
+}
+cv.addEventListener('pointermove', point);
+cv.addEventListener('pointerdown', point);
 cv.addEventListener('pointerleave', () => { mouse.in = false; });
+cv.addEventListener('pointercancel', () => { mouse.in = mouse.tap = false; });
 addEventListener('keydown', e => {
-  if (inputMode !== 'mouse') return;
-  if (e.key === 'ArrowLeft') keys.left = true; else if (e.key === 'ArrowRight') keys.right = true; else return;
-  mouse.in = false; e.preventDefault();
+  if (coach.paused || inputMode !== 'mouse') return;
+  if (e.key === 'ArrowLeft') keys.left = true; else if (e.key === 'ArrowRight') keys.right = true; else if (e.key === 'ArrowUp') keys.up = true; else return;
+  mouse.in = mouse.tap = false; e.preventDefault();
 });
-addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; });
+addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; if (e.key === 'ArrowUp') keys.up = false; });
+addEventListener('blur',()=>{ keys.up=keys.left=keys.right=mouse.in=mouse.tap=false; });
 
 /* ---------- the orchard ---------- */
 let bg = null, groundY = 0, rimY = 0, canopyY = 0;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
+  const oldW = W, oldRim = rimY;
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  groundY = H * 0.9; rimY = H * 0.77; canopyY = H * 0.2;
-  basket.x = clamp(basket.x || W / 2, 0, W);
+  groundY = H * 0.9; rimY = H * 0.77;
+  canopyY = clamp((H <= 530 ? 100 : W <= 920 ? 150 : 125) + S * 70, H * 0.2, H * 0.31);
+  if (oldW && oldRim) {
+    basket.x *= W / oldW; basket.tx *= W / oldW;
+    items.forEach(it => { it.x *= W / oldW; it.y *= rimY / oldRim; });
+    mouse.in = mouse.tap = false;
+  } else basket.x = basket.tx = W / 2;
   buildBg();
 }
 function buildBg() {
@@ -366,7 +424,7 @@ function drawBo() {
 const basket = {x: 0, tx: 0, wob: 0, pile: [], bounce: 0};
 const LV = [
   {every: 2.0, fall: 2.7, wiggle: 0.9, halfW: 0.14, bees: 0, gold: 0.08, butterEvery: 9, butterT: 6, far: 0.22, time: 60, stars: [8, 18, 30]},
-  {every: 1.35, fall: 1.9, wiggle: 0.6, halfW: 0.11, bees: 0.16, gold: 0.08, butterEvery: 7, butterT: 4.5, far: 0, time: 60, stars: [12, 28, 45]}
+  {every: 1.35, fall: 1.9, wiggle: 0.6, halfW: 0.11, bees: 0.16, gold: 0.08, butterEvery: 7, butterT: 4.5, far: 0.17, time: 60, stars: [12, 28, 45]}
 ];
 function halfW() { return Math.max(70 * S, W * LV[save.level].halfW); }
 function updateBasket(dt) {
@@ -375,7 +433,7 @@ function updateBasket(dt) {
   else if (inputMode === 'mouse') {
     if (keys.left) basket.tx -= W * 0.9 * dt;
     if (keys.right) basket.tx += W * 0.9 * dt;
-    if (mouse.in && !keys.left && !keys.right) basket.tx = mouse.x;
+    if ((mouse.in || mouse.tap) && !keys.left && !keys.right) basket.tx = mouse.x;
   }
   basket.tx = clamp(basket.tx, hw, W - hw);
   basket.x = lerp(basket.x, basket.tx, Math.min(1, dt * 14));
@@ -413,20 +471,38 @@ function spawn() {
   const L = LV[save.level], hw = halfW() / W;
   let fx = 0.5;
   const bx = basket.x / W;
-  for (let i = 0; i < 8; i++) { fx = lerp(0.1 + hw * 0.5, 0.9 - hw * 0.5, R()); if (Math.abs(fx - bx) > L.far && Math.abs(fx - lastX) > 0.12) break; } // the little ones always have to move a bit
-  lastX = fx;
-  const bee = R() < L.bees && score > 2;
-  const gold = !bee && R() < L.gold;
-  items.push({x: fx * W, y: canopyY + 10 * S, t: 0, state: 'wiggle', kind: bee ? null : KINDS[(R() * KINDS.length) | 0], bee, gold, spin: R() * TAU, vx: 0, vy: 0, land: 0});
+  for (let i = 0; i < 8; i++) { fx = lerp(0.1 + hw * 0.5, 0.9 - hw * 0.5, R()); if (Math.abs(fx - bx) > L.far && Math.abs(fx - lastX) > 0.12) break; }
+  if (Math.abs(fx - bx) < hw + 0.04) fx = bx > 0.5 ? 0.18 : 0.82;
+  const m = coach.mode;
+  const bee = m===2 ? turn%2===0 : m===0 && R()<L.bees && score>2;
+  const gold = !bee && (m===1 ? turn%2===0 : R()<L.gold);
+  if(m===2 && bee) fx=bx;
+  if(m===5) fx=[.23,.77,.5,.78,.22,.5][turn%6];
+  turn++; lastX = fx;
+  // Choose the landing point first. Gusts used to funnel fruit into an idle basket.
+  const wind = m===4 ? (fx>.5 ? .27 : -.27) : 0;
+  fx -= wind;
+  items.push({x: fx * W, start:fx, wind, y: canopyY + 10 * S, t: 0, state: 'wiggle', kind: bee ? null : KINDS[(R() * KINDS.length) | 0], bee, gold, spin: R() * TAU, vx: 0, vy: 0});
   bo.tx = fx; bo.shake = 0.5; sfx.rustle();
 }
 function spawnButterfly() {
   const fromLeft = R() < 0.5, L = LV[save.level];
-  butterflies.push({x0: fromLeft ? -0.08 : 1.08, x1: fromLeft ? 1.08 : -0.08, y: 0.32 + R() * 0.16, t: 0, T: L.butterT, ph: R() * TAU, col: ['#ff5fa2', '#4fc3f7', '#ffd23f'][(R() * 3) | 0], gone: false});
+  butterflies.push({x0: fromLeft ? -0.08 : 1.08, x1: fromLeft ? 1.08 : -0.08, y: 0.36 + R() * 0.16, t: 0, T: L.butterT, ph: R() * TAU, col: ['#ff5fa2', '#4fc3f7', '#ffd23f'][(R() * 3) | 0], gone: false});
+  if (coach.mode===3 || turn<6) coach.say('Sentuh kupu-kupu!',{ttl:1600});
 }
 function itemR() { return (save.level ? 26 : 30) * S; }
+function nextTarget() {
+  if (coach.mode === 3) return;
+  return items.find(it => (it.state === 'wiggle' || it.state === 'fall') &&
+    it.y < rimY && (coach.mode !== 1 || it.gold));
+}
 function updateItems(dt) {
   const L = LV[save.level], hw = halfW(), r = itemR();
+  const target = nextTarget();
+  helpIn-=dt;
+  if (inputMode==='camera' && !body.ok && helpIn<=0) {
+    coach.say('Kembali ke tengah kamera.',{priority:2}); helpIn=5;
+  }
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
     it.t += dt;
@@ -434,13 +510,26 @@ function updateItems(dt) {
     if (it.state === 'fall') {
       const y0 = canopyY + 10 * S, d = groundY - y0, k = it.t / L.fall, prevY = it.y;
       it.y = y0 + d * k * k * 0.85 + d * 0.15 * k; // starts gently, then speeds up
+      if (!it.bee) it.x = (it.start + it.wind * Math.sin(Math.min(1,k/.895)*Math.PI/2)**2)*W;
       if (it.bee) it.x += Math.sin(now * 6 + it.spin) * 40 * S * dt;
+      const delta = (it.start+it.wind)*W-basket.x;
+      if (it === target && !it.told && k > .14 && helpIn<=0) {
+        it.told=true;
+        const cue = it.bee ? 'Hindari lebah!' : Math.abs(delta)>hw*.85 ? (delta<0?'Ke kiri!':'Ke kanan!') : 'Tetap di sini!';
+        coach.say(cue,{priority:2,ttl:L.fall*690});
+        helpIn=1;
+      }
       if (prevY < rimY && it.y >= rimY) {
         if (Math.abs(it.x - basket.x) < hw + r * 0.4) { caught(it); items.splice(i, 1); continue; }
+        if(it.bee) safe=true;
       }
       if (it.y >= groundY - r * 0.6) {
         it.state = 'land'; it.t = 0; it.y = groundY - r * 0.6; it.vy = -260 * S; it.vx = (it.x < basket.x ? -1 : 1) * 60 * S;
-        if (it.bee) { it.state = 'away'; it.vy = -220 * S; } else { sfx.plop(); streak = 0; bo.mood = -1; bo.moodT = 0.8; }
+        if (it.bee) { it.state = 'away'; it.vy = -220 * S; }
+        else {
+          sfx.plop(); streak = 0; safe=false; bo.mood = -1; bo.moodT = 0.8;
+          if (coach.mode!==3 && ++misses%2===0) coach.say('Coba lagi!',{priority:0,ttl:1050});
+        }
       }
     } else if (it.state === 'land') {
       // a little bounce on the grass, then it fades away
@@ -459,15 +548,20 @@ function updateItems(dt) {
     if (b.gone) { if (b.t > b.goneT + 0.6) butterflies.splice(i, 1); continue; }
     if (b.t > b.T) { butterflies.splice(i, 1); continue; }
     const p = butterPos(b);
-    for (const q of tips) if (Math.hypot(q.x - p.x, q.y - p.y) < 60 * S) {
+    const reach = inputMode==='mouse' && keys.up && Math.abs(p.x-basket.x)<hw;
+    if (reach || tips.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<Math.max(33,60*S))) {
       b.gone = true; b.goneT = b.t; b.gx = p.x; b.gy = p.y;
       addScore(3, p.x, p.y - 40 * S, '#d81b8a'); sfx.flutter(); burst(p.x, p.y, b.col, 24); bo.mood = 1; bo.moodT = 1;
-      break;
+      coach.fx(p.x,p.y,b.col);
+      if (coach.mode===3) coach.progress(++done);
+      if (coach.mode===0) coach.progress(score);
+      if (done%2 || coach.mode!==3) coach.say('Hebat!',{priority:0,ttl:1000});
     }
   }
 }
 function caught(it) {
   if (it.bee) {
+    safe=false;
     basket.wob = 0.6; streak = 0; sfx.buzz(); bo.mood = -1; bo.moodT = 0.8;
     items.push(Object.assign(it, {state: 'away', t: 0, vy: -240 * S, y: rimY - 20 * S}));
     return;
@@ -475,6 +569,13 @@ function caught(it) {
   streak++;
   const n = it.gold ? 3 : 1, bonus = streak % 5 === 0 ? 2 : 0;
   addScore(n + bonus, it.x, rimY - 60 * S, it.gold ? '#c27a00' : '#3a2316');
+  const mode=coach.mode;
+  if (mode===0) coach.progress(score);
+  if ((mode===1 && it.gold) || (mode===2 && safe) || mode===4) coach.progress(++done);
+  if (mode===5) coach.progress(streak);
+  if (misses || streak%4===0) coach.say('Bagus!',{priority:0,ttl:950});
+  misses=0; safe=false;
+  coach.fx(it.x,rimY,it.gold?'#ffdb47':it.kind.col);
   basket.bounce = 1;
   if (it.gold) { sfx.gold(); burst(it.x, rimY, '#ffd23f', 24); } else { sfx.catch(streak); burst(it.x, rimY, it.kind.col, 10); }
   if (bonus) { sfx.cheer(); for (let k = 0; k < 3; k++) burst(W * (0.25 + k * 0.25), H * 0.4, null, 20); bo.mood = 1; bo.moodT = 1.2; }
@@ -483,16 +584,38 @@ function caught(it) {
 }
 function pointerTips() {
   if (inputMode === 'camera') return hands.filter(h => h.vis);
-  if (inputMode === 'mouse' && mouse.in) return [mouse];
+  if (inputMode === 'mouse' && (mouse.in || mouse.tap)) return [mouse];
   return [];
 }
 function butterPos(b) {
   const k = b.t / b.T;
   return {x: lerp(b.x0, b.x1, k) * W, y: (b.y + Math.sin(b.t * 2.2 + b.ph) * 0.05) * H};
 }
-function drawFruit(it) {
+function drawFruit(it, active) {
   const r = itemR();
   let x = it.x, y = it.y;
+  if (active) {
+    const tx=(it.start+it.wind)*W;
+    ctx.save(); ctx.globalAlpha=.94;
+    ctx.strokeStyle=it.bee?'#ce2f32':it.gold?'#f6a911':'#188854';
+    ctx.lineWidth=3*S; ctx.lineCap='round';
+    if (it.wind || misses || turn<=4 || it.bee) {
+      ctx.setLineDash([3*S,13*S]);ctx.beginPath();ctx.moveTo(x,y);
+      ctx.quadraticCurveTo(tx,(rimY+y)*.43,tx,rimY);ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.fillStyle='rgba(255,255,255,.65)';oval(tx,rimY,r*1.16,r*.32);ctx.fill();ctx.stroke();
+    if (it.bee) {
+      ctx.beginPath();ctx.moveTo(tx-r*.44,rimY-r*.44);ctx.lineTo(tx+r*.44,rimY+r*.44);
+      ctx.moveTo(tx+r*.44,rimY-r*.44);ctx.lineTo(tx-r*.44,rimY+r*.44);ctx.stroke();
+    }
+    if (it.gold) {
+      const g=ctx.createRadialGradient(x,y,0,x,y,2.6*r);
+      g.addColorStop(0,'#fffce0');g.addColorStop(1,'rgba(255,202,30,0)');
+      ctx.fillStyle=g;circle(x,y,2.6*r);ctx.fill();
+      for (let j=0;j<4;j++) star(x+Math.cos(now*2+j*1.57)*r*1.63,y+Math.sin(now*2+j*1.57)*r*1.63,r*.23,now,'#fff');
+    }
+    ctx.restore();
+  }
   if (it.state === 'wiggle') x += Math.sin(it.t * 30) * 4 * S;
   const fade = it.state === 'land' ? clamp(1.4 - it.t, 0, 1) : 1;
   ctx.save(); ctx.globalAlpha = fade;
@@ -541,6 +664,17 @@ function drawButterfly(b) {
   ctx.restore();
 }
 function drawHands() {
+  if (coach.mode===5) {
+    for(let i=0;i<5;i++) {
+      const x=basket.x+(i-2)*halfW()*.29;
+      ctx.fillStyle='#66341b';circle(x,groundY-25*S,12*S);ctx.fill();
+      if(i<streak) star(x,groundY-25*S,10*S,now,'#ffe44d');
+    }
+  }
+  if (keys.up) {
+    ctx.strokeStyle='#fff';ctx.lineWidth=4*S;ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(basket.x,rimY);ctx.lineTo(basket.x,H*.32);ctx.stroke();ctx.setLineDash([]);
+    star(basket.x,H*.32,23*S,now,'#fe5794');
+  }
   if (inputMode !== 'camera') return;
   hands.forEach(h => {
     if (!h.vis) return;
@@ -553,6 +687,7 @@ function drawHands() {
 
 /* ---------- effects ---------- */
 function burst(x, y, col, n) {
+  if (calm.matches) return;
   for (let i = 0; i < n; i++) { const a = R() * TAU, v = (120 + R() * 240) * S; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80 * S, life: 0.6 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,65%)`, r: (4 + R() * 5) * S}); }
 }
 function addScore(n, x, y, col) { score += n; $('scoreN').textContent = score; floats.push({x, y, t: 0, txt: '+' + n, col: col || '#3a2316'}); }
@@ -566,22 +701,23 @@ function star(x, y, r, rot, col) {
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function resetRound() { items = []; butterflies = []; basket.pile = []; score = 0; streak = 0; $('scoreN').textContent = 0; basket.x = basket.tx = W / 2; bo.mood = 0; }
 function goMenu() {
+  coach.menu();
   state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; resetRound();
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { state = 'find'; show('find'); trk.seen = 0; body.cx = null; }
-function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); }
-function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.8; butterT = LV[save.level].butterEvery * 0.6; }
+function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; body.cx = null; }
+function goCount() { coach.reset(); resetGoal(); state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); }
+function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.4; butterT = coach.mode===3 ? .2 : LV[save.level].butterEvery * 0.6; }
 function goEnd() {
-  state = 'end'; show('end');
-  const th = LV[save.level].stars, n = th.filter(t => score >= t).length || 1;
+  state = 'end'; show('end'); const earned = coach.finish();
+  const th = LV[save.level].stars, n = earned || th.filter(t => score >= t).length || 1;
   save.best[save.level] = Math.max(save.best[save.level] || 0, score); store();
   $('endN').textContent = score;
   const box = $('stars'); box.innerHTML = '';
   for (let i = 0; i < 3; i++) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="${i < n ? '#ffc533' : '#e6e1d6'}" stroke="${i < n ? '#e09a00' : '#cfc8b8'}" stroke-width="5" stroke-linejoin="round"/></svg>`);
-  box.setAttribute('aria-label', n + ' of 3 stars');
-  [...box.children].forEach((s, i) => setTimeout(() => { s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
-  for (let k = 0; k < 5; k++) setTimeout(() => burst(R() * W, R() * H * 0.5, null, 22), k * 200);
+  box.setAttribute('aria-label', n + ' dari 3 bintang');
+  [...box.children].forEach((s, i) => setTimeout(() => { if (state !== 'end') return; s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
+  if (!calm.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22); }, k * 200);
   bo.mood = 1; bo.moodT = 3;
 }
 $('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
@@ -592,48 +728,48 @@ $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
 $('againBtn').onclick = () => { audioOn(); if (inputMode === 'camera') goFind(); else goCount(); };
 $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
-$('soundBtn').setAttribute('aria-pressed', save.sound);
-$('soundBtn').onclick = () => { save.sound = !save.sound; store(); $('soundBtn').setAttribute('aria-pressed', save.sound); audioOn(); };
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
-document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'paused'; else if (!document.hidden && state === 'paused') state = 'play'; });
 window.addEventListener('resize', resize);
 window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
 let last = performance.now();
 function frame(t) {
+  if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
   const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t; now = t / 1000;
   const L = LV[save.level];
   ctx.drawImage(bg, 0, 0, W, H);
 
   if (state === 'find') {
     const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'I can see you! Stand still…' : 'Step back and stand in the middle so the camera can see you.';
+    $('findMsg').textContent = since > 0 ? 'Terlihat! Tahan sebentar…' : 'Mundur sedikit dan berdiri di tengah.';
     if (since > 1500) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
-    if (n !== lastCount) { lastCount = n; sfx.tick(n); }
+    if (n>=0 && n !== lastCount) { lastCount = n; sfx.tick(n); }
     if (countT <= 0) goPlay();
   }
   if (state === 'count' || state === 'play') updateBasket(dt);
   if (state === 'play') {
     tLeft -= dt; music(dt);
-    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = L.every * (0.85 + R() * 0.3); }
-    butterT -= dt; if (butterT <= 0) { spawnButterfly(); butterT = L.butterEvery * (0.8 + R() * 0.4); }
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = coach.mode===3 ? 4 : coach.mode===2 ? L.every*1.23 : L.every * (0.9 + R() * 0.2); }
+    butterT -= dt; if ((coach.mode===0 || coach.mode===3) && butterT <= 0) { spawnButterfly(); butterT = coach.mode===3 ? L.butterT*.84 : L.butterEvery * (0.8 + R() * 0.4); }
     updateItems(dt);
     if (tLeft <= 0) goEnd();
   }
+  mouse.tap = false;
   bo.x = lerp(bo.x, bo.tx, Math.min(1, dt * 5)); bo.shake -= dt; bo.moodT -= dt; if (bo.moodT <= 0) bo.mood = 0;
 
   drawBo();
   if (state !== 'menu') drawBasket();
-  items.forEach(drawFruit);
+  const target = nextTarget();
+  items.forEach(it => drawFruit(it, it === target));
   butterflies.forEach(drawButterfly);
 
-  // the timer: a ladybird walks along the top
-  if (state === 'play' || state === 'paused' || state === 'end') {
-    const p = state === 'end' ? 1 : clamp(1 - tLeft / L.time, 0, 1), x0 = W * 0.25, x1 = W * 0.75, y = 40;
+  // Keep the ladybird timer clear of the controls on narrow screens.
+  if (state === 'play' || state === 'end') {
+    const p = state === 'end' ? 1 : clamp(1 - tLeft / L.time, 0, 1), x0 = W * 0.25, x1 = W * 0.75, y = W < 1130 ? H * 0.955 : 40;
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 10 * S; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
     ctx.strokeStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(lerp(x0, x1, p), y); ctx.stroke();
@@ -646,7 +782,7 @@ function frame(t) {
     const n = Math.floor(countT), k = countT - n, sz = (150 + k * 60) * S;
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#ff7a1a' : '#e8413c';
-    const txt = n ? String(n) : 'Go!'; ctx.strokeText(txt, W / 2, H * 0.5); ctx.fillText(txt, W / 2, H * 0.5); ctx.restore();
+    const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.5); ctx.fillText(txt, W / 2, H * 0.5); ctx.restore();
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
@@ -661,7 +797,6 @@ function frame(t) {
   }
   ctx.globalAlpha = 1;
   if (state === 'count' || state === 'play') drawHands();
-  if (state === 'paused') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 }
 
