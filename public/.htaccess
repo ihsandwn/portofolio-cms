@@ -35,7 +35,7 @@
 # Compress static files only. Dynamic pages hold CSRF tokens, and compressing those
 # next to user input opens the door to BREACH.
 <IfModule mod_deflate.c>
-    <FilesMatch "\.(css|js|svg|wasm|data|tflite)$">
+    <FilesMatch "\.(css|js|svg|wasm|data|tflite|task|gltf|bin|json)$">
         SetOutputFilter DEFLATE
     </FilesMatch>
 </IfModule>
@@ -46,13 +46,21 @@
 
     <IfModule mod_setenvif.c>
         # These names or folders carry a version, so browsers may keep them for a year.
-        SetEnvIf Request_URI "/(build/assets/|games/mediapipe/|games/suara-[0-9a-f]+\.mp3$)" static_versioned
+        SetEnvIf Request_URI "/(build/assets/|games/(mediapipe|aset-[0-9]+|three-[0-9.]+)/|games/suara-[a-z0-9-]+\.mp3$)" static_versioned
         Header set Cache-Control "public, max-age=31536000, immutable" env=static_versioned
+        Header set X-Content-Type-Options "nosniff" env=static_versioned
 
         # Shared game code has no version in its name, so browsers check it on each visit.
         # Without the ETag, which mod_deflate alters, that check can answer 304.
         SetEnvIf Request_URI "/games/[^/]+\.(js|css)$" static_games
         Header set Cache-Control "no-cache" env=static_games
         Header unset ETag env=static_games
+        Header set X-Content-Type-Options "nosniff" env=static_games
     </IfModule>
+
+    # The body tracker runs in a worker, which does not inherit the CSP of the game page.
+    # Its library reports usage to Google, so it may only talk to this site.
+    <Files "tubuh-pekerja.js">
+        Header set Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'"
+    </Files>
 </IfModule>

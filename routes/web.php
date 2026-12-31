@@ -86,7 +86,7 @@ Route::middleware('route.enabled:games')->group(function () {
         $games = config('games');
         abort_unless(isset($games[$slug]), 404);
 
-        return view('games.play', ['slug' => $slug, 'name' => $games[$slug]]);
+        return view('games.play', ['slug' => $slug, ...$games[$slug]]);
     })->name('games.play');
 });
 

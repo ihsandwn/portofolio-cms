@@ -71,7 +71,7 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--re
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Fruit Tumble</h1>
+    <h1>Fruit Tumble <small>Buah Berjatuhan</small></h1>
     <p class="sub">Geser keranjang untuk menangkap buah yang dijatuhkan Bo.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -112,7 +112,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--re
 <script src="aset.js"></script>
 <script>
 {
-const MP = 'mediapipe/0.5.1675469404/';
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
@@ -125,12 +124,12 @@ try { Object.assign(save, JSON.parse(localStorage.getItem('fruit-tumble') || '{}
 function store() { try { localStorage.setItem('fruit-tumble', JSON.stringify(save)); } catch (e) {} }
 
 const modes = [
-  {name:'Bebas',goal:12,desc:'Kumpulkan 12 poin dari buah dan kupu-kupu.',intro:'Geser keranjang untuk menangkap buah.'},
-  {name:'Buah Emas',goal:6,desc:'Tangkap 6 buah emas. Buah biasa tetap memberi poin.',intro:'Tangkap buah emas yang bercahaya.'},
-  {name:'Awas Lebah',goal:5,desc:'Hindari lebah lalu tangkap buah berikutnya. Ulangi 5 kali.',intro:'Hindari lebah, lalu tangkap buahnya.'},
-  {name:'Sayap Ceria',goal:5,desc:'Sentuh 5 kupu-kupu dengan tangan, jari, atau mouse.',intro:'Sentuh kupu-kupu yang terbang.'},
-  {name:'Angin Nakal',goal:8,desc:'Tangkap 8 buah yang melengkung tertiup angin.',intro:'Ikuti buah yang tertiup angin.'},
-  {name:'Tanpa Jatuh',goal:5,desc:'Tangkap 5 buah beruntun. Satu jatuh, mulai lagi dari awal.',intro:'Tangkap lima buah berturut-turut.'}
+  {name:'Bebas',goal:14,desc:'Kumpulkan 14 poin dari sepuluh macam buah dan serangga terbang. Hati-hati, ada jebakan.',intro:'Geser keranjang untuk menangkap buah.'},
+  {name:'Pesanan Bo',goal:6,desc:'Bo meminta satu buah. Tangkap 6 buah pesanannya, dan biarkan buah lain jatuh.',intro:'Tangkap buah yang diminta Bo!'},
+  {name:'Awas Jebakan',goal:6,desc:'Hindari lebah, durian, laba-laba, buah busuk, dan ulat, lalu tangkap 6 buah.',intro:'Hindari jebakan, lalu tangkap buahnya.'},
+  {name:'Sayap Ceria',goal:6,desc:'Sentuh 6 serangga dan burung kecil. Cara terbang tiap jenis berbeda.',intro:'Sentuh yang terbang di udara!'},
+  {name:'Angin Nakal',goal:8,desc:'Tangkap 8 buah yang tertiup, melayang seperti daun, berputar, zigzag, atau memantul.',intro:'Ikuti buah yang tertiup angin.'},
+  {name:'Tanpa Jatuh',goal:6,desc:'Tangkap 6 buah beruntun. Susunannya bisa tangga, ombak, zigzag, dan lainnya.',intro:'Jangan sampai ada yang jatuh!'}
 ];
 const coach = teman(modes,save,store,'fruit-tumble',{
   camera:'Geser badan ke kiri dan kanan. Arahkan keranjang ke tanda di bawah buah. Angkat tangan untuk menyentuh kupu-kupu.',
@@ -141,7 +140,7 @@ let turn, done, safe, misses, helpIn;
 function resetGoal(){
   turn = done = misses = helpIn = 0; safe = false;
   keys.left = keys.right = keys.up = mouse.in = mouse.tap = false;
-  parts = []; floats = [];
+  parts = []; floats = []; pesan = formasi = null; pesanKe = -1; urut = beruntun = 0; jebakTerakhir = false;
 }
 
 /* safe shapes: a size can never go below zero, so drawing never throws */
@@ -196,7 +195,7 @@ function music(dt) {
 }
 
 /* ---------- body tracking (camera stays on this device) ---------- */
-const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0};
+const trk = kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu});
 const body = {ok: false, x: 0.5, sw: 0.2, cx: null};
 const hands = [
   {x: 0, y: 0, vis: false, col: '#ff5fa2'},
@@ -205,85 +204,16 @@ const hands = [
 const mouse = {x: -999, y: -999, in: false, tap: false};
 let inputMode = 'none'; // 'camera' | 'mouse'
 
-function loadScript(src) {
-  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
-}
-function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
-function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
-
-async function startCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    startMsg('Kamera tidak tersedia di sini. Gunakan mouse, sentuhan, atau tombol panah.');
-    return false;
-  }
-  if ($('camBtn').disabled) return false;
-  const request = trk.request = {};
-  $('camBtn').disabled = true;
-  $('camLabel').textContent = 'Membuka kamera…';
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-    trk.stream = stream;
-  } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan mouse, sentuhan, atau tombol panah.');
-    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai mouse, sentuhan, atau tombol panah.');
-    return false;
-  }
-  let p;
-  try {
-    video.srcObject = trk.stream;
-    await video.play();
-    if (request !== trk.request) return false;
-    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
-    if (!trk.pose) {
-      if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      if (request !== trk.request) return false;
-      p = new window.Pose({locateFile: f => MP + f});
-      p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
-      await withTimeout(p.initialize(), 45000);
-      if (request !== trk.request) { p.close?.(); return false; }
-      trk.pose = p;
-    }
-  } catch (e) {
-    p?.close?.();
-    if (request !== trk.request) return false;
-    stopCamera();
-    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan mouse, sentuhan, atau tombol panah.');
-    return false;
-  }
-  $('camLabel').textContent = 'Main dengan kamera';
-  $('camBtn').disabled = false;
-  trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(request); return true;
-}
 function stopCamera() {
-  trk.request = null;
-  $('camBtn').disabled = false;
-  $('camLabel').textContent = 'Main dengan kamera';
-  trk.on = false;
-  if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
+  trk.stop();
   body.ok = false; hands.forEach(h => h.vis = false);
-}
-async function feed(request) {
-  if (!trk.on || request !== trk.request) return;
-  if (!trk.busy && video.readyState >= 2) {
-    trk.busy = request;
-    try { await trk.pose.send({image: video}); } catch (e) {}
-    trk.busy = false;
-  }
-  if (request === trk.request) requestAnimationFrame(() => feed(request));
 }
 function toScreen(l) {
   const x = clamp((0.5 - l.x) * 1.35 + 0.5, 0, 1), y = clamp((l.y - 0.45) * 1.3 + 0.5, 0, 1);
   return [x * W, y * H];
 }
 function gain() { return save.level ? 2.3 : 2.7; } // how far the basket moves for one step; more help for the little ones
-function onPose(r) {
-  const L = r.poseLandmarks;
+function onPose(L) {
   drawMirror(L);
   if (!L) { body.ok = false; hands.forEach(h => h.vis = false); return; }
   const ls = L[11], rs = L[12];
@@ -302,7 +232,7 @@ function onPose(r) {
     if (!h.vis) { h.x = x; h.y = y; }
     h.x += (x - h.x) * 0.7; h.y += (y - h.y) * 0.7; h.vis = true;
   });
-  if (body.ok) { if (!trk.seen || performance.now() - trk.seen > 400) trk.seenSince = performance.now(); trk.seen = performance.now(); }
+  return body.ok;
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -471,43 +401,61 @@ function drawBasket() {
 }
 
 /* ---------- fruit, bees and butterflies ---------- */
-const KINDS = [
-  {name: 'apple', col: '#e8413c', hi: '#ff9a96'},
-  {name: 'pear', col: '#b7d930', hi: '#e4f59a'},
-  {name: 'orange', col: '#ffa01c', hi: '#ffd08a'},
-  {name: 'plum', col: '#8e5bd8', hi: '#c4a2f2'},
-  {name: 'cherry', col: '#d81b47', hi: '#ff8aa4'}
-];
+const WARNA = {apel:'#e8413c', pisang:'#ffd633', jeruk:'#ffa01c', stroberi:'#f0304f', anggur:'#8e5bd8', semangka:'#ff5a6b', nanas:'#f2b430', ceri:'#d81b47', manggis:'#7b3470', lemon:'#f7e04a'};
+// Gaya jatuh: jarak mendatar dari titik jatuh. p berjalan 0 sampai 1, dan di akhir selalu 0.
+const segitiga = p => Math.abs((p + .25) % 1 - .5) * 4 - 1;
+const GAYA = {lurus:() => 0, angin:p => 1 - Math.sin(Math.min(1, p) * Math.PI / 2) ** 2, daun:p => Math.sin(p * 9.42) * .5 * (1.1 - p * .5), pusar:p => Math.sin(p * 18.85) * .28, zigzag:p => -segitiga(p * 2.5) * .42 * (p < .9 ? 1 : (1 - p) * 10), pantul:p => p < .42 ? 1 : 1 - Math.min(1, (p - .42) / .5), belok:p => Math.sin(p * 6.283) * .62};
+// Jebakan: kecepatan jatuh, ayunan, dan peringatannya
+const JEBAK = {lebah:[1, .05, 'Hindari lebah!'], durian:[.78, 0, 'Awas durian!'], laba:[1.12, 0, 'Awas laba-laba!'], busuk:[1, .02, 'Awas buah busuk!'], ulat:[1.1, .07, 'Awas ulat!']};
+const FORMASI = [[.2,.35,.5,.65,.8,.65], [.8,.65,.5,.35,.2,.35], [.25,.7,.3,.75,.35,.8], [.18,.82,.18,.82,.5,.18], [.5,.3,.7,.2,.8,.5], [.5,.72,.82,.6,.35,.2], [.8,.6,.8,.5,.2,.4]];
+// Serangga: lama terbang dikali, sebutan, warna
+const TERBANG = {kupu:[1, 'Sentuh kupu-kupu!', '#ff5fa2'], capung:[.95, 'Sentuh capungnya!', '#28b8c9'], kepik:[1.1, 'Sentuh kepiknya!', '#e8413c'], kolibri:[1.1, 'Sentuh kolibrinya!', '#2fb463'], kunang:[1.2, 'Sentuh kunang-kunangnya!', '#ffd23f']};
+const ambilBuah = kantong(BUAH), ambilPesan = kantong(BUAH), ambilGaya = kantong(Object.keys(GAYA).slice(1)), ambilJebak = kantong(Object.keys(JEBAK)), ambilFormasi = kantong(FORMASI), ambilTerbang = kantong(Object.keys(TERBANG));
+let pesan = null, pesanKe = -1, formasi = null, urut = 0, jebakTerakhir = false, beruntun = 0;
 let items = [], butterflies = [], parts = [], floats = [], score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1;
 let spawnT = 0, butterT = 0, streak = 0, lastX = 0.5;
+function jatuhkan(fx, isi) {
+  const gaya = isi.gaya || 'lurus', jauh = (fx > .5 ? -1 : 1) * (gaya === 'angin' || gaya === 'pantul' ? .27 : .24);
+  const it = {start:fx, wind:0, gaya, jauh, y:canopyY + 10 * S, t:0, state:'wiggle', kind:isi.bee ? null : {col:WARNA[isi.buah]}, spin:R() * TAU, vx:0, vy:0, laju:1, ...isi};
+  it.x = tempat(it, 0) * W; items.push(it);
+  return it;
+}
+function tempat(it, p) { return clamp(it.start + GAYA[it.gaya](clamp(p, 0, 1)) * it.jauh, .05, .95); }
 function spawn() {
   const L = LV[save.level], hw = halfW() / W;
   let fx = 0.5;
-  const bx = basket.x / W;
+  const bx = basket.x / W, m = coach.mode;
   for (let i = 0; i < 8; i++) { fx = lerp(0.1 + hw * 0.5, 0.9 - hw * 0.5, R()); if (Math.abs(fx - bx) > L.far && Math.abs(fx - lastX) > 0.12) break; }
   if (Math.abs(fx - bx) < hw + 0.04) fx = bx > 0.5 ? 0.18 : 0.82;
-  const m = coach.mode;
-  const bee = m===2 ? turn%2===0 : m===0 && R()<L.bees && score>2;
-  const gold = !bee && (m===1 ? turn%2===0 : R()<L.gold);
-  if(m===2 && bee) fx=bx;
-  if(m===5) fx=[.23,.77,.5,.78,.22,.5][turn%6];
+  if (m === 1) {
+    // Dua atau tiga buah berbeda jatuh bersama. Pesanan berganti tiap dua tangkapan.
+    if (!pesan || done - pesanKe >= 2) { pesan = ambilPesan(); pesanKe = done; coach.say('Bo mau ' + pesan + '!', {priority:2, ttl:2000}); }
+    const tempatnya = save.level ? [.16, .5, .84] : [.22, .78], isi = [pesan];
+    while (isi.length < tempatnya.length) { const b = BUAH[Math.floor(R() * BUAH.length)]; if (!isi.includes(b)) isi.push(b); }
+    for (let i = isi.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [isi[i], isi[j]] = [isi[j], isi[i]]; }
+    isi.forEach((buah, i) => jatuhkan(tempatnya[i], {buah, umpan:buah !== pesan}));
+    turn++; bo.tx = R() < .5 ? .36 : .64; bo.shake = .5; sfx.rustle(); return;
+  }
+  let bee = m === 2 ? turn === 0 || R() < .52 : m === 0 && score > 3 && R() < (save.level ? .2 : .13);
+  if (m === 2 && beruntun >= 2) bee = !jebakTerakhir;
+  beruntun = bee === jebakTerakhir ? beruntun + 1 : 1; jebakTerakhir = bee;
+  if (m === 5) { if (!streak || !formasi || urut >= formasi.length) { formasi = ambilFormasi(); urut = 0; } fx = clamp(formasi[urut++], .1 + hw * .5, .9 - hw * .5); }
+  if (m === 2 && bee && R() < .75) fx = clamp(bx, .12, .88);
   turn++; lastX = fx;
-  // Choose the landing point first. Gusts used to funnel fruit into an idle basket.
-  const wind = m===4 ? (fx>.5 ? .27 : -.27) : 0;
-  fx -= wind;
-  items.push({x: fx * W, start:fx, wind, y: canopyY + 10 * S, t: 0, state: 'wiggle', kind: bee ? null : KINDS[(R() * KINDS.length) | 0], bee, gold, spin: R() * TAU, vx: 0, vy: 0});
-  bo.tx = fx; bo.shake = 0.5; sfx.rustle();
+  if (bee) { const rupa = ambilJebak(); jatuhkan(fx, {bee:rupa, laju:JEBAK[rupa][0]}); }
+  else jatuhkan(fx, {buah:ambilBuah(), gold:R() < L.gold, gaya:m === 4 || (m === 0 && turn > 4 && R() < .35) || (m === 5 && save.level && R() < .3) ? ambilGaya() : 'lurus'});
+  bo.tx = tempat(items[items.length - 1], 0); bo.shake = 0.5; sfx.rustle();
 }
 function spawnButterfly() {
-  const fromLeft = R() < 0.5, L = LV[save.level];
-  butterflies.push({x0: fromLeft ? -0.08 : 1.08, x1: fromLeft ? 1.08 : -0.08, y: 0.36 + R() * 0.16, t: 0, T: L.butterT, ph: R() * TAU, col: ['#ff5fa2', '#4fc3f7', '#ffd23f'][(R() * 3) | 0], gone: false});
-  if (coach.mode===3 || turn<6) coach.say('Sentuh kupu-kupu!',{ttl:1600});
+  const fromLeft = R() < 0.5, L = LV[save.level], rupa = ambilTerbang(), [lama, sebut, warna] = TERBANG[rupa];
+  butterflies.push({rupa, x0: fromLeft ? -0.08 : 1.08, x1: fromLeft ? 1.08 : -0.08, y: 0.36 + R() * 0.16, t: 0, T: L.butterT * lama, ph: R() * TAU, col: rupa === 'kupu' ? ['#ff5fa2', '#4fc3f7', '#ffd23f'][(R() * 3) | 0] : warna, gone: false});
+  if (coach.mode===3 || turn<6) coach.say(sebut,{ttl:1600});
 }
 function itemR() { return (save.level ? 26 : 30) * S; }
 function nextTarget() {
   if (coach.mode === 3) return;
   return items.find(it => (it.state === 'wiggle' || it.state === 'fall') &&
-    it.y < rimY && (coach.mode !== 1 || it.gold));
+    it.y < rimY && !it.umpan);
 }
 function updateItems(dt) {
   const L = LV[save.level], hw = halfW(), r = itemR();
@@ -521,14 +469,14 @@ function updateItems(dt) {
     it.t += dt;
     if (it.state === 'wiggle') { if (it.t >= L.wiggle) { it.state = 'fall'; it.t = 0; } continue; }
     if (it.state === 'fall') {
-      const y0 = canopyY + 10 * S, d = groundY - y0, k = it.t / L.fall, prevY = it.y;
+      const y0 = canopyY + 10 * S, d = groundY - y0, k = it.t / (L.fall * it.laju), prevY = it.y;
       it.y = y0 + d * k * k * 0.85 + d * 0.15 * k; // starts gently, then speeds up
-      if (!it.bee) it.x = (it.start + it.wind * Math.sin(Math.min(1,k/.895)*Math.PI/2)**2)*W;
-      if (it.bee) it.x += Math.sin(now * 6 + it.spin) * 40 * S * dt;
+      if (!it.bee) it.x = tempat(it, k / .895) * W;
+      else { const p = Math.min(1, k / .895); it.x = (it.start + Math.sin(p * 18.85) * JEBAK[it.bee][1] * (1 - p)) * W; if (it.bee === 'laba') it.y += Math.sin(p * 25.13) * 26 * S * (1 - p); }
       const delta = (it.start+it.wind)*W-basket.x;
       if (it === target && !it.told && k > .14 && helpIn<=0) {
         it.told=true;
-        const cue = it.bee ? 'Hindari lebah!' : Math.abs(delta)>hw*.85 ? (delta<0?'Ke kiri!':'Ke kanan!') : 'Tetap di sini!';
+        const cue = it.bee ? JEBAK[it.bee][2] : Math.abs(delta)>hw*.85 ? (delta<0?'Ke kiri!':'Ke kanan!') : 'Tetap di sini!';
         coach.say(cue,{priority:2,ttl:L.fall*690});
         helpIn=1;
       }
@@ -538,7 +486,8 @@ function updateItems(dt) {
       }
       if (it.y >= groundY - r * 0.6) {
         it.state = 'land'; it.t = 0; it.y = groundY - r * 0.6; it.vy = -260 * S; it.vx = (it.x < basket.x ? -1 : 1) * 60 * S;
-        if (it.bee) { it.state = 'away'; it.vy = -220 * S; }
+        if (it.bee === 'lebah') { it.state = 'away'; it.vy = -220 * S; }
+        else if (it.bee || it.umpan) sfx.plop();
         else {
           sfx.plop(); streak = 0; safe=false; bo.mood = -1; bo.moodT = 0.8;
           if (coach.mode!==3 && ++misses%2===0) coach.say('Coba lagi!',{priority:0,ttl:1050});
@@ -579,15 +528,16 @@ function caught(it) {
     items.push(Object.assign(it, {state: 'away', t: 0, vy: -240 * S, y: rimY - 20 * S}));
     return;
   }
+  if (it.umpan) { sfx.plop(); addScore(1, it.x, rimY - 60 * S, '#3a2316'); coach.say('Bo mau ' + pesan + '!', {ttl:1300}); return; }
   streak++;
   const n = it.gold ? 3 : 1, bonus = streak % 5 === 0 ? 2 : 0;
   addScore(n + bonus, it.x, rimY - 60 * S, it.gold ? '#c27a00' : '#3a2316');
   const mode=coach.mode;
   if (mode===0) coach.progress(score);
-  if ((mode===1 && it.gold) || (mode===2 && safe) || mode===4) coach.progress(++done);
+  if (mode===1 || (mode===2 && safe) || mode===4) coach.progress(++done);
   if (mode===5) coach.progress(streak);
   if (misses || streak%4===0) coach.say('Bagus!',{priority:0,ttl:950});
-  misses=0; safe=false;
+  misses=0; // safe tetap menyala sampai kena jebakan atau buah jatuh
   coach.fx(it.x,rimY,it.gold?'#ffdb47':it.kind.col);
   basket.bounce = 1;
   if (it.gold) { sfx.gold(); burst(it.x, rimY, '#ffd23f', 24); } else { sfx.catch(streak); burst(it.x, rimY, it.kind.col, 10); }
@@ -601,8 +551,13 @@ function pointerTips() {
   return [];
 }
 function butterPos(b) {
-  const k = b.t / b.T;
-  return {x: lerp(b.x0, b.x1, k) * W, y: (b.y + Math.sin(b.t * 2.2 + b.ph) * 0.05) * H};
+  let k = b.t / b.T, dy = Math.sin(b.t * 2.2 + b.ph) * .05;
+  if (b.rupa === 'capung') { const n = k * 4, f = n % 1; k = (Math.floor(n) + Math.min(1, f * 2.2) ** 2) / 4; dy = Math.sin(Math.floor(n) * 2.4 + b.ph) * .08; } // melesat, lalu berhenti
+  else if (b.rupa === 'kepik') dy = -.12 * Math.sin(k * Math.PI) + .04;
+  else if (b.rupa === 'kolibri') { k = k < .3 ? k * 1.5 : k > .7 ? 1 - (1 - k) * 1.5 : .45 + (k - .3) * .25; dy = Math.sin(b.t * 5) * .02; } // melayang di tengah
+  else if (b.rupa === 'kunang') { dy = Math.sin(k * 18.85) * .09; k += Math.cos(k * 18.85) * .05 - .05; }
+  if (b.rupa === 'capung' && b.ly !== undefined) b.ly += (dy - b.ly) * .12; else b.ly = dy;
+  return {x: lerp(b.x0, b.x1, k) * W, y: (b.y + b.ly) * H};
 }
 function drawFruit(it, active) {
   const r = itemR();
@@ -612,7 +567,7 @@ function drawFruit(it, active) {
     ctx.save(); ctx.globalAlpha=.94;
     ctx.strokeStyle=it.bee?'#ce2f32':it.gold?'#f6a911':'#188854';
     ctx.lineWidth=3*S; ctx.lineCap='round';
-    if (it.wind || misses || turn<=4 || it.bee) {
+    if (it.gaya !== 'lurus' || misses || turn<=4 || it.bee) {
       ctx.setLineDash([3*S,13*S]);ctx.beginPath();ctx.moveTo(x,y);
       ctx.quadraticCurveTo(tx,(rimY+y)*.43,tx,rimY);ctx.stroke();ctx.setLineDash([]);
     }
@@ -632,20 +587,10 @@ function drawFruit(it, active) {
   if (it.state === 'wiggle') x += Math.sin(it.t * 30) * 4 * S;
   const fade = it.state === 'land' ? clamp(1.4 - it.t, 0, 1) : 1;
   ctx.save(); ctx.globalAlpha = fade;
-  if (it.bee) { drawBee(x, y, r); ctx.restore(); return; }
-  const col = it.gold ? '#ffd23f' : it.kind.col, hi = it.gold ? '#fff3b0' : it.kind.hi;
-  ctx.translate(x, y); if (it.state !== 'wiggle') ctx.rotate(Math.sin(now * 3 + it.spin) * 0.3);
-  if (it.kind && it.kind.name === 'pear' && !it.gold) { ctx.fillStyle = col; circle(0, r * 0.25, r); ctx.fill(); circle(0, -r * 0.45, r * 0.65); ctx.fill(); }
-  else if (it.kind && it.kind.name === 'cherry' && !it.gold) {
-    ctx.strokeStyle = '#3f8a2e'; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.moveTo(-r * 0.45, 0); ctx.quadraticCurveTo(0, -r * 1.4, 0, -r * 1.4); ctx.moveTo(r * 0.45, r * 0.1); ctx.quadraticCurveTo(0, -r * 1.4, 0, -r * 1.4); ctx.stroke();
-    ctx.fillStyle = col; circle(-r * 0.45, r * 0.2, r * 0.6); ctx.fill(); circle(r * 0.45, r * 0.3, r * 0.6); ctx.fill();
-  } else { ctx.fillStyle = col; circle(0, 0, r); ctx.fill(); }
-  ctx.fillStyle = hi; oval(-r * 0.35, -r * 0.3, r * 0.28, r * 0.16, -0.6); ctx.fill();
-  if (!it.kind || it.kind.name !== 'cherry' || it.gold) {
-    ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 4 * S; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, -r * (it.kind && it.kind.name === 'pear' ? 1.05 : 0.85)); ctx.lineTo(r * 0.1, -r * 1.25); ctx.stroke();
-    ctx.fillStyle = '#3fae5e'; oval(r * 0.35, -r * 1.1, r * 0.35, r * 0.15, -0.5); ctx.fill();
-  }
-  if (it.gold) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3 * S; circle(0, 0, r * 1.35 + Math.sin(now * 8) * 3 * S); ctx.stroke(); }
+  if (it.bee) { drawJebak(it, x, y, r); ctx.restore(); return; }
+  ctx.translate(x, y); if (it.state !== 'wiggle') ctx.rotate(it.gaya === 'pusar' ? now * 6 : Math.sin(now * 3 + it.spin) * 0.3);
+  gambarBuah(ctx, it.buah, 0, 0, r * 1.2);
+  if (it.gold) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3 * S; circle(0, 0, r * 1.45 + Math.sin(now * 8) * 3 * S); ctx.stroke(); }
   ctx.restore();
   // a soft shadow on the grass shows where it will land
   if (it.state === 'fall' || it.state === 'wiggle') {
@@ -662,24 +607,63 @@ function drawBee(x, y, r) {
   ctx.restore();
   ctx.fillStyle = '#3a2316'; circle(x - r * 0.75, y - r * 0.1, r * 0.12); ctx.fill();
 }
+function mata(x, y, r) { ctx.fillStyle = '#fff'; circle(x, y, r); ctx.fill(); ctx.fillStyle = '#251a1f'; circle(x, y, r * .55); ctx.fill(); }
+function drawJebak(it, x, y, r) {
+  if (it.bee === 'lebah') { drawBee(x, y, r); return; }
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  if (it.bee === 'laba' && it.state !== 'land') { ctx.strokeStyle = '#ffffffd0'; ctx.lineWidth = 2.5 * S; ctx.beginPath(); ctx.moveTo(x, canopyY); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.translate(x, y); ctx.scale(r, r);
+  if (it.bee === 'durian') {
+    ctx.fillStyle = '#7d8a1f'; ctx.beginPath(); for (let i = 0; i <= 32; i++) { const a = i * TAU / 32, q = i % 2 ? 1.28 : .98; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.fill();
+    ctx.fillStyle = '#b5b83a'; circle(0, 0, .94); ctx.fill(); ctx.fillStyle = '#7d8a1f'; for (const [a, b] of [[-.45, .5], [0, .6], [.45, .5], [-.55, -.45], [0, -.65], [.55, -.45]]) { ctx.beginPath(); ctx.moveTo(a - .14, b + .1); ctx.lineTo(a, b - .16); ctx.lineTo(a + .14, b + .1); ctx.fill(); }
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = .2; ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(0, -1.4); ctx.stroke(); mata(-.32, -.05, .2); mata(.32, -.05, .2);
+    ctx.strokeStyle = '#3a3f10'; ctx.lineWidth = .09; ctx.beginPath(); ctx.moveTo(-.55, -.38); ctx.lineTo(-.2, -.25); ctx.moveTo(.55, -.38); ctx.lineTo(.2, -.25); ctx.stroke();
+  } else if (it.bee === 'laba') {
+    ctx.strokeStyle = '#3a2350'; ctx.lineWidth = .13; ctx.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { ctx.moveTo(s * .4, 0); ctx.quadraticCurveTo(s * 1.15, -.75 + i * .36, s * 1.3, -.2 + i * .38 + Math.sin(now * 8 + i) * .08); } ctx.stroke();
+    ctx.fillStyle = '#6a3fa0'; circle(0, 0, .8); ctx.fill(); ctx.fillStyle = '#9a6dd0'; oval(-.25, -.35, .25, .15, -.5); ctx.fill(); mata(-.25, 0, .21); mata(.25, 0, .21);
+  } else if (it.bee === 'busuk') {
+    ctx.fillStyle = '#6b5a35'; oval(-.28, .08, .65, .85); ctx.fill(); oval(.28, .08, .65, .8); ctx.fill(); ctx.fillStyle = '#4a3a20'; oval(.35, .3, .28, .2, .4); ctx.fill(); oval(-.4, -.1, .2, .16); ctx.fill();
+    ctx.strokeStyle = '#8fae3a'; ctx.lineWidth = .11; for (let i = -1; i <= 1; i++) { ctx.beginPath(); for (let j = 0; j <= 6; j++) ctx.lineTo(i * .5 + Math.sin(j + now * 5 + i) * .13, -.95 - j * .13); ctx.stroke(); }
+    ctx.fillStyle = '#1d1a1f'; for (let i = 0; i < 2; i++) { circle(Math.cos(now * 5 + i * 3) * 1.25, -.3 + Math.sin(now * 7 + i * 3) * .5, .09); ctx.fill(); }
+  } else {
+    for (let i = 4; i >= 0; i--) { ctx.fillStyle = i % 2 ? '#7ac943' : '#9be05c'; circle((i - 2) * .52, Math.sin(now * 7 + i) * .16, i ? .42 : .5); ctx.fill(); }
+    const hy = Math.sin(now * 7) * .16; mata(-1.18, hy - .1, .16); mata(-.9, hy - .1, .16); ctx.strokeStyle = '#4b7d24'; ctx.lineWidth = .08; ctx.beginPath(); ctx.moveTo(-1.2, hy - .45); ctx.lineTo(-1.35, hy - .8); ctx.moveTo(-.9, hy - .45); ctx.lineTo(-.8, hy - .8); ctx.stroke();
+  }
+  ctx.restore();
+}
 function drawButterfly(b) {
-  const p = b.gone ? {x: b.gx, y: b.gy - (b.t - b.goneT) * 120 * S} : butterPos(b), s = S * 1.2, f = Math.abs(Math.sin(now * 12));
+  const p = b.gone ? {x: b.gx, y: b.gy - (b.t - b.goneT) * 120 * S} : butterPos(b), s = S * 1.2, f = Math.abs(Math.sin(now * (b.rupa === 'kupu' ? 12 : 30))), arah = b.x1 > b.x0 ? 1 : -1;
   ctx.save(); ctx.translate(p.x, p.y); ctx.globalAlpha = b.gone ? clamp(1 - (b.t - b.goneT) / 0.6, 0, 1) : 1;
   // a glow so it is easy to spot
   ctx.fillStyle = 'rgba(255,255,255,.35)'; circle(0, 0, 48 * s); ctx.fill();
   ctx.fillStyle = b.col;
-  oval(-18 * s * (0.3 + f * 0.7), -10 * s, 20 * s * (0.3 + f * 0.7), 16 * s, -0.4); ctx.fill();
-  oval(18 * s * (0.3 + f * 0.7), -10 * s, 20 * s * (0.3 + f * 0.7), 16 * s, 0.4); ctx.fill();
-  oval(-12 * s * (0.3 + f * 0.7), 10 * s, 13 * s * (0.3 + f * 0.7), 11 * s, 0.4); ctx.fill();
-  oval(12 * s * (0.3 + f * 0.7), 10 * s, 13 * s * (0.3 + f * 0.7), 11 * s, -0.4); ctx.fill();
-  ctx.fillStyle = '#3a2316'; oval(0, 0, 4 * s, 16 * s); ctx.fill();
-  ctx.strokeStyle = '#3a2316'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(-2 * s, -14 * s); ctx.lineTo(-8 * s, -24 * s); ctx.moveTo(2 * s, -14 * s); ctx.lineTo(8 * s, -24 * s); ctx.stroke();
+  if (b.rupa === 'kupu') {
+    oval(-18 * s * (0.3 + f * 0.7), -10 * s, 20 * s * (0.3 + f * 0.7), 16 * s, -0.4); ctx.fill();
+    oval(18 * s * (0.3 + f * 0.7), -10 * s, 20 * s * (0.3 + f * 0.7), 16 * s, 0.4); ctx.fill();
+    oval(-12 * s * (0.3 + f * 0.7), 10 * s, 13 * s * (0.3 + f * 0.7), 11 * s, 0.4); ctx.fill();
+    oval(12 * s * (0.3 + f * 0.7), 10 * s, 13 * s * (0.3 + f * 0.7), 11 * s, -0.4); ctx.fill();
+    ctx.fillStyle = '#3a2316'; oval(0, 0, 4 * s, 16 * s); ctx.fill();
+    ctx.strokeStyle = '#3a2316'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(-2 * s, -14 * s); ctx.lineTo(-8 * s, -24 * s); ctx.moveTo(2 * s, -14 * s); ctx.lineTo(8 * s, -24 * s); ctx.stroke();
+  } else {
+    ctx.scale(s * arah, s); const sayap = (x, y, a, b, r) => { oval(x, y, a, b * (.45 + f * .55), r); ctx.fill(); };
+    if (b.rupa === 'capung') { ctx.fillStyle = '#d6fbffcc'; sayap(-2, -17, 9, 25, -.35); sayap(12, -17, 9, 25, .3); sayap(-2, 15, 8, 20, .35); sayap(12, 15, 8, 20, -.3); ctx.fillStyle = b.col; ctx.beginPath(); ctx.roundRect(-40, -4, 58, 8, 4); ctx.fill(); circle(20, 0, 9); ctx.fill(); mata(23, -5, 5.5); mata(23, 5, 5.5); }
+    else if (b.rupa === 'kepik') { ctx.fillStyle = '#ffffffb0'; sayap(-16, -16, 11, 22, -.9); sayap(4, -20, 11, 22, .1); ctx.fillStyle = '#2b2024'; circle(20, 2, 11); ctx.fill(); ctx.fillStyle = b.col; oval(0, 2, 24, 19); ctx.fill(); ctx.fillStyle = '#2b2024'; for (const [a, c] of [[-10, -6], [5, -7], [-3, 6], [11, 5], [-15, 6]]) { circle(a, c, 4); ctx.fill(); } mata(23, -2, 4.5); }
+    else if (b.rupa === 'kolibri') { ctx.fillStyle = '#1b7f4e'; ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(-42, 16); ctx.lineTo(-36, 2); ctx.fill(); ctx.fillStyle = b.col; oval(0, 3, 21, 12, -.35); ctx.fill(); circle(18, -10, 10); ctx.fill(); ctx.fillStyle = '#ff5a7a'; oval(14, -1, 9, 6, -.6); ctx.fill(); ctx.fillStyle = '#8ef0bb'; sayap(-6, -17, 10, 26, -.4); ctx.strokeStyle = '#3a2316'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(27, -11); ctx.lineTo(47, -14); ctx.stroke(); mata(21, -12, 4); }
+    else { const g = ctx.createRadialGradient(-12, 4, 1, -12, 4, 44); g.addColorStop(0, '#fff68a'); g.addColorStop(1, '#fff68a00'); ctx.fillStyle = g; circle(-12, 4, 30 + 14 * Math.abs(Math.sin(now * 3))); ctx.fill(); ctx.fillStyle = '#ffffffb8'; sayap(-6, -14, 9, 20, -.5); sayap(5, -15, 9, 20, .2); ctx.fillStyle = '#5b3b2a'; oval(4, 2, 17, 9); ctx.fill(); ctx.fillStyle = '#ffe94d'; circle(-13, 4, 11); ctx.fill(); ctx.fillStyle = '#e2583a'; circle(20, 0, 8); ctx.fill(); mata(23, -2, 4); }
+  }
   ctx.restore();
+}
+function drawPesan() { // balon pikiran Bo
+  if (coach.mode !== 1 || !pesan || state !== 'play') return;
+  const r = Math.max(25, 42 * S), x = clamp(bo.x * W + 92 * S, r * 1.6, W - r * 1.6), y = Math.max(canopyY + 4 * S, 120);
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 4 * S;
+  circle(x - r * 1.25, y + r * .95, r * .17); ctx.fill(); circle(x - r * .95, y + r * .95, r * .26); ctx.fill(); circle(x, y, r * 1.35); ctx.fill(); ctx.stroke();
+  gambarBuah(ctx, pesan, x, y, r * .85); ctx.restore();
 }
 function drawHands() {
   if (coach.mode===5) {
-    for(let i=0;i<5;i++) {
-      const x=basket.x+(i-2)*halfW()*.29;
+    for(let i=0;i<6;i++) {
+      const x=basket.x+(i-2.5)*halfW()*.26;
       ctx.fillStyle='#66341b';circle(x,groundY-25*S,12*S);ctx.fill();
       if(i<streak) star(x,groundY-25*S,10*S,now,'#ffe44d');
     }
@@ -715,10 +699,10 @@ function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle(
 function resetRound() { items = []; butterflies = []; basket.pile = []; score = 0; streak = 0; $('scoreN').textContent = 0; basket.x = basket.tx = W / 2; bo.mood = 0; }
 function goMenu() {
   coach.menu();
-  state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; resetRound();
+  state = 'menu'; show('start'); trk.pesan(''); stopCamera(); inputMode = 'none'; resetRound();
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; body.cx = null; }
+function goFind() { inputMode = 'camera'; coach.find(); state = 'find'; show('find'); body.cx = null; }
 function goCount() { coach.reset(); resetGoal(); state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRound(); }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.4; butterT = coach.mode===3 ? .2 : LV[save.level].butterEvery * 0.6; }
 function goEnd() {
@@ -733,7 +717,6 @@ function goEnd() {
   if (!calm.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22); }, k * 200);
   bo.mood = 1; bo.moodT = 3;
 }
-$('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
 $('mouseBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'mouse'; goCount(); };
 $('findMouse').onclick = () => { stopCamera(); inputMode = 'mouse'; goCount(); };
 $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
@@ -743,7 +726,6 @@ $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
 window.addEventListener('resize', resize);
-window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
 let last = performance.now();
@@ -755,9 +737,7 @@ function frame(t) {
   if (world) draw3d(dt); else ctx.drawImage(bg, 0, 0, W, H);
 
   if (state === 'find') {
-    const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'Terlihat! Tahan sebentar…' : 'Mundur sedikit dan berdiri di tengah.';
-    if (since > 1500) goCount();
+    if (trk.cari('Mundur sedikit dan berdiri di tengah.', 'Terlihat! Tahan sebentar…', 1500)) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
@@ -767,7 +747,7 @@ function frame(t) {
   if (state === 'count' || state === 'play') updateBasket(dt);
   if (state === 'play') {
     tLeft -= dt; music(dt);
-    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = coach.mode===3 ? 4 : coach.mode===2 ? L.every*1.23 : L.every * (0.9 + R() * 0.2); }
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = coach.mode===3 ? 4 : coach.mode===1 ? L.every*1.5 : coach.mode===2 ? L.every*1.23 : L.every * (0.9 + R() * 0.2); }
     butterT -= dt; if ((coach.mode===0 || coach.mode===3) && butterT <= 0) { spawnButterfly(); butterT = coach.mode===3 ? L.butterT*.84 : L.butterEvery * (0.8 + R() * 0.4); }
     updateItems(dt);
     if (tLeft <= 0) goEnd();
@@ -780,7 +760,7 @@ function frame(t) {
   if (state !== 'menu') drawBasket();
   const target = nextTarget();
   items.forEach(it => drawFruit(it, it === target));
-  butterflies.forEach(drawButterfly);
+  butterflies.forEach(drawButterfly); drawPesan();
 
   // Keep the ladybird timer clear of the controls on narrow screens.
   if (state === 'play' || state === 'end') {
@@ -822,6 +802,7 @@ function start(data) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 bukaDunia('kebun', d => { dn = d; layout3d(); });
+if (location.search === '?uji') window.__uji = {coach, save, GAYA, get s() { return {state, items, butterflies:butterflies.map(b => ({...b, p:butterPos(b)})), basket, score, done, streak, pesan, formasi, rimY}; }};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

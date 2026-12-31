@@ -1,251 +1,391 @@
+// Dibuat oleh tools/game-3d/suara/kemas.mjs. Suaranya buatan AI (VoxCPM2), bukan rekaman orang.
+// Tiap kalimat: [mulai, panjang] dalam byte.
 const suara = {
- "Lompat!": [
-  0,
-  0.7581
- ],
- "Menunduk!": [
-  0.9081,
-  0.6703
- ],
- "Belok kanan!": [
-  1.7285,
-  0.9543
- ],
- "Belok kiri!": [
-  2.8327,
-  0.9529
- ],
- "Ke tengah!": [
-  3.9356,
-  0.7299
- ],
- "Tetap di sini!": [
-  4.8155,
-  0.9934
- ],
- "Ke kiri!": [
-  5.9589,
-  0.7163
- ],
- "Ke kanan!": [
-  6.8252,
-  0.8451
- ],
- "Pukul!": [
-  7.8203,
-  0.6917
- ],
- "Angkat tangan!": [
-  8.6621,
-  0.9709
- ],
- "Turunkan tangan!": [
-  9.783,
-  1.1504
- ],
- "Biarkan lewat!": [
-  11.0833,
-  0.9698
- ],
- "Ayun cepat!": [
-  12.2031,
-  0.814
- ],
- "Ikuti lingkarannya!": [
-  13.1671,
-  1.2965
- ],
- "Angkat kedua tangan tinggi-tinggi!": [
-  14.6136,
-  2.0564
- ],
- "Jongkok perlahan!": [
-  16.8201,
-  1.249
- ],
- "Angkat satu tangan!": [
-  18.2191,
-  1.3113
- ],
- "Miringkan badan!": [
-  19.6803,
-  1.2894
- ],
- "Angkat satu kaki!": [
-  21.1197,
-  1.2514
- ],
- "Tahan!": [
-  22.5212,
-  0.7885
- ],
- "Tunggu dulu!": [
-  23.4596,
-  0.9018
- ],
- "Angkat tangan kiri!": [
-  24.5114,
-  1.2467
- ],
- "Miring ke kiri!": [
-  25.9081,
-  1.0971
- ],
- "Lepaskan!": [
-  27.1552,
-  0.8559
- ],
- "Berdiri tegak dulu!": [
-  28.1611,
-  1.3501
- ],
- "Bagus!": [
-  29.6612,
-  0.7362
- ],
- "Hebat!": [
-  30.5474,
-  0.7113
- ],
- "Coba lagi!": [
-  31.4087,
-  0.7904
- ],
- "Target tercapai!": [
-  32.3491,
-  1.2426
- ],
- "Hebat! Target tercapai!": [
-  33.7416,
-  1.5505
- ],
- "Usaha yang bagus! Ayo coba lagi!": [
-  35.4421,
-  1.8215
- ],
- "Kembali ke tengah kamera.": [
-  37.4136,
-  1.5291
- ],
- "Hindari lebah!": [
-  39.0928,
-  0.9611
- ],
- "Ambil yang emas!": [
-  40.2039,
-  1.1344
- ],
- "Pecahkan yang bercahaya!": [
-  41.4883,
-  1.5915
- ],
- "Sentuh pasangannya!": [
-  43.2298,
-  1.3177
- ],
- "Angkat tangan kanan!": [
-  44.6974,
-  1.884
- ],
- "Miring ke kanan!": [
-  46.7314,
-  1.6022
- ],
- "Pilih kiri atau kanan!": [
-  48.4837,
-  1.9688
- ],
- "Letakkan tangan di samping telinga!": [
-  50.6025,
-  2.8102
- ],
- "Giliranmu!": [
-  53.5627,
-  1.17
- ],
- "Tahan spasi atau sentuh layar!": [
-  54.8827,
-  2.4467
- ],
- "Arahkan raket ke lingkaran.": [
-  57.4794,
-  1.7428
- ],
- "Pukul bergantian ke kiri dan kanan.": [
-  59.3722,
-  2.1193
- ],
- "Tiru gerakan hewan dan tahan!": [
-  61.6415,
-  1.853
- ],
- "Rentangkan tangan, lalu turunkan!": [
-  63.6445,
-  2.0892
- ],
- "Ingat gerakannya!": [
-  65.8838,
-  1.2244
- ],
- "Tangkap buah emas yang bercahaya.": [
-  67.2582,
-  2.0438
- ],
- "Hindari lebah, lalu tangkap buahnya.": [
-  69.4519,
-  2.1677
- ],
- "Sentuh kupu-kupu yang terbang.": [
-  71.7696,
-  1.8024
- ],
- "Pecahkan dua gelembung yang terhubung.": [
-  73.7221,
-  2.3287
- ],
- "Tekuk lutut, lalu lompat kecil!": [
-  76.2008,
-  1.8556
- ],
- "Pukul bintang, hindari tanda silang.": [
-  78.2063,
-  2.8442
- ],
- "Ayun cepat saat bola mendekat.": [
-  81.2005,
-  2.3789
- ],
- "Ikuti buah yang tertiup angin.": [
-  83.7295,
-  2.4959
- ],
- "Tunggu hijau, lalu pecahkan gelembung.": [
-  86.3754,
-  3.1073
- ],
- "Rentangkan tangan!": [
-  89.6327,
-  0.9652
- ],
- "Tangkap buahnya!": [
-  90.7479,
-  1.0435
- ],
- "Sentuh kupu-kupu!": [
-  91.9413,
-  0.9837
- ],
- "Pecahkan gelembung!": [
-  93.075,
-  1.4588
- ],
- "Hindari rintangan!": [
-  94.6838,
-  0.8962
- ],
- "Tunggu hijau!": [
-  95.7301,
-  1.1658
- ]
+ "bubble-garden": {
+  "file": "suara-bubble-garden-958aee232b.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Sentuh gelembung sebelum menyentuh bunga.": [169728, 22080],
+   "Sambungkan bintang yang bercahaya!": [191808, 18240],
+   "Pecahkan sesuai urutannya!": [210048, 17472],
+   "Tahan tangan sampai lingkaran penuh.": [227520, 15552],
+   "Temukan dua gambar yang sama!": [243072, 12480],
+   "Tunggu hijau, lalu pecahkan gelembung.": [255552, 21312],
+   "Mulai dari angka satu!": [276864, 11712],
+   "Hitung mundur!": [288576, 10560],
+   "Mulai dari huruf A!": [299136, 11712],
+   "Dari titik paling sedikit!": [310848, 12288],
+   "Dari yang paling kecil!": [323136, 11904],
+   "Dari yang paling besar!": [335040, 9984],
+   "Pecahkan yang bercahaya!": [345024, 16320],
+   "Ke kiri!": [361344, 10560],
+   "Ke kanan!": [371904, 6912],
+   "Ke tengah!": [378816, 11712],
+   "Sentuh pasangannya!": [390528, 11328],
+   "Sekarang!": [401856, 8832],
+   "Tunggu dulu!": [410688, 14208],
+   "Kembali ke tengah kamera.": [424896, 11328],
+   "Tahan sampai penuh!": [436224, 12672],
+   "Temukan yang kembar!": [448896, 9600],
+   "Layang-layang!": [458496, 8256],
+   "Rumah!": [466752, 5568],
+   "Ikan!": [472320, 7296],
+   "Hati!": [479616, 9408],
+   "Perahu!": [489024, 11712],
+   "Mahkota!": [500736, 11712],
+   "Pohon!": [512448, 5376],
+   "Panah!": [517824, 8448],
+   "Gunung!": [526272, 6912],
+   "Petir!": [533184, 6912]
+  }
+ },
+ "jungle-run": {
+  "file": "suara-jungle-run-ff0b8ec8db.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Hindari rintangan dan kumpulkan buah.": [169728, 22080],
+   "Bersiap melompat!": [191808, 10752],
+   "Menunduklah sampai semuanya lewat.": [202560, 15168],
+   "Temukan jalur yang aman!": [217728, 11136],
+   "Ambil buah yang diminta!": [228864, 18240],
+   "Lewati tiga rintangan berturut-turut.": [247104, 14976],
+   "Ada sungai!": [262080, 9024],
+   "Ada ular!": [271104, 9984],
+   "Ada lumpur!": [281088, 9984],
+   "Ada semut!": [291072, 14208],
+   "Ada landak!": [305280, 7104],
+   "Ada kelelawar!": [312384, 10944],
+   "Ada jaring laba-laba!": [323328, 10368],
+   "Ada burung!": [333696, 10176],
+   "Ada monyet!": [343872, 9984],
+   "Ada buaya!": [353856, 11520],
+   "Ada semak berduri!": [365376, 11712],
+   "Ada gajah!": [377088, 7488],
+   "Ada kelapa menggelinding!": [384576, 12480],
+   "Lompat!": [397056, 5760],
+   "Menunduk!": [402816, 11712],
+   "Tetap di sini!": [414528, 8448],
+   "Ke tengah!": [422976, 11712],
+   "Belok kanan!": [434688, 10368],
+   "Belok kiri!": [445056, 7680],
+   "Kembali ke tengah kamera.": [452736, 11328],
+   "Ambil apel!": [464064, 12480],
+   "Ambil pisang!": [476544, 10368],
+   "Ambil jeruk!": [486912, 7296],
+   "Ambil stroberi!": [494208, 9984],
+   "Ambil anggur!": [504192, 9216],
+   "Ambil semangka!": [513408, 10560],
+   "Ambil nanas!": [523968, 11904],
+   "Ambil ceri!": [535872, 7296],
+   "Ambil manggis!": [543168, 9792],
+   "Ambil lemon!": [552960, 8448]
+  }
+ },
+ "copy-the-animal": {
+  "file": "suara-copy-the-animal-10e2ea9965.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Tiru gerakan hewan dan tahan!": [169728, 15552],
+   "Tahan posenya seperti patung es!": [185280, 19392],
+   "Ikuti aksi hewan berulang-ulang!": [204672, 19392],
+   "Ingat urutan hewannya!": [224064, 11520],
+   "Tebak hewannya dari bayangan!": [235584, 15552],
+   "Ikuti arah kiri atau kanan!": [251136, 20160],
+   "Angkat kedua tangan tinggi-tinggi!": [271296, 13632],
+   "Kedua tangan di atas kepala!": [284928, 19008],
+   "Leherku panjang sekali. Aku makan daun di pohon tinggi.": [303936, 31104],
+   "Rentangkan tangan seperti sayap!": [335040, 13632],
+   "Buka kedua tangan setinggi bahu!": [348672, 18432],
+   "Aku punya sayap dan suka berkicau di pagi hari.": [367104, 24576],
+   "Jongkok perlahan!": [391680, 11904],
+   "Tekuk lutut, lalu turun sedikit!": [403584, 16896],
+   "Aku hijau dan suka berbunyi saat hujan.": [420480, 20544],
+   "Letakkan tangan di samping telinga!": [441024, 18048],
+   "Satu tangan di tiap telinga!": [459072, 14400],
+   "Telingaku panjang dan aku suka wortel.": [473472, 24192],
+   "Angkat satu tangan!": [497664, 12480],
+   "Satu tangan di atas, satu di bawah!": [510144, 22848],
+   "Aku suka pisang dan bergelantungan di pohon.": [532992, 23040],
+   "Lompat!": [556032, 5760],
+   "Tekuk lutut, lalu lompat kecil!": [561792, 17472],
+   "Aku melompat jauh dan membawa anak di kantong.": [579264, 27840],
+   "Miringkan badan!": [607104, 7872],
+   "Turunkan satu bahu sedikit!": [614976, 15744],
+   "Aku hidup di tempat dingin dan jalanku bergoyang.": [630720, 23040],
+   "Angkat satu kaki!": [653760, 11136],
+   "Rentangkan tangan, lalu angkat satu kaki!": [664896, 25728],
+   "Buluku merah muda dan aku berdiri dengan satu kaki.": [690624, 35904],
+   "Tekuk siku, tangan ke atas!": [726528, 18240],
+   "Siku setinggi bahu, tangan ke atas!": [744768, 18432],
+   "Aku punya dua capit dan berjalan menyamping.": [763200, 28032],
+   "Tangan di dada!": [791232, 11136],
+   "Tempelkan kedua tangan di dada!": [802368, 16896],
+   "Badanku besar dan aku suka menepuk dada.": [819264, 24192],
+   "Tangan di pinggang!": [843456, 7488],
+   "Tangan di pinggang, siku ke samping!": [850944, 16512],
+   "Aku membangunkan orang di pagi hari. Kukuruyuk!": [867456, 30336],
+   "Satukan tangan ke bawah!": [897792, 9984],
+   "Kedua tangan menyatu di depan badan!": [907776, 19392],
+   "Badanku besar dan hidungku sangat panjang.": [927168, 26688],
+   "Satukan tangan di atas kepala!": [953856, 13248],
+   "Kedua telapak bertemu di atas kepala!": [967104, 21312],
+   "Aku berenang di laut dan siripku terlihat dari jauh.": [988416, 27456],
+   "Satu tangan di pipi!": [1015872, 13440],
+   "Tempelkan satu tangan di pipi!": [1029312, 16512],
+   "Aku suka ikan dan berkata meong.": [1045824, 18240],
+   "Kedua tangan di dekat mata!": [1064064, 16896],
+   "Buat teropong dengan kedua tangan!": [1080960, 19008],
+   "Mataku besar dan aku bangun di malam hari.": [1099968, 28032],
+   "Buka tangan dan kaki lebar-lebar!": [1128000, 19008],
+   "Tangan ke atas menyamping, kaki dibuka!": [1147008, 17664],
+   "Aku tinggal di laut dan bentukku seperti bintang.": [1164672, 34944],
+   "Jongkok dan peluk badan!": [1199616, 12480],
+   "Tekuk lutut, kedua tangan di dada!": [1212096, 23040],
+   "Rumahku ada di punggung dan jalanku pelan.": [1235136, 17280],
+   "Satu tangan ke atas, satu ke samping!": [1252416, 20352],
+   "Satu tangan tinggi, satu direntangkan!": [1272768, 19200],
+   "Buluku putih, leherku panjang, dan aku berenang anggun.": [1291968, 37440],
+   "Rentangkan tangan!": [1329408, 10176],
+   "Turunkan tangan!": [1339584, 8256],
+   "Berdiri lagi!": [1347840, 9408],
+   "Mendarat!": [1357248, 6336],
+   "Angkat tangan kiri!": [1363584, 10560],
+   "Angkat tangan kanan!": [1374144, 11712],
+   "Miring ke kiri!": [1385856, 9024],
+   "Miring ke kanan!": [1394880, 10944],
+   "Ayun ke kiri!": [1405824, 9984],
+   "Ayun ke kanan!": [1415808, 11712],
+   "Angkat tangan!": [1427520, 9216],
+   "Ambil daun di atas!": [1436736, 13056],
+   "Buka capitnya!": [1449792, 7872],
+   "Tutup capitnya!": [1457664, 13056],
+   "Buka lebar-lebar!": [1470720, 14016],
+   "Pipi kiri!": [1484736, 9216],
+   "Pipi kanan!": [1493952, 9984],
+   "Tangan kiri di pipi!": [1503936, 11712],
+   "Tangan kanan di pipi!": [1515648, 11712],
+   "Tangan kiri ke atas, kanan ke samping!": [1527360, 19392],
+   "Tangan kanan ke atas, kiri ke samping!": [1546752, 19392],
+   "Lepaskan!": [1566144, 6720],
+   "Berdiri tegak dulu!": [1572864, 11328],
+   "Ke kiri!": [1584192, 10560],
+   "Ke kanan!": [1594752, 6912],
+   "Pilih kiri atau kanan!": [1601664, 11136],
+   "Tahan spasi atau sentuh layar!": [1612800, 20544],
+   "Mundur sampai seluruh tubuhmu terlihat.": [1633344, 17856],
+   "Giliranmu!": [1651200, 13056],
+   "Tahan!": [1664256, 6720],
+   "Jerapah!": [1670976, 10752],
+   "Burung!": [1681728, 7104],
+   "Katak!": [1688832, 5760],
+   "Kelinci!": [1694592, 6528],
+   "Monyet!": [1701120, 5760],
+   "Kanguru!": [1706880, 8448],
+   "Penguin!": [1715328, 10176],
+   "Flamingo!": [1725504, 6912],
+   "Kepiting!": [1732416, 7296],
+   "Gorila!": [1739712, 7488],
+   "Ayam!": [1747200, 7296],
+   "Gajah!": [1754496, 8448],
+   "Hiu!": [1762944, 7104],
+   "Kucing!": [1770048, 6144],
+   "Burung hantu!": [1776192, 9792],
+   "Bintang laut!": [1785984, 9024],
+   "Kura-kura!": [1795008, 8640],
+   "Angsa!": [1803648, 9024]
+  }
+ },
+ "beach-rally": {
+  "file": "suara-beach-rally-e125cd3926.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Arahkan raket ke lingkaran.": [169728, 16896],
+   "Ikuti titik-titik polanya!": [186624, 16704],
+   "Pukul yang baik, biarkan yang berbahaya.": [203328, 23040],
+   "Ikuti lingkaran yang bergerak.": [226368, 15744],
+   "Ayun cepat saat bola mendekat.": [242112, 18048],
+   "Tunggu tandanya, lalu pukul!": [260160, 19392],
+   "Bintang laut!": [279552, 9024],
+   "Kerang!": [288576, 9216],
+   "Mutiara!": [297792, 7296],
+   "Ikan!": [305088, 7296],
+   "Awas, kepiting!": [312384, 13824],
+   "Awas, ubur-ubur!": [326208, 14400],
+   "Awas, bulu babi!": [340608, 16704],
+   "Awas, kaleng!": [357312, 11712],
+   "Pola zigzag!": [369024, 13248],
+   "Pola kotak!": [382272, 12288],
+   "Pola segitiga!": [394560, 12672],
+   "Pola tangga!": [407232, 13056],
+   "Pola berlian!": [420288, 13056],
+   "Pola silang!": [433344, 10176],
+   "Pola gunung!": [443520, 12672],
+   "Pola perosotan!": [456192, 16896],
+   "Biarkan lewat!": [473088, 7680],
+   "Tunggu tandanya!": [480768, 17856],
+   "Ikuti lingkarannya!": [498624, 11712],
+   "Ke kiri!": [510336, 10560],
+   "Ke kanan!": [520896, 6912],
+   "Ke tengah!": [527808, 11712],
+   "Ayun cepat!": [539520, 10560],
+   "Pukul!": [550080, 5952]
+  }
+ },
+ "fruit-tumble": {
+  "file": "suara-fruit-tumble-96df917d0d.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Geser keranjang untuk menangkap buah.": [169728, 19584],
+   "Tangkap buah yang diminta Bo!": [189312, 19968],
+   "Hindari jebakan, lalu tangkap buahnya.": [209280, 24000],
+   "Sentuh yang terbang di udara!": [233280, 16896],
+   "Ikuti buah yang tertiup angin.": [250176, 18240],
+   "Jangan sampai ada yang jatuh!": [268416, 19200],
+   "Hindari lebah!": [287616, 11520],
+   "Awas durian!": [299136, 10176],
+   "Awas laba-laba!": [309312, 11136],
+   "Awas buah busuk!": [320448, 8448],
+   "Awas ulat!": [328896, 7488],
+   "Sentuh kupu-kupu!": [336384, 13248],
+   "Sentuh capungnya!": [349632, 11136],
+   "Sentuh kepiknya!": [360768, 15168],
+   "Sentuh kolibrinya!": [375936, 11904],
+   "Sentuh kunang-kunangnya!": [387840, 12672],
+   "Kembali ke tengah kamera.": [400512, 11328],
+   "Ke kiri!": [411840, 10560],
+   "Ke kanan!": [422400, 6912],
+   "Tetap di sini!": [429312, 8448],
+   "Bo mau apel!": [437760, 8640],
+   "Bo mau pisang!": [446400, 8256],
+   "Bo mau jeruk!": [454656, 13248],
+   "Bo mau stroberi!": [467904, 10752],
+   "Bo mau anggur!": [478656, 11328],
+   "Bo mau semangka!": [489984, 12672],
+   "Bo mau nanas!": [502656, 10176],
+   "Bo mau ceri!": [512832, 10560],
+   "Bo mau manggis!": [523392, 10176],
+   "Bo mau lemon!": [533568, 9216]
+  }
+ },
+ "mosquito-night": {
+  "file": "suara-mosquito-night-1a892ed81f.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Tepok serangganya dan hindari serangannya!": [169728, 18816],
+   "Saat nyamuk memerah, cepat menghindar!": [188544, 23232],
+   "Gerakkan sentermu untuk mencari serangga!": [211776, 23040],
+   "Tepok nyamuk, tetapi jaga teman kita!": [234816, 20736],
+   "Tepok semuanya sebelum mereka kabur!": [255552, 17472],
+   "Hindari Raja Nyamuk, lalu tepok saat dia pusing!": [273024, 29760],
+   "Ke tengah!": [302784, 11712],
+   "Ke kiri!": [314496, 10560],
+   "Ke kanan!": [325056, 6912],
+   "Awas tipuan!": [331968, 8448],
+   "Terus menunduk!": [340416, 11712],
+   "Menunduk!": [352128, 11712],
+   "Raja Nyamuk mengecil!": [363840, 14208],
+   "Pengawalnya datang!": [378048, 11712],
+   "Temukan Raja yang asli!": [389760, 11904],
+   "Itu teman kita. Cari nyamuknya!": [401664, 29184],
+   "Kembali ke tengah kamera.": [430848, 11328]
+  }
+ },
+ "dance-party": {
+  "file": "suara-dance-party-4a1c42c8d1.mp3",
+  "kata": {
+   "Bagus!": [0, 6912],
+   "Hebat!": [6912, 5568],
+   "Keren!": [12480, 9216],
+   "Mantap!": [21696, 6528],
+   "Pintar!": [28224, 7296],
+   "Asyik!": [35520, 6912],
+   "Coba lagi!": [42432, 10560],
+   "Tidak apa-apa, coba lagi!": [52992, 17472],
+   "Hampir! Coba lagi, ya!": [70464, 16704],
+   "Target tercapai!": [87168, 12864],
+   "Hebat! Target tercapai!": [100032, 23232],
+   "Usaha yang bagus! Ayo coba lagi!": [123264, 20352],
+   "Mundur sedikit, lalu berdiri di tengah.": [143616, 26112],
+   "Ikuti gerakannya sesuai ketukan!": [169728, 19200],
+   "Rangkaiannya makin panjang. Jangan terlewat!": [188928, 20736],
+   "Lakukan gerakan kebalikannya!": [209664, 18240],
+   "Joget, lalu diam seperti patung!": [227904, 24768],
+   "Ingat gerakannya!": [252672, 10560],
+   "Bergeraklah tepat di ketukan!": [263232, 18432],
+   "Kembali ke tengah kamera.": [281664, 11328],
+   "Giliranmu!": [292992, 13056]
+  }
+ }
 };
-const rekaman = 'suara-fc00fd42e3.mp3';

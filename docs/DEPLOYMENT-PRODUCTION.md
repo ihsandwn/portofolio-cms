@@ -154,10 +154,12 @@ sandi bawaan, segera ganti melalui alur yang sama. Jangan jalankan ulang seeder.
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
-  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 </IfModule>
 ```
+
+   Jangan tambahkan `Permissions-Policy` di sini. Laravel sudah mengirimnya per halaman, dan `camera=()` di
+   `.htaccess` akan mematikan mode kamera semua game.
 
 ## 3. Empat modul AI di Vercel
 

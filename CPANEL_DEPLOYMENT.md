@@ -74,7 +74,7 @@ DB_PASSWORD=your_password
 | **Purifier cache** | HTML Purifier writes to `storage/app/purifier`. Ensure `storage/app` is writable (775). |
 | **Security headers** | Middleware runs on every request; no extra setup. |
 | **Storage route** | Fallback serves `/storage/*` when symlink is disabled; path traversal is protected. |
-| **Browser games** | Upload all of `public/games/` together. The HTML files need the shared JS, CSS and Fredoka font. Keep the font license and filename case. Laravel serves the list at `/games`. That includes `mediapipe/` (about 18 MB) and `suara-*.mp3`; no CDN is used. Camera mode needs HTTPS. |
+| **Browser games** | Upload all of `public/games/` together. The HTML files need the shared JS, CSS and Fredoka font. Keep the font license and filename case. Laravel serves the list at `/games`. That includes `mediapipe/`, `three-*/`, `aset-*/` and `suara-*.mp3` (about 65 MB in total); no CDN is used. Camera mode needs HTTPS. |
 | **Static files** | `public/.htaccess` turns on compression and browser caching for static files. On nginx use the matching blocks in `docker/nginx/app.conf`. |
 
 ---

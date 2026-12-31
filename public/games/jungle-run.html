@@ -83,7 +83,7 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--le
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Jungle Run</h1>
+    <h1>Jungle Run <small>Lari di Hutan</small></h1>
     <p class="sub">Temani Pip menyusuri hutan sambil memetik buah.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -124,7 +124,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--le
 <script src="aset.js"></script>
 <script>
 {
-const MP = 'mediapipe/0.5.1675469404/';
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
@@ -194,74 +193,15 @@ function music(dt) {
 }
 
 /* ---------- body tracking (camera stays on this device) ---------- */
-const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0, request: 0};
+const trk = kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu});
 const body = {ok: false, x: 0.5, y: 0.5, sw: 0.2, baseY: null, cx: 0.5, lane: 1, ducking: false, jumpReady: true, nose: null, lw: null, rw: null};
 let inputMode = 'none'; // 'camera' | 'keys'
 
-function loadScript(src) {
-  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
-}
-function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
-function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
-
-async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { startMsg('Kamera tidak tersedia. Coba Chrome atau Edge, atau gunakan panah atau sentuhan.'); return false; }
-  $('camLabel').textContent = 'Membuka kamera…';
-  const request = ++trk.request;
-  $('camBtn').disabled = true;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-    trk.stream = stream;
-  } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Coba panah atau sentuhan.');
-    else startMsg('Kamera belum bisa dibuka. Periksa izin kamera, lalu coba lagi. Panah atau sentuhan juga bisa dipakai.');
-    return false;
-  }
-  video.srcObject = trk.stream;
-  try {
-    await video.play();
-    if (request !== trk.request) return false;
-    $('camLabel').textContent = 'Memuat pelacak gerak…';
-    if (!trk.pose) {
-      if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      if (request !== trk.request) return false;
-      const p = new window.Pose({locateFile: f => MP + f});
-      p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(onPose);
-      await withTimeout(p.initialize(), 45000);
-      if (request !== trk.request) { p.close(); return false; }
-      trk.pose = p;
-    }
-  } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan panah atau sentuhan.');
-    return false;
-  }
-  $('camLabel').textContent = 'Main dengan kamera';
-  $('camBtn').disabled = false;
-  trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(); return true;
-}
 function stopCamera() {
-  trk.request++;
-  $('camBtn').disabled = false;
-  $('camLabel').textContent = 'Main dengan kamera';
-  trk.on = false;
-  if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden'); body.ok = false;
+  trk.stop();
+  body.ok = false; body.ducking = false;
 }
-async function feed() {
-  if (!trk.on) return;
-  if (!trk.busy && video.readyState >= 2) { trk.busy = true; try { await trk.pose.send({image: video}); } catch (e) {} trk.busy = false; }
-  requestAnimationFrame(feed);
-}
-function onPose(r) {
-  if (!trk.on || coach.paused || document.hidden || state === 'end') return;
-  const L = r.poseLandmarks;
+function onPose(L) {
   drawMirror(L);
   if (!L) { body.ok = false; return; }
   const ls = L[11], rs = L[12], n = L[0];
@@ -273,9 +213,8 @@ function onPose(r) {
   body.lw = L[15] && L[15].visibility > 0.5 ? {x: 1 - L[15].x, y: L[15].y} : null;
   body.rw = L[16] && L[16].visibility > 0.5 ? {x: 1 - L[16].x, y: L[16].y} : null;
   if (body.baseY === null) { body.baseY = body.y; body.cx = body.x; }
-  const now2 = performance.now();
-  if (!trk.seen || now2 - trk.seen > 450) trk.seenSince = now2; trk.seen = now2;
   readMoves();
+  return true;
 }
 function readMoves() {
   const dy = (body.y - body.baseY) / body.sw, dx = (body.x - body.cx) / body.sw;
@@ -321,7 +260,7 @@ function move(key) {
   if (coach.paused || document.hidden || inputMode !== 'keys' || (state !== 'play' && state !== 'count')) return false;
   if (key === 'ArrowLeft' || key === 'ArrowRight') {
     const dir = key === 'ArrowLeft' ? -1 : 1;
-    const safe = things.find(o => o.warned && !o.resolved)?.safe;
+    const safe = things.find(o => o.warned && !o.resolved && !o.rak)?.safe;
     // A single matching gesture can cross both lanes on a wide turn.
     changeLane(Math.sign(safe - pip.laneT) === dir ? safe : clamp(pip.laneT + dir, 0, 2));
   }
@@ -387,6 +326,7 @@ function draw3d(dt) {
   const rock = (lane, z) => put('rock', 42, (lane - 1) * w * .62, 0, deep(z), 46 * unit, lane * 2);
   const vine = z => put('vine', 48, 0, 0, deep(z), w * 1.18, 0, 116 * unit / (.4 * w * 1.18));
   things.forEach(o => {
+    if (o.rupa) return;
     if (o.kind === 'log') put('log', 32, 0, 0, deep(o.z), w);
     if (o.kind === 'rock') rock(o.lane, o.z);
     if (o.kind === 'gate') for (let lane = 0; lane < 3; lane++) if (lane !== o.safe) rock(lane, o.z);
@@ -497,12 +437,12 @@ const LV = [
   {speed: .45, every: 2.65, time: 60, stars: [12, 20, 28]}
 ];
 const modes = [
-  {name:'Bebas', goal:10, desc:'Raih 10 poin dari buah dan rintangan.', intro:'Hindari rintangan dan kumpulkan buah.'},
-  {name:'Lompatan Emas', goal:7, desc:'Lompati 7 batang kayu untuk meraih buah emas.', intro:'Lompati batang kayu untuk mengambil emas.'},
-  {name:'Lorong Daun', goal:5, desc:'Lewati 5 lorong. Tetap menunduk sampai daun kedua lewat.', intro:'Menunduklah sampai melewati daun terakhir.'},
-  {name:'Batu Berliku', goal:8, desc:'Lewati 8 celah di antara batu. Ikuti jalur hijau.', intro:'Ikuti jalur hijau di antara bebatuan.'},
-  {name:'Panen Kilat', goal:9, desc:'Tangkap 9 buah emas. Buah jingga hanya memberi poin.', intro:'Tangkap buah emas di jalur bercahaya.'},
-  {name:'Tiga Serangkai', goal:3, desc:'Selesaikan 3 set. Lewati 3 rintangan tanpa tersandung di tiap set.', intro:'Lewati tiga rintangan berturut-turut.'}
+  {name:'Bebas', goal:12, desc:'Raih 12 poin. Ada sungai, ular, kelelawar, buaya, dan banyak kejutan lain.', intro:'Hindari rintangan dan kumpulkan buah.'},
+  {name:'Lompat Rimba', goal:7, desc:'Lompati 7 rintangan: kayu, sungai, ular, lumpur, semut, dan landak.', intro:'Bersiap melompat!'},
+  {name:'Awas Kepala', goal:5, desc:'Menunduk 5 kali di bawah daun, kelelawar, jaring, burung, dan monyet.', intro:'Menunduklah sampai semuanya lewat.'},
+  {name:'Jalur Berliku', goal:8, desc:'Cari 8 jalur aman di antara batu, buaya, semak duri, gajah, dan kelapa.', intro:'Temukan jalur yang aman!'},
+  {name:'Panen Pesanan', goal:8, desc:'Ambil 8 buah yang diminta di antara tiga buah yang berbeda.', intro:'Ambil buah yang diminta!'},
+  {name:'Tiga Serangkai', goal:3, desc:'Selesaikan 3 set. Tiap set berisi lompat, menunduk, dan pindah jalur dengan urutan acak.', intro:'Lewati tiga rintangan berturut-turut.'}
 ];
 const controls = {
   camera:'Condong ke kiri atau kanan untuk pindah jalur. Lompat kecil saat melihat kayu. Tekuk lutut untuk menunduk di bawah daun.',
@@ -512,48 +452,58 @@ const coach = teman(modes, save, store, 'jungle-run', controls, audioOn);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let things = [], parts = [], floats = [], score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, dist = 0, obT = 0;
 let wave = 0, done = 0, chain = 0, target = 1, misses = 0, lost = false;
+// Rupa rintangan. '' memakai model 3D yang sudah ada (kayu, sulur daun, batu).
+const RUPA = {log:['', 'sungai', 'ular', 'lumpur', 'semut', 'landak'], vine:['', 'kelelawar', 'jaring', 'burung', 'monyet'], gate:['', 'buaya', 'duri', 'gajah', 'kelapa']};
+const NAMA = {sungai:'Ada sungai!', ular:'Ada ular!', lumpur:'Ada lumpur!', semut:'Ada semut!', landak:'Ada landak!', kelelawar:'Ada kelelawar!', jaring:'Ada jaring laba-laba!', burung:'Ada burung!', monyet:'Ada monyet!', buaya:'Ada buaya!', duri:'Ada semak berduri!', gajah:'Ada gajah!', kelapa:'Ada kelapa menggelinding!'};
+const ambilRupa = {log:kantong(RUPA.log), vine:kantong(RUPA.vine), gate:kantong(RUPA.gate)}, ambilAksi = kantong(['log', 'vine', 'gate', 'gate', 'rock']), ambilBuah = kantong(BUAH);
+let kenal = new Set(), tiga = [];
+function rintangan(kind, z) {
+  const rupa = ambilRupa[kind === 'rock' ? 'gate' : kind](), o = {kind, z, rupa};
+  // Nama hewan disebut saat pertama kali muncul dalam satu ronde.
+  if (rupa && !kenal.has(rupa)) { kenal.add(rupa); if (!things.some(q => q.warned && !q.resolved)) coach.say(NAMA[rupa], {priority:1, ttl:1100}); }
+  if (kind === 'rock') o.lane = pip.laneT;
+  if (kind === 'gate') {
+    const boleh = [0, 1, 2].filter(l => l !== pip.laneT), baru = boleh.filter(l => l !== target);
+    target = (baru.length && R() < .7 ? baru : boleh)[Math.floor(R() * (R() < .7 && baru.length ? baru.length : boleh.length))] ?? boleh[0];
+    o.safe = target;
+  }
+  things.push(o);
+  return o;
+}
 function spawnWave() {
   const mode = coach.mode, L = LV[save.level], i = wave++;
   const gap = L.every * (.95 + R() * .12);
   // Side-to-side challenges pick a new lane after the last wave has passed.
-  const z = mode === 3 || mode === 4 ? L.speed * (save.level ? 2.05 : 2.62) : 1.25;
+  const z = mode === 3 ? L.speed * (save.level ? 2.05 : 2.62) : 1.25;
   if (mode === 4) {
-    // Three fruit ripen together. Only one has the golden ring.
-    target = (pip.laneT + (R() < .5 ? 1 : 2)) % 3;
-    things.push({kind:'fruit', lane:target, gold:true, z, spin:i});
-    return gap * .85;
+    // Tiga buah berbeda. Hanya satu yang diminta.
+    const minta = ambilBuah(), rak = [];
+    while (rak.length < 3) { const b = BUAH[Math.floor(R() * BUAH.length)]; if (b !== minta && !rak.includes(b)) rak.push(b); }
+    target = Math.floor(R() * 3); rak[target] = minta;
+    things.push({kind:'fruit', lane:target, rak, minta, gold:true, z:L.speed * L.every * .84, spin:i});
+    coach.say('Ambil ' + minta + '!', {priority:2, ttl:L.every * 800});
+    return gap;
   }
-  let kind;
-  if (mode === 1) kind = 'log';
-  else if (mode === 2) kind = 'vine';
-  else if (mode === 3) kind = 'gate';
-  else if (mode === 5) kind = ['log','vine','gate','vine','gate','log','gate','log','vine'][i % 9];
-  else kind = ['log','gate','vine','gate'][i] || ['log','vine','rock','gate'][Math.floor(R()*4)];
-  const o = {kind, z};
-  if (kind === 'rock') o.lane = pip.laneT;
-  if (kind === 'gate') {
-    if (mode === 3) target = [0,1,2,1][i % 4];
-    else if (!mode && i < 4) target = i === 1 ? 2 : 0;
-    else target = target === 1 ? (R() < .5 ? 0 : 2) : 1;
-    if (target === pip.laneT) target = target === 1 ? (i % 4 === 1 ? 2 : 0) : 1;
-    o.safe = target;
-  }
+  if (mode === 5 && i % 3 === 0) { tiga = ['log', 'vine', 'gate']; for (let k = 2; k; k--) { const j = Math.floor(R() * (k + 1)); [tiga[k], tiga[j]] = [tiga[j], tiga[k]]; } }
+  const kind = mode === 1 ? 'log' : mode === 2 ? 'vine' : mode === 3 ? 'gate' : mode === 5 ? tiga[i % 3] : ['log', 'gate', 'vine'][i] || ambilAksi();
+  const o = rintangan(kind, z);
+  if (mode === 1 && i && R() < .3) { const jeda = save.level ? 1.95 : 2.3; rintangan('log', z + L.speed * jeda); return gap + jeda; } // lompatan ganda
   if (mode === 2) {
-    o.length = L.speed * (.55 + (i % 3)*.12);
+    o.length = L.speed * (.3 + R() * .5);
     o.held = true;
   }
-  things.push(o);
   if (!mode) {
     const lane = o.safe ?? (kind === 'rock' ? (o.lane + 1) % 3 : pip.laneT);
     const high = kind === 'log', low = kind === 'vine';
-    things.push({kind:'fruit', lane, gold:R() < .15, high, low, z:z + L.speed * (high || low ? .1 : .72), spin:i});
+    things.push({kind:'fruit', lane, buah:ambilBuah(), gold:R() < .15, high, low, z:z + L.speed * (high || low ? .1 : .72), spin:i});
   }
   return gap + (mode === 2 ? .95 : 0);
 }
 function guide(o, seconds) {
   if (o.warned || seconds <= 0 || o.kind === 'fruit' && (coach.mode !== 4 || !o.gold)) return;
   const turn = o.kind !== 'log' && o.kind !== 'vine';
-  if (seconds > (turn ? 1.9 : 1.28)) return;
+  // Untuk pesanan, anak mencari sendiri dulu. Petunjuk jalur baru muncul belakangan.
+  if (seconds > (o.rak ? save.level ? .55 : 1.05 : turn ? 1.9 : 1.28)) return;
   const here = pip.laneT;
   if (o.kind === 'rock') o.safe = here !== o.lane ? here : here === 1 ? (R() < .5 ? 0 : 2) : 1;
   if (o.kind === 'fruit') o.safe = o.lane;
@@ -591,8 +541,17 @@ function addScore(n, x, y, col) { score += n; $('scoreN').textContent = score; f
 function pipPos() { const p = proj(0); return {x: laneX(pip.lane, p.k), y: p.y - 30 * S - jumpH() * 170 * S}; }
 
 function drawThing(t) {
-  if (live3d() && t.kind !== 'fruit') { if (t.kind === 'log' && coach.mode === 1 && t.z > 0) drawThing({kind:'fruit', lane:pip.lane, z:t.z, high:true, gold:true, spin:0}); return; }
+  if (live3d() && t.kind !== 'fruit' && !t.rupa) { if (t.kind === 'log' && coach.mode === 1 && t.z > 0) drawThing({kind:'fruit', lane:pip.lane, z:t.z, high:true, gold:true, spin:0}); return; }
   const p = proj(t.z), k = p.k * S * 1.6, y = p.y;
+  if (t.rupa) {
+    if (t.length) drawThing({...t, z:t.z + t.length, length:0});
+    if (t.kind === 'vine' && t.z < -.035) return;
+    if (t.kind === 'gate') { for (let lane = 0; lane < 3; lane++) if (lane !== t.safe) halang(t, lane, p, k, y); }
+    else if (t.kind === 'rock') halang(t, t.lane, p, k, y);
+    else lintang(t.rupa, half * p.k, k, y, t.z);
+    if (t.kind === 'log' && coach.mode === 1 && t.z > 0) drawThing({kind:'fruit', lane:pip.lane, z:t.z, high:true, gold:true, spin:0});
+    return;
+  }
   if (t.kind === 'log') {
     const w = half * 1.0 * p.k, hgt = 34 * k;
     ctx.fillStyle = '#8a5a33'; ctx.beginPath(); ctx.roundRect(vx - w, y - hgt, w * 2, hgt, hgt / 2); ctx.fill();
@@ -623,10 +582,8 @@ function drawThing(t) {
     ctx.fillStyle = '#a9abb5'; ctx.beginPath(); ctx.ellipse(x - r * 0.3, y - r * 0.9, r * 0.35, r * 0.2, -0.4, 0, 7); ctx.fill();
     ctx.fillStyle = '#5fbf6f'; ctx.beginPath(); ctx.ellipse(x + r * 0.4, y - r * 1.2, r * 0.3, r * 0.14, 0.2, 0, 7); ctx.fill();
   } else if (t.kind === 'fruit') {
-    if (coach.mode === 4 && t.gold) {
-      for (let lane = 0; lane < 3; lane++) if (lane !== t.lane) drawThing({...t, lane, gold:false});
-    }
-    const x = laneX(t.lane, p.k), r = 24 * k, fy = y - (t.high ? 150 : 45) * k + Math.sin(now * 4 + t.spin) * 5 * k;
+    if (t.rak) { t.rak.forEach((buah, lane) => drawThing({kind:'fruit', buah, lane, z:t.z, spin:t.spin + lane})); return; }
+    const x = laneX(t.lane, p.k), r = (coach.mode === 4 ? 38 : 26) * k, fy = y - (t.high ? 150 : coach.mode === 4 ? 58 : 45) * k + Math.sin(now * 4 + t.spin) * 5 * k;
     ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.3, 0, 0, 7); ctx.fill();
     if (t.gold) {
       const glow = ctx.createRadialGradient(x,fy,r*.6,x,fy,r*2.6);
@@ -634,11 +591,107 @@ function drawThing(t) {
       ctx.fillStyle = glow; ctx.fillRect(x - 3*r, fy - 3*r, 6*r, 6*r);
       star(x + 1.42*r, fy - r, r*.42, now, '#fff');
     }
-    ctx.fillStyle = t.gold ? '#ffd23f' : '#ff9f1c'; ctx.beginPath(); ctx.arc(x, fy, r, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, fy - r * 0.35, r * 0.3, r * 0.18, -0.6, 0, 7); ctx.fill();
-    ctx.fillStyle = '#2fa35a'; ctx.beginPath(); ctx.ellipse(x + r * 0.3, fy - r * 1.05, r * 0.45, r * 0.2, -0.5, 0, 7); ctx.fill();
+    if (t.buah) gambarBuah(ctx, t.buah, x, fy, r);
+    else {
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, fy, r, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, fy - r * 0.35, r * 0.3, r * 0.18, -0.6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2fa35a'; ctx.beginPath(); ctx.ellipse(x + r * 0.3, fy - r * 1.05, r * 0.45, r * 0.2, -0.5, 0, 7); ctx.fill();
+    }
     if (t.gold) { ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(x, fy, r * 1.35 + Math.sin(now * 8) * 3 * k, 0, 7); ctx.stroke(); }
   }
+}
+const oval = (x, y, a, b, warna, putar = 0) => { ctx.fillStyle = warna; ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, a), Math.max(.1, b), putar, 0, 7); ctx.fill(); };
+const mata = (x, y, r) => { oval(x, y, r, r, '#fff'); oval(x, y, r * .5, r * .55, '#1d1a2b'); };
+// Rintangan yang melintang di semua jalur: lima untuk dilompati, empat untuk ditunduki.
+function lintang(rupa, w, k, y, z) {
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  if (rupa === 'sungai' || rupa === 'lumpur') {
+    const a = proj(Math.max(-.12, z - .03)), b = proj(z + .055), air = rupa === 'sungai', g = ctx.createLinearGradient(0, b.y, 0, a.y);
+    g.addColorStop(0, air ? '#8fe4ff' : '#7a4c2a'); g.addColorStop(1, air ? '#1f87d6' : '#4c2c17');
+    ctx.fillStyle = g; ctx.strokeStyle = air ? '#e8fbff' : '#a06c40'; ctx.lineWidth = 5 * k; ctx.beginPath();
+    for (let i = 0; i <= 16; i++) ctx.lineTo(vx + (i / 8 - 1) * half * 1.05 * b.k, b.y + Math.sin(i * 1.7) * 3 * k);
+    for (let i = 16; i >= 0; i--) ctx.lineTo(vx + (i / 8 - 1) * half * 1.05 * a.k, a.y + Math.sin(i * 1.3 + 1) * 3 * k);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    const my = (a.y + b.y) / 2;
+    for (let i = -2; i <= 2; i++) {
+      const x = vx + i * w * .4 + Math.sin(now * 1.5 + i) * 9 * k;
+      if (air) { ctx.strokeStyle = '#ffffffb0'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.arc(x, my, 11 * k, 3.5, 5.9); ctx.stroke(); if (i % 2) oval(x + 24 * k, my + 5 * k, 15 * k, 6 * k, '#39b160'); }
+      else oval(x, my, (6 + 3 * Math.sin(now * 3 + i * 2)) * k, 4 * k, '#96653d');
+    }
+  } else if (rupa === 'ular') {
+    for (const [c, l] of [['#1d6b35', 31], ['#5dc94f', 24], ['#ffe066', 6]]) { ctx.strokeStyle = c; ctx.lineWidth = l * k; ctx.beginPath(); for (let i = 0; i <= 24; i++) ctx.lineTo(vx + (i / 12 - 1) * w * .84, y - 15 * k + Math.sin(i * .9 + now * 3) * 11 * k); ctx.stroke(); }
+    const x = vx + w * .88, hy = y - 32 * k; oval(x, hy, 25 * k, 20 * k, '#5dc94f'); mata(x - 8 * k, hy - 11 * k, 7 * k); mata(x + 10 * k, hy - 11 * k, 7 * k);
+    ctx.strokeStyle = '#e5344d'; ctx.lineWidth = 4 * k; ctx.beginPath(); ctx.moveTo(x + 2 * k, hy + 12 * k); ctx.lineTo(x + 2 * k, hy + (25 + 4 * Math.sin(now * 12)) * k); ctx.stroke();
+  } else if (rupa === 'semut') {
+    for (let i = 0; i < 7; i++) {
+      const u = ((i / 7 + now * .05) % 1) * 2 - 1, x = vx + u * w * .95, ay = y - 13 * k - Math.abs(Math.sin(now * 9 + i)) * 3 * k;
+      ctx.strokeStyle = '#5c1c10'; ctx.lineWidth = 3 * k; ctx.beginPath(); for (const s of [-9, 0, 9]) { ctx.moveTo(x + s * k, ay); ctx.lineTo(x + (s + 6 * Math.sin(now * 14 + s + i)) * k, y); } ctx.stroke();
+      oval(x - 16 * k, ay, 12 * k, 9 * k, '#8f2d17'); oval(x, ay, 8 * k, 7 * k, '#b23a1e'); oval(x + 14 * k, ay - 3 * k, 9 * k, 9 * k, '#8f2d17'); mata(x + 17 * k, ay - 6 * k, 3.6 * k);
+      if (i % 2) { oval(x - 3 * k, ay - 21 * k, 15 * k, 8 * k, '#58c25a', -.3); }
+    }
+  } else if (rupa === 'landak') {
+    for (let l = 0; l < 3; l++) {
+      const x = laneX(l, w / half), b = y - 17 * k;
+      ctx.fillStyle = '#6b4a34'; ctx.beginPath(); for (let i = 0; i <= 18; i++) { const a = Math.PI + i * Math.PI / 18, r = (i % 2 ? 40 : 29) * k; ctx.lineTo(x + Math.cos(a) * r, y - 4 * k + Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+      oval(x + 4 * k, b + 4 * k, 25 * k, 15 * k, '#e9c39b'); oval(x + 28 * k, b + 3 * k, 5 * k, 5 * k, '#2a1f1f'); mata(x + 15 * k, b - 2 * k, 5 * k);
+    }
+  } else if (rupa === 'jaring') {
+    const top = y - 200 * k, by = y - 118 * k; ctx.strokeStyle = '#6e4227'; ctx.lineWidth = 15 * k; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(vx + s * w * 1.12, y); ctx.lineTo(vx + s * w * 1.12, top - 16 * k); ctx.stroke(); }
+    const cx = vx, cy = top + 28 * k; ctx.strokeStyle = '#f4f8ffde'; ctx.lineWidth = 2.5 * k;
+    for (let j = 1; j <= 4; j++) { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i * Math.PI / 6, r = j / 4; ctx.lineTo(cx + Math.cos(a) * w * 1.1 * r, cy + Math.sin(a) * (by - cy) * r * .98); } ctx.stroke(); }
+    ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * w * 1.1, cy + Math.sin(a) * (by - cy)); } ctx.stroke();
+    const sy = cy + Math.sin(now * 2) * 9 * k; ctx.strokeStyle = '#3a2350'; ctx.lineWidth = 4 * k; ctx.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { ctx.moveTo(cx, sy); ctx.quadraticCurveTo(cx + s * 30 * k, sy + (i * 11 - 32) * k, cx + s * 37 * k, sy + (i * 13 - 10) * k); } ctx.stroke();
+    oval(cx, sy, 22 * k, 20 * k, '#7a4fb0'); mata(cx - 8 * k, sy - 4 * k, 6 * k); mata(cx + 8 * k, sy - 4 * k, 6 * k);
+  } else {
+    if (rupa === 'monyet') { ctx.strokeStyle = '#6e4227'; ctx.lineWidth = 17 * k; ctx.beginPath(); ctx.moveTo(vx - w * 1.15, y - 214 * k); ctx.quadraticCurveTo(vx, y - 200 * k, vx + w * 1.15, y - 214 * k); ctx.stroke(); }
+    for (let i = 0; i < (rupa === 'monyet' ? 3 : 5); i++) {
+      const n = rupa === 'monyet' ? 1 : 2, x = vx + (i - n) * w * (n === 1 ? .64 : .42), f = Math.sin(now * (rupa === 'burung' ? 9 : 13) + i), by = y - (142 + (i % 2) * 20) * k + f * 4 * k;
+      if (rupa === 'kelelawar') {
+        ctx.fillStyle = '#4b3a73'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, by - 7 * k); ctx.quadraticCurveTo(x + s * 26 * k, by - (30 + 18 * f) * k, x + s * 46 * k, by - 16 * f * k); ctx.quadraticCurveTo(x + s * 32 * k, by - 2 * k, x + s * 22 * k, by + 9 * k); ctx.quadraticCurveTo(x + s * 11 * k, by + 1 * k, x, by + 9 * k); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + s * 14 * k, by - 9 * k); ctx.lineTo(x + s * 13 * k, by - 27 * k); ctx.lineTo(x + s * 2 * k, by - 13 * k); ctx.fill(); }
+        oval(x, by, 16 * k, 18 * k, '#7059a6'); mata(x - 6 * k, by - 4 * k, 5 * k); mata(x + 6 * k, by - 4 * k, 5 * k); oval(x, by + 7 * k, 5 * k, 2.6 * k, '#fff');
+      } else if (rupa === 'burung') {
+        oval(x - 26 * k, by + 3 * k, 18 * k, 6 * k, '#232b3d', -.2); oval(x, by, 24 * k, 16 * k, '#2f3a55'); oval(x + 9 * k, by + 5 * k, 13 * k, 9 * k, '#fff6dd'); oval(x - 4 * k, by - (6 + 11 * f) * k, 12 * k, Math.abs(20 * f) * k + 4 * k, '#e2445c', .3);
+        oval(x + 21 * k, by - 9 * k, 13 * k, 12 * k, '#2f3a55'); oval(x + 42 * k, by - 6 * k, 19 * k, 8 * k, '#ff9d1f', .16); oval(x + 57 * k, by - 2 * k, 5 * k, 5 * k, '#27231f'); mata(x + 23 * k, by - 12 * k, 5 * k);
+      } else {
+        const g = Math.sin(now * 2.4 + i * 2) * 13 * k, ky = y - 143 * k; ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 9 * k; ctx.beginPath(); ctx.moveTo(x - 7 * k, y - 206 * k); ctx.lineTo(x + g - 12 * k, ky - 14 * k); ctx.moveTo(x + 9 * k, y - 206 * k); ctx.lineTo(x + g + 12 * k, ky - 14 * k); ctx.stroke();
+        oval(x + g - 21 * k, ky, 8 * k, 8 * k, '#8a5a33'); oval(x + g + 21 * k, ky, 8 * k, 8 * k, '#8a5a33'); oval(x + g, ky, 22 * k, 22 * k, '#8a5a33'); oval(x + g, ky + 5 * k, 16 * k, 14 * k, '#f1cfa5'); mata(x + g - 7 * k, ky - 2 * k, 5 * k); mata(x + g + 7 * k, ky - 2 * k, 5 * k);
+        ctx.strokeStyle = '#6b3f1f'; ctx.lineWidth = 2.5 * k; ctx.beginPath(); ctx.arc(x + g, ky + 7 * k, 6 * k, .3, 2.84); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+// Rintangan di satu jalur
+function halang(t, lane, p, k, y) {
+  let x = laneX(lane, p.k); const r = 46 * k;
+  ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  if (t.rupa === 'kelapa') { // menggelinding dari jalur lain, lalu berhenti di jalurnya sebelum sampai
+    const jauh = clamp((t.z / LV[save.level].speed - 1.1) / 1.4, 0, 1), arah = lane === 0 ? 1 : lane === 2 ? -1 : t.safe === 0 ? -1 : 1;
+    x += arah * jauh * half * .62 * p.k; const a = t.z * 14, ky = y - r * .78;
+    oval(x, y, r * .8, r * .2, '#0003'); oval(x, ky, r * .8, r * .8, '#7a4a26'); oval(x - r * .2, ky - r * .22, r * .45, r * .4, '#9c6638');
+    ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 3 * k; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x, ky, r * .66, a + i * 1.26, a + i * 1.26 + .5); ctx.stroke(); }
+    for (let i = 0; i < 3; i++) oval(x + Math.cos(a + i * 2.1) * r * .23, ky + Math.sin(a + i * 2.1) * r * .23, r * .09, r * .09, '#2f1a0b');
+  } else if (t.rupa === 'buaya') {
+    const m = (.5 + .5 * Math.sin(now * 5 + lane)) * r * .5; oval(x, y, r * 1.05, r * .22, '#0003');
+    oval(x, y - r * .34, r, r * .36, '#2c8a45'); ctx.fillStyle = '#fff'; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + (i - .4) * r * .24, y - r * .5); ctx.lineTo(x + i * r * .24, y - r * .5 - r * .22); ctx.lineTo(x + (i + .4) * r * .24, y - r * .5); ctx.fill(); }
+    oval(x, y - r * .82 - m, r * .95, r * .33, '#3fae57'); for (const s of [-1, 1]) { oval(x + s * r * .48, y - r * 1.13 - m, r * .25, r * .25, '#3fae57'); mata(x + s * r * .48, y - r * 1.17 - m, r * .17); oval(x + s * r * .14, y - r * .9 - m, r * .06, r * .05, '#175f2d'); }
+  } else if (t.rupa === 'duri') {
+    oval(x, y, r, r * .22, '#0003'); ctx.fillStyle = '#1d6b3a'; ctx.beginPath(); for (let i = 0; i <= 22; i++) { const a = Math.PI + i * Math.PI / 22, q = r * (i % 2 ? 1.28 : .88); ctx.lineTo(x + Math.cos(a) * q, y - r * .1 + Math.sin(a) * q); } ctx.closePath(); ctx.fill();
+    for (const [a, b, c] of [[-.45, .45, '#2f9a4f'], [.4, .5, '#2a8a47'], [0, .78, '#45b863']]) oval(x + a * r, y - b * r, r * .42, r * .36, c);
+    for (const [a, b] of [[-.5, .5], [.05, .9], [.5, .55]]) oval(x + a * r, y - b * r, r * .11, r * .11, '#ff4d6d');
+  } else {
+    oval(x, y, r * 1.05, r * .22, '#0003'); for (const s of [-1, 1]) oval(x + s * r * .5, y - r * .2, r * .27, r * .27, '#7f93a8');
+    oval(x, y - r * .72, r * .82, r * .68, '#93a8bd'); for (const s of [-1, 1]) oval(x + s * r * .82, y - r * 1.2 + Math.sin(now * 3) * 2 * k, r * .42, r * .5, '#b3c4d4');
+    oval(x, y - r * 1.25, r * .58, r * .54, '#a5b8ca'); mata(x - r * .25, y - r * 1.34, r * .12); mata(x + r * .25, y - r * 1.34, r * .12);
+    ctx.strokeStyle = '#a5b8ca'; ctx.lineWidth = r * .3; ctx.beginPath(); ctx.moveTo(x, y - r * 1.12); ctx.quadraticCurveTo(x - r * .05, y - r * .45, x + r * .36, y - r * .5); ctx.stroke();
+  }
+  ctx.restore();
+}
+// Buah yang sedang diminta, digambar besar di tengah atas
+function drawPesan(o) {
+  const r = Math.max(26, 44 * S), y = Math.min(H * .3, horizon - r); ctx.save();
+  oval(vx, y + r * .1, r * 1.5, r * 1.5, '#12382452'); oval(vx, y, r * 1.5, r * 1.5, '#fff'); ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = r * .13; ctx.stroke();
+  gambarBuah(ctx, o.minta, vx, y, r * .92); ctx.restore();
 }
 // The bright lane is the destination, even when a child starts two lanes away.
 function drawLane(lane) {
@@ -733,14 +786,14 @@ function resetRun() {
   things = []; parts = []; floats = []; swipe = null; lost = false;
   score = done = wave = chain = misses = duckKeyT = pip.duck = pip.bonkT = 0;
   $('scoreN').textContent = 0;
-  target = pip.lane = pip.laneT = 1; pip.jumpT = -1; obT = .65;
+  kenal = new Set(); target = pip.lane = pip.laneT = 1; pip.jumpT = -1; obT = .65;
 }
 function goMenu() {
   coach.menu();
-  state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; resetRun();
+  state = 'menu'; show('start'); trk.pesan(''); stopCamera(); inputMode = 'none'; resetRun();
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; body.baseY = null; body.lane = 1; body.jumpReady = true; }
+function goFind() { inputMode = 'camera'; coach.find(); state = 'find'; show('find'); body.baseY = null; body.lane = 1; body.jumpReady = true; }
 function goCount() { state = 'count'; show(null); countT = 3.99; lastCount = -1; resetRun(); coach.reset(); }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; }
 function goEnd() {
@@ -756,7 +809,6 @@ function goEnd() {
   [...box.children].forEach((s, i) => setTimeout(() => { if (state === 'end') { s.classList.add('show'); if (i < n) sfx.star(i); } }, 350 + i * 420));
   if (!calm.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22); }, k * 200);
 }
-$('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
 $('keyBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'keys'; goCount(); };
 $('findKeys').onclick = () => { stopCamera(); inputMode = 'keys'; goCount(); };
 $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
@@ -766,7 +818,6 @@ $('menuBtn').onclick = goMenu;
 $('homeBtn').onclick = goMenu;
 $('fsBtn').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} };
 window.addEventListener('resize', resize);
-window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
 for (let i = 0; i < 14; i++) addScenery(i * 0.09);
@@ -774,7 +825,7 @@ let last = performance.now();
 function frame(t) {
   if (coach.paused || document.hidden) { last = t; requestAnimationFrame(frame); return; }
   if (inputMode === 'camera' && (state === 'play' || state === 'count')) {
-    if (performance.now() - trk.seen > 1100) {
+    if (trk.hilang) {
       if (!lost) {
         coach.say('Kembali ke tengah kamera.', {priority:2, ttl:3200});
         lost = true;
@@ -808,17 +859,8 @@ function frame(t) {
   pip.duck = lerp(pip.duck, wantDuck ? 1 : 0, Math.min(1, dt * 14));
   pip.bonkT -= dt;
 
-  const world = live3d();
-  if (world) draw3d(dt); else { ctx.drawImage(sky, 0, 0, W, H); drawPath(dist); drawMotes(); }
-  // scenery moves toward you
-  scen.forEach(s => { if (moving) s.z -= spd * dt; });
-  for (let i = scen.length - 1; i >= 0; i--) if (scen[i].z < -0.06) { scen.splice(i, 1); addScenery(1.25); }
-  const draw = world ? [] : scen.map(s => ({z: s.z, f: () => drawScenery(s)}));
-
   if (state === 'find') {
-    const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'Sudah terlihat! Tahan sebentar…' : 'Mundur dan berdiri di tengah kamera.';
-    if (since > 1500) goCount();
+    if (trk.cari('Mundur dan berdiri di tengah kamera.', 'Sudah terlihat! Tahan sebentar…', 1500)) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
@@ -862,6 +904,13 @@ function frame(t) {
     }
     if (tLeft <= 0) goEnd();
   }
+  // show() resets the 3D layout and lighting. Finish screen changes before drawing either layer.
+  const world = live3d();
+  if (world) draw3d(dt); else { ctx.drawImage(sky, 0, 0, W, H); drawPath(dist); drawMotes(); }
+  // scenery moves toward you
+  scen.forEach(s => { if (moving) s.z -= spd * dt; });
+  for (let i = scen.length - 1; i >= 0; i--) if (scen[i].z < -0.06) { scen.splice(i, 1); addScenery(1.25); }
+  const draw = world ? [] : scen.map(s => ({z: s.z, f: () => drawScenery(s)}));
   const active = state === 'play' && things.find(o => o.warned && !o.resolved);
   if (active && active.safe !== undefined) drawLane(active.safe);
   things.forEach(o => draw.push({z: o.z, f: () => drawThing(o)}));
@@ -871,7 +920,8 @@ function frame(t) {
   drawPip();
   if (world) dn.gambarDepan(ctx);
   draw.filter(d => d.z < 0).forEach(d => d.f());
-  if (active) drawCue(active);
+  const pesan = coach.mode === 4 && state === 'play' && things.find(o => o.rak && !o.resolved);
+  if (pesan) drawPesan(pesan); else if (active) drawCue(active);
 
   // the timer: a vine with a little monkey climbing across the top
   if (state === 'play' || state === 'end') {
@@ -916,6 +966,7 @@ function start(data) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 bukaDunia('rimba', d => { dn = d; layout3d(); });
+if (location.search === '?uji') window.__uji = {coach, save, move, get s() { return {state, things, pip, score, done, chain, speed:LV[save.level].speed}; }};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

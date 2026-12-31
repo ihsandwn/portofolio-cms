@@ -72,7 +72,7 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pl
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Copy the Animal</h1>
+    <h1>Copy the Animal <small>Tiru si Hewan</small></h1>
     <p class="sub">Tiru gerakan hewan. Tahan posenya sampai lingkaran penuh!</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -113,9 +113,9 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pl
 <script src="aset.js"></script>
 <script>
 {
-const MP = 'mediapipe/0.5.1675469404/';
 const $ = id => document.getElementById(id);
-const cv = $('game'), ctx = cv.getContext('2d');
+const cv = $('game'), layar = cv.getContext('2d');
+let ctx = layar; // diganti sebentar saat menggambar bayangan hewan
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
 const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, PI = Math.PI;
 let W = 0, H = 0, S = 1, DPR = 1, now = 0;
@@ -151,7 +151,17 @@ const VOICE = {
   monkey() { const t = T(); tone(500, t, 0.15, 'triangle', 0.15, 800); tone(600, t + 0.2, 0.18, 'triangle', 0.15, 1000); },
   penguin() { const t = T(); tone(660, t, 0.1, 'triangle', 0.12, 1050); tone(790, t + 0.12, 0.12, 'triangle', 0.1, 1300); },
   kangaroo() { const t = T(); tone(120, t, 0.35, 'sine', 0.25, 380); },
-  flamingo() { const t = T(); tone(320, t, 0.22, 'triangle', 0.12, 260); tone(330, t + 0.26, 0.22, 'triangle', 0.12, 270); }
+  flamingo() { const t = T(); tone(320, t, 0.22, 'triangle', 0.12, 260); tone(330, t + 0.26, 0.22, 'triangle', 0.12, 270); },
+  crab() { const t = T(); [0, 0.1, 0.24, 0.34].forEach(d => tone(1500, t + d, 0.05, 'square', 0.05, 700)); },
+  gorilla() { const t = T(); [0, 0.15, 0.3, 0.45].forEach((d, i) => tone(i % 2 ? 105 : 130, t + d, 0.13, 'sine', 0.32, 65)); },
+  chicken() { const t = T(); [0, 0.16, 0.32].forEach(d => tone(620, t + d, 0.09, 'triangle', 0.13, 480)); tone(560, t + 0.5, 0.28, 'triangle', 0.14, 1050); },
+  elephant() { const t = T(); tone(330, t, 0.22, 'sawtooth', 0.05, 520); tone(520, t + 0.2, 0.55, 'sawtooth', 0.055, 390); },
+  shark() { const t = T(); [0, 0.32, 0.56, 0.74].forEach((d, i) => tone(i % 2 ? 104 : 98, t + d, 0.2, 'triangle', 0.24)); },
+  cat() { const t = T(); tone(540, t, 0.2, 'triangle', 0.13, 880); tone(880, t + 0.19, 0.36, 'triangle', 0.12, 470); },
+  owl() { const t = T(); tone(390, t, 0.2, 'sine', 0.2, 370); tone(400, t + 0.32, 0.5, 'sine', 0.2, 330); },
+  starfish() { const t = T(); [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.09, 0.3, 'sine', 0.1)); },
+  turtle() { const t = T(); tone(196, t, 0.3, 'triangle', 0.18, 165); tone(165, t + 0.4, 0.4, 'triangle', 0.18, 140); },
+  swan() { const t = T(); tone(440, t, 0.24, 'triangle', 0.13, 560); tone(590, t + 0.28, 0.34, 'triangle', 0.12, 440); }
 };
 let breeze;
 const sfx = {
@@ -182,84 +192,17 @@ const sfx = {
 };
 
 /* ---------- body tracking (camera stays on this device) ---------- */
-const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0};
+const trk = kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu});
 const kid = {L: null, ok: false, baseY: null, sw0: 0.2, cx: 0.5, legs: false, legsN: 0, jumpSeen: 0};
 let inputMode = 'none'; // 'camera' | 'keys'
 let spaceDown = false, keySide = 0;
 
-function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
-function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
-function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
-
-async function startCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    startMsg('Kamera tidak tersedia di sini. Gunakan tombol atau sentuhan.');
-    return false;
-  }
-  if ($('camBtn').disabled) return false;
-  const request = trk.request = {};
-  $('camBtn').disabled = true;
-  $('camLabel').textContent = 'Membuka kamera…';
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-    trk.stream = stream;
-  } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan tombol atau sentuhan.');
-    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai tombol atau sentuhan.');
-    return false;
-  }
-  let p;
-  try {
-    video.srcObject = trk.stream;
-    await video.play();
-    if (request !== trk.request) return false;
-    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
-    if (!trk.pose) {
-      if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      if (request !== trk.request) return false;
-      p = new window.Pose({locateFile: f => MP + f});
-      p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
-      await withTimeout(p.initialize(), 45000);
-      if (request !== trk.request) { p.close?.(); return false; }
-      trk.pose = p;
-    }
-  } catch (e) {
-    p?.close?.();
-    if (request !== trk.request) return false;
-    stopCamera();
-    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan tombol atau sentuhan.');
-    return false;
-  }
-  $('camLabel').textContent = 'Main dengan kamera';
-  $('camBtn').disabled = false;
-  trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(request); return true;
-}
 function stopCamera() {
-  trk.request = null;
-  $('camBtn').disabled = false;
-  $('camLabel').textContent = 'Main dengan kamera';
-  trk.on = false;
-  if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
+  trk.stop();
   kid.ok = false; kid.L = null;
 }
-async function feed(request) {
-  if (!trk.on || request !== trk.request) return;
-  if (!trk.busy && video.readyState >= 2) {
-    trk.busy = request;
-    try { await trk.pose.send({image: video}); } catch (e) {}
-    trk.busy = false;
-  }
-  if (request === trk.request) requestAnimationFrame(() => feed(request));
-}
 const V = (L, i, v) => L[i] && L[i].visibility > (v || 0.5);
-function onPose(r) {
-  const L = r.poseLandmarks;
+function onPose(L) {
   drawMirror(L);
   if (!L || !(V(L, 0) && V(L, 11) && V(L, 12))) { kid.ok = false; return; }
   kid.L = L; kid.ok = true; kid.lastPose = performance.now();
@@ -273,9 +216,8 @@ function onPose(r) {
     kid.legs = kid.legsN > 15;
   } else if (Math.abs(sy - kid.baseY) < 0.15 * kid.sw0) kid.baseY = lerp(kid.baseY, sy, 0.01);
   if (sy < kid.baseY - 0.35 * kid.sw0) kid.jumpSeen = performance.now();
-  const full = V(L, 23) && V(L, 24);
-  const t2 = performance.now();
-  if (full) { if (!trk.seen || t2 - trk.seen > 400) trk.seenSince = t2; trk.seen = t2; }
+  kid.rasio = video.videoWidth / video.videoHeight || 4 / 3;
+  return V(L, 23) && V(L, 24);
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -296,6 +238,10 @@ function check(kind, L, dir = 0) {
   const n = L[0], ls = L[11], rs = L[12], lw = L[15], rw = L[16];
   const sy = (ls.y + rs.y) / 2, easy = save.level === 0 ? 0.8 : 1;
   const hasW = V(L, 15, 0.4) && V(L, 16, 0.4);
+  const cx = (ls.x + rs.x) / 2, near = hasW ? Math.hypot(lw.x - rw.x, lw.y - rw.y) / sw : 9;
+  const le = L[13], re = L[14], hasE = V(L, 13, 0.4) && V(L, 14, 0.4);
+  const chest = w => Math.abs(w.x - cx) < 0.52 * sw && w.y > sy - 0.15 * sw && w.y < sy + 0.95 * sw;
+  const face = w => Math.hypot(w.x - n.x, w.y - n.y) < 0.95 * sw;
   // Screen direction after mirroring the camera.
   const side = ls.x > rs.x ? dir : -dir;
   switch (kind) {
@@ -309,8 +255,32 @@ function check(kind, L, dir = 0) {
       return (side <= 0 && lu && rd) || (side >= 0 && ru && ld);
     }
     case 'crouch': return sy > kid.baseY + 0.6 * s0 * easy;
-    case 'tilt': return (side ? side * (rs.y - ls.y) : Math.abs(ls.y - rs.y)) > 0.28 * sw * easy;
+    case 'tilt': return (side ? side * (rs.y - ls.y) : Math.abs(ls.y - rs.y)) > 0.21 * (kid.rasio || 4 / 3) * sw * easy; // sudut miringnya sama untuk kamera tegak dan rebah
     case 'jump': return performance.now() - kid.jumpSeen < 300;
+    case 'rest': return performance.now() - kid.jumpSeen > 350 && sy < kid.baseY + 0.3 * s0;
+    case 'crab': return hasW && hasE && [[lw, le, ls], [rw, re, rs]].every(([w, e, s]) => w.y < e.y - 0.35 * sw && Math.abs(e.y - s.y) < 0.65 * sw && Math.abs(e.x - s.x) > 0.35 * sw);
+    case 'chest': return hasW && chest(lw) && chest(rw);
+    case 'hips': return hasW && hasE && [[lw, le, ls], [rw, re, rs]].every(([w, e, s]) => Math.abs(e.x - cx) > Math.abs(w.x - cx) + 0.12 * sw && w.y > s.y + 0.5 * sw && w.y < s.y + 2.4 * sw);
+    case 'trunk': {
+      if (near > 0.95 || (lw.y + rw.y) / 2 < sy + 0.75 * sw) return false;
+      const lean = ((lw.x + rw.x) / 2 - cx) / sw * Math.sign(ls.x - rs.x || 1); // ke kiri pemain = positif
+      return !dir || -dir * lean > 0.35 * easy;
+    }
+    case 'fin': return near < 0.85 && lw.y < n.y - 0.45 * sw * easy && rw.y < n.y - 0.45 * sw * easy;
+    case 'cheek': {
+      const lu = V(L, 15, 0.4) && face(lw), ru = V(L, 16, 0.4) && face(rw);
+      const ld = !V(L, 15, 0.4) || lw.y > ls.y + 0.4 * sw, rd = !V(L, 16, 0.4) || rw.y > rs.y + 0.4 * sw;
+      return (side <= 0 && lu && rd) || (side >= 0 && ru && ld);
+    }
+    case 'eyes': return hasW && face(lw) && face(rw) && Math.max(lw.y, rw.y) < n.y + 0.55 * sw;
+    case 'star': return hasW && lw.y < ls.y - 0.35 * sw && rw.y < rs.y - 0.35 * sw && Math.abs(lw.x - rw.x) > 2.1 * sw * easy
+      && (!(V(L, 27, 0.5) && V(L, 28, 0.5)) || Math.abs(L[27].x - L[28].x) > 1.15 * sw * easy);
+    case 'turtle': return sy > kid.baseY + 0.45 * s0 * easy && hasW && chest(lw) && chest(rw);
+    case 'swan': {
+      const lu = V(L, 15, 0.4) && lw.y < n.y - 0.2 * sw, ru = V(L, 16, 0.4) && rw.y < n.y - 0.2 * sw;
+      const out = (w, s) => Math.abs(w.y - s.y) < 0.9 * sw && Math.abs(w.x - cx) > 1.25 * sw * easy;
+      return hasW && ((side <= 0 && lu && out(rw, rs)) || (side >= 0 && ru && out(lw, ls)));
+    }
     case 'oneFoot': {
       if (V(L, 27, 0.4) && V(L, 28, 0.4)) return Math.abs(L[27].y - L[28].y) > 0.45 * s0;
       if (V(L, 25, 0.4) && V(L, 26, 0.4)) return Math.abs(L[25].y - L[26].y) > 0.4 * s0;
@@ -331,8 +301,19 @@ const POSE = {
   crouch: {la: [0.5, 0.2], ra: [0.5, 0.2], ll: [1.25, -0.25], rl: [1.25, -0.25], crouch: 1},
   tilt: {la: [0.6, 0.6], ra: [0.6, 0.6], ll: [0.12, 0], rl: [0.12, 0], tilt: 0.32},
   jump: {la: [0.9, 1.9], ra: [0.9, 1.9], ll: [0.25, 0.1], rl: [0.25, 0.1], hop: 1},
-  oneFoot: {la: [1.3, 1.4], ra: [1.3, 1.4], ll: [0.05, 0], rl: [0.9, -1.5], lift: 1}
+  oneFoot: {la: [1.3, 1.4], ra: [1.3, 1.4], ll: [0.05, 0], rl: [0.9, -1.5], lift: 1},
+  crab: {la: [1.6, 3.0], ra: [1.6, 3.0], ll: [0.5, 0.1], rl: [0.5, 0.1]},
+  chest: {la: [0.45, -1.85], ra: [0.45, -1.85], ll: [0.25, 0], rl: [0.25, 0], front: 1},
+  hips: {la: [1.05, -0.95], ra: [1.05, -0.95], ll: [0.15, 0], rl: [0.15, 0]},
+  trunk: {la: [-0.45, -0.7], ra: [-0.45, -0.7], ll: [0.15, 0], rl: [0.15, 0], front: 1},
+  fin: {la: [3.45, 3.6], ra: [3.45, 3.6], ll: [0.1, 0], rl: [0.1, 0]},
+  cheek: {la: [0.25, 0.15], ra: [1.9, 4.35], ll: [0.1, 0], rl: [0.1, 0], front: 1},
+  eyes: {la: [2.0, 4.6], ra: [2.0, 4.6], ll: [0.1, 0], rl: [0.1, 0], front: 1},
+  star: {la: [2.2, 2.25], ra: [2.2, 2.25], ll: [0.6, 0.5], rl: [0.6, 0.5]},
+  turtle: {la: [0.45, -1.85], ra: [0.45, -1.85], ll: [1.25, -0.25], rl: [1.25, -0.25], crouch: 1, front: 1},
+  swan: {la: [1.57, 1.6], ra: [2.85, 3.0], ll: [0.1, 0], rl: [0.1, 0]}
 };
+POSE.rest = POSE.down = POSE.stand;
 const ANIMALS = [
   {name: 'giraffe', pose: 'up', body: '#f6c343', belly: '#fde7a8', limb: '#e9ad2c'},
   {name: 'bird', pose: 'wings', body: '#4aa8ff', belly: '#cfe8ff', limb: '#2f86e0'},
@@ -341,13 +322,23 @@ const ANIMALS = [
   {name: 'monkey', pose: 'oneUp', body: '#9a6a43', belly: '#e7c49b', limb: '#82583a'},
   {name: 'kangaroo', pose: 'jump', body: '#c98d55', belly: '#ecc79e', limb: '#b07440'},
   {name: 'penguin', pose: 'tilt', body: '#2b2f3a', belly: '#ffffff', limb: '#2b2f3a'},
-  {name: 'flamingo', pose: 'oneFoot', body: '#ff7eb6', belly: '#ffc2dc', limb: '#f25d9c'}
+  {name: 'flamingo', pose: 'oneFoot', body: '#ff7eb6', belly: '#ffc2dc', limb: '#f25d9c'},
+  {name: 'crab', pose: 'crab', body: '#f0533d', belly: '#ffb39b', limb: '#d83c2a'},
+  {name: 'gorilla', pose: 'chest', body: '#4b4f5c', belly: '#8b8f9c', limb: '#3b3f4a'},
+  {name: 'chicken', pose: 'hips', body: '#fff6e6', belly: '#ffffff', limb: '#f0dfc2'},
+  {name: 'elephant', pose: 'trunk', body: '#8fa5bd', belly: '#c5d3e0', limb: '#7a91aa'},
+  {name: 'shark', pose: 'fin', body: '#5b8fb0', belly: '#eef6fa', limb: '#4a7c9c'},
+  {name: 'cat', pose: 'cheek', body: '#ff9d3c', belly: '#ffe3bd', limb: '#ec8526'},
+  {name: 'owl', pose: 'eyes', body: '#8a5f3c', belly: '#e6c79c', limb: '#74502f'},
+  {name: 'starfish', pose: 'star', body: '#ff8f5a', belly: '#ffc79a', limb: '#f3743b'},
+  {name: 'turtle', pose: 'turtle', body: '#7fbf5a', belly: '#f3e3a6', limb: '#68a746'},
+  {name: 'swan', pose: 'swan', body: '#ffffff', belly: '#eef4fb', limb: '#e3ebf5'}
 ];
 const KID = {name: 'kid', body: '#7b3fe4', belly: '#a77bf3', limb: '#f2b48a'};
 function mixPose(a, b, k) {
   const out = {};
   ['la', 'ra', 'll', 'rl'].forEach(j => out[j] = [lerp(a[j][0], b[j][0], k), lerp(a[j][1], b[j][1], k)]);
-  ['crouch', 'tilt', 'hop', 'lift'].forEach(j => out[j] = lerp(a[j] || 0, b[j] || 0, k));
+  ['crouch', 'tilt', 'hop', 'lift', 'front'].forEach(j => out[j] = lerp(a[j] || 0, b[j] || 0, k));
   return out;
 }
 function limb(x, y, ang, len, w, col, mirror) {
@@ -364,12 +355,12 @@ function drawCritter(sk, P, x, ground, size, t, happy) {
   const leg = sk.name === 'flamingo' ? 34 * u : 24 * u, arm = 26 * u;
   const standLeg = P.lift > 0.5 ? P.ll : P.rl;
   const hipY = ground - Math.max(legHeight(standLeg, leg), 8 * u) - P.hop * Math.abs(Math.sin(t * 6)) * 60 * u - (happy ? Math.abs(Math.sin(t * 10)) * 20 * u : 0);
-  const torso = 58 * u, neck = sk.name === 'giraffe' ? 40 * u : 0;
+  const torso = 58 * u, neck = sk.name === 'giraffe' ? 40 * u : sk.name === 'swan' ? 34 * u : 0;
   ctx.save(); ctx.translate(x, hipY); ctx.rotate(P.tilt); ctx.translate(-x, -hipY);
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, ground + 2, 42 * u, 10 * u, 0, 0, 7); ctx.fill();
   // legs and feet
-  const footCol = sk.name === 'penguin' ? '#ff9a1f' : sk.name === 'flamingo' ? '#e0447f' : sk.limb;
+  const footCol = ['penguin', 'chicken', 'owl', 'swan'].includes(sk.name) ? '#ff9a1f' : sk.name === 'flamingo' ? '#e0447f' : sk.limb;
   const lw = (sk.name === 'flamingo' ? 7 : 16) * u;
   const fl = limb(x - 14 * u, hipY, P.ll, leg, lw, sk.name === 'kid' ? '#3b5bdb' : sk.limb, true);
   const fr = limb(x + 14 * u, hipY, P.rl, leg, lw, sk.name === 'kid' ? '#3b5bdb' : sk.limb, false);
@@ -380,22 +371,42 @@ function drawCritter(sk, P, x, ground, size, t, happy) {
   if (sk.name === 'kangaroo') { ctx.strokeStyle = sk.body; ctx.lineWidth = 16 * u; ctx.beginPath(); ctx.moveTo(x + 15 * u, hipY - 8 * u); ctx.quadraticCurveTo(x + 60 * u, hipY + 10 * u, x + 75 * u, ground); ctx.stroke(); }
   // body
   const shY = hipY - torso;
+  if (sk.name === 'turtle') { // tempurung di punggung
+    ctx.fillStyle = '#4f7d3a'; ctx.beginPath(); ctx.ellipse(x, hipY - torso * 0.5, 50 * u, torso * 0.8, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#89b45f'; ctx.lineWidth = 4 * u; ctx.stroke();
+  }
+  if (sk.name === 'cat') { ctx.strokeStyle = sk.body; ctx.lineWidth = 9 * u; ctx.beginPath(); ctx.moveTo(x - 22 * u, hipY - 8 * u); ctx.bezierCurveTo(x - 66 * u, hipY + 4 * u, x - 44 * u, hipY - 62 * u, x - 64 * u, hipY - 70 * u + Math.sin(t * 3) * 6 * u); ctx.stroke(); }
+  if (sk.name === 'shark') { ctx.fillStyle = sk.limb; ctx.beginPath(); ctx.moveTo(x + 24 * u, hipY - 6 * u); ctx.lineTo(x + 74 * u, hipY - 34 * u); ctx.lineTo(x + 60 * u, hipY - 2 * u); ctx.lineTo(x + 72 * u, hipY + 18 * u); ctx.closePath(); ctx.fill(); }
+  if (sk.name === 'chicken' || sk.name === 'swan') { ctx.fillStyle = sk.limb; for (const a of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.ellipse(x + 40 * u, hipY - (24 + a * 26) * u, 22 * u, 9 * u, -0.5 - a, 0, 7); ctx.fill(); } }
   ctx.fillStyle = sk.body; ctx.beginPath(); ctx.ellipse(x, hipY - torso * 0.45, 36 * u, torso * 0.62, 0, 0, 7); ctx.fill();
   ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.ellipse(x, hipY - torso * 0.4, 23 * u, torso * 0.45, 0, 0, 7); ctx.fill();
   if (sk.name === 'giraffe') { ctx.fillStyle = '#b8742c'; [[-22, -40], [20, -30], [-14, -12], [24, -8]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx * u, hipY + dy * u, 6 * u, 0, 7); ctx.fill(); }); }
   if (sk.name === 'kangaroo') { ctx.strokeStyle = '#a8693a'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.arc(x, hipY - 22 * u, 14 * u, 0.2, PI - 0.2); ctx.stroke(); }
+  if (sk.name === 'starfish') { ctx.fillStyle = '#ffe0b8'; [[-20, -38], [20, -40], [-12, -12], [14, -14], [0, -30]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx * u, hipY + dy * u, 4 * u, 0, 7); ctx.fill(); }); }
+  if (sk.name === 'owl') { ctx.strokeStyle = '#a97c4c'; ctx.lineWidth = 3 * u; for (const [dx, dy] of [[-9, -34], [9, -34], [0, -22], [-9, -10], [9, -10]]) { ctx.beginPath(); ctx.arc(x + dx * u, hipY + dy * u, 6 * u, 0.3, PI - 0.3); ctx.stroke(); } }
+  if (sk.name === 'gorilla') { ctx.strokeStyle = '#6d717e'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.moveTo(x, hipY - 46 * u); ctx.lineTo(x, hipY - 26 * u); ctx.stroke(); }
   // arms (wings for the birds)
   const armCol = sk.name === 'kid' ? KID.limb : sk.limb;
-  const winged = sk.name === 'bird' || sk.name === 'flamingo' || sk.name === 'penguin';
+  const winged = ['bird', 'flamingo', 'penguin', 'chicken', 'owl', 'swan'].includes(sk.name);
   const flap = sk.name === 'bird' && P.la[0] > 1.2 ? Math.sin(t * 12) * 0.25 : 0;
   const la = [P.la[0] + flap, P.la[1] + flap], ra = [P.ra[0] + flap, P.ra[1] + flap];
   const hl = limb(x - 30 * u, shY + 10 * u, la, arm, (winged ? 18 : 14) * u, armCol, true);
   const hr = limb(x + 30 * u, shY + 10 * u, ra, arm, (winged ? 18 : 14) * u, armCol, false);
-  if (!winged) { ctx.fillStyle = sk.name === 'kid' ? KID.limb : sk.belly; [hl, hr].forEach(h => { ctx.beginPath(); ctx.arc(h[0], h[1], 8 * u, 0, 7); ctx.fill(); }); }
+  const paws = () => {
+    if (sk.name === 'crab') { // capit yang membuka dan menutup
+      const buka = 0.35 + 0.25 * Math.sin(t * 8);
+      [hl, hr].forEach(h => { ctx.fillStyle = sk.body; ctx.beginPath(); ctx.moveTo(h[0], h[1]); ctx.arc(h[0], h[1], 17 * u, -PI / 2 + buka, PI * 1.5 - buka); ctx.closePath(); ctx.fill(); });
+    } else if (!winged) { ctx.fillStyle = sk.name === 'kid' ? KID.limb : sk.belly; [hl, hr].forEach(h => { ctx.beginPath(); ctx.arc(h[0], h[1], 8 * u, 0, 7); ctx.fill(); }); }
+  };
+  paws();
   // neck and head
   const hx = x, hy = shY - 16 * u - neck;
-  if (neck) { ctx.strokeStyle = sk.body; ctx.lineWidth = 18 * u; ctx.beginPath(); ctx.moveTo(x, shY); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = '#b8742c'; ctx.beginPath(); ctx.arc(x - 3 * u, shY - 20 * u, 4 * u, 0, 7); ctx.arc(x + 4 * u, shY - 34 * u, 4 * u, 0, 7); ctx.fill(); }
+  if (neck) { ctx.strokeStyle = sk.body; ctx.lineWidth = 18 * u; ctx.beginPath(); ctx.moveTo(x, shY); ctx.lineTo(hx, hy); ctx.stroke(); }
+  if (sk.name === 'giraffe') { ctx.fillStyle = '#b8742c'; ctx.beginPath(); ctx.arc(x - 3 * u, shY - 20 * u, 4 * u, 0, 7); ctx.arc(x + 4 * u, shY - 34 * u, 4 * u, 0, 7); ctx.fill(); }
   head(sk, hx, hy, u, t, happy);
+  if (P.front > 0.5) { // tangan di depan dada atau wajah
+    limb(x - 30 * u, shY + 10 * u, la, arm, (winged ? 18 : 14) * u, armCol, true); limb(x + 30 * u, shY + 10 * u, ra, arm, (winged ? 18 : 14) * u, armCol, false); paws();
+  }
   ctx.restore();
 }
 function head(sk, x, y, u, t, happy) {
@@ -406,25 +417,43 @@ function head(sk, x, y, u, t, happy) {
   if (n === 'giraffe') { ctx.strokeStyle = '#b8742c'; ctx.lineWidth = 5 * u; ctx.beginPath(); ctx.moveTo(x - 10 * u, y - 24 * u); ctx.lineTo(x - 12 * u, y - 40 * u); ctx.moveTo(x + 10 * u, y - 24 * u); ctx.lineTo(x + 12 * u, y - 40 * u); ctx.stroke(); ctx.fillStyle = '#8a531c'; ctx.beginPath(); ctx.arc(x - 12 * u, y - 42 * u, 5 * u, 0, 7); ctx.arc(x + 12 * u, y - 42 * u, 5 * u, 0, 7); ctx.fill(); }
   if (n === 'monkey') { ctx.fillStyle = sk.body; ctx.beginPath(); ctx.arc(x - 30 * u, y, 11 * u, 0, 7); ctx.arc(x + 30 * u, y, 11 * u, 0, 7); ctx.fill(); ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.arc(x - 30 * u, y, 6 * u, 0, 7); ctx.arc(x + 30 * u, y, 6 * u, 0, 7); ctx.fill(); }
   if (n === 'bird') { ctx.fillStyle = '#ffbf1f'; ctx.beginPath(); ctx.ellipse(x, y - 32 * u, 6 * u, 12 * u, 0, 0, 7); ctx.ellipse(x + 8 * u, y - 30 * u, 5 * u, 10 * u, 0.4, 0, 7); ctx.fill(); }
+  if (n === 'elephant') for (const s of [-1, 1]) { ctx.fillStyle = sk.limb; ctx.beginPath(); ctx.ellipse(x + s * 40 * u, y, 24 * u, 30 * u, s * (0.2 + Math.sin(t * 3) * 0.08), 0, 7); ctx.fill(); ctx.fillStyle = '#f0b7c2'; ctx.beginPath(); ctx.ellipse(x + s * 41 * u, y + 2 * u, 14 * u, 20 * u, s * 0.2, 0, 7); ctx.fill(); }
+  if (n === 'cat') for (const s of [-1, 1]) { ctx.fillStyle = sk.body; ctx.beginPath(); ctx.moveTo(x + s * 27 * u, y - 8 * u); ctx.lineTo(x + s * 25 * u, y - 46 * u); ctx.lineTo(x + s * 4 * u, y - 27 * u); ctx.fill(); ctx.fillStyle = '#ffb3a0'; ctx.beginPath(); ctx.moveTo(x + s * 23 * u, y - 18 * u); ctx.lineTo(x + s * 22 * u, y - 37 * u); ctx.lineTo(x + s * 11 * u, y - 26 * u); ctx.fill(); }
+  if (n === 'owl') for (const s of [-1, 1]) { ctx.fillStyle = sk.limb; ctx.beginPath(); ctx.moveTo(x + s * 28 * u, y - 8 * u); ctx.lineTo(x + s * 30 * u, y - 42 * u); ctx.lineTo(x + s * 6 * u, y - 26 * u); ctx.fill(); }
+  if (n === 'gorilla') for (const s of [-1, 1]) { ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.arc(x + s * 31 * u, y + 2 * u, 8 * u, 0, 7); ctx.fill(); }
+  if (n === 'chicken') { ctx.fillStyle = '#e8362e'; for (const dx of [-10, 0, 10]) { ctx.beginPath(); ctx.arc(x + dx * u, y - (30 + (dx ? 0 : 5)) * u, 8 * u, 0, 7); ctx.fill(); } }
+  if (n === 'shark') { ctx.fillStyle = sk.limb; ctx.beginPath(); ctx.moveTo(x - 14 * u, y - 24 * u); ctx.quadraticCurveTo(x + 2 * u, y - 34 * u, x + 14 * u, y - 62 * u); ctx.quadraticCurveTo(x + 22 * u, y - 34 * u, x + 16 * u, y - 24 * u); ctx.fill(); }
+  if (n === 'crab') for (const s of [-1, 1]) { ctx.strokeStyle = sk.body; ctx.lineWidth = 5 * u; ctx.beginPath(); ctx.moveTo(x + s * 11 * u, y - 20 * u); ctx.lineTo(x + s * 13 * u, y - 40 * u); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + s * 13 * u, y - 42 * u, 9 * u, 0, 7); ctx.fill(); }
+  if (n === 'starfish') { ctx.fillStyle = sk.body; ctx.beginPath(); ctx.moveTo(x - 24 * u, y - 14 * u); ctx.quadraticCurveTo(x - 6 * u, y - 34 * u, x, y - 58 * u); ctx.quadraticCurveTo(x + 6 * u, y - 34 * u, x + 24 * u, y - 14 * u); ctx.fill(); }
   if (n === 'kid') { ctx.fillStyle = '#4a3626'; ctx.beginPath(); ctx.arc(x, y - 6 * u, r * 1.02, PI, 0); ctx.fill(); }
   ctx.fillStyle = n === 'kid' ? KID.limb : sk.body; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   if (n === 'monkey') { ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.ellipse(x, y + 6 * u, 22 * u, 18 * u, 0, 0, 7); ctx.fill(); }
   if (n === 'penguin') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 9 * u, y + 2 * u, 11 * u, 14 * u, 0, 0, 7); ctx.ellipse(x + 9 * u, y + 2 * u, 11 * u, 14 * u, 0, 0, 7); ctx.fill(); }
+  if (n === 'gorilla') { ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.ellipse(x - 9 * u, y - 4 * u, 13 * u, 12 * u, 0, 0, 7); ctx.ellipse(x + 9 * u, y - 4 * u, 13 * u, 12 * u, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y + 12 * u, 20 * u, 14 * u, 0, 0, 7); ctx.fill(); }
+  if (n === 'shark') { ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.ellipse(x, y + 13 * u, 23 * u, 15 * u, 0, 0, 7); ctx.fill(); }
+  if (n === 'owl') for (const s of [-1, 1]) { ctx.fillStyle = sk.belly; ctx.beginPath(); ctx.arc(x + s * 12 * u, y - 4 * u, 15 * u, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x + s * 12 * u, y - 4 * u, 10 * u, 0, 7); ctx.fill(); }
   // eyes
   const blink = Math.sin(t * 1.3 + x) > 0.985;
-  const eyeY = n === 'frog' ? y - 22 * u : y - 4 * u, eyeR = n === 'frog' ? 10 * u : 6 * u;
+  const eyeY = n === 'frog' ? y - 22 * u : n === 'crab' ? y - 42 * u : y - 4 * u, eyeR = n === 'frog' || n === 'owl' ? 10 * u : 6 * u;
   if (n === 'frog') { ctx.fillStyle = sk.body; ctx.beginPath(); ctx.arc(x - 14 * u, eyeY, 14 * u, 0, 7); ctx.arc(x + 14 * u, eyeY, 14 * u, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 14 * u, eyeY, 10 * u, 0, 7); ctx.arc(x + 14 * u, eyeY, 10 * u, 0, 7); ctx.fill(); }
   ctx.fillStyle = '#2a1f45';
   if (blink || happy) { ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = 3 * u; ctx.beginPath(); ctx.arc(x - 11 * u, eyeY + 2 * u, eyeR * 0.7, PI + 0.3, -0.3); ctx.moveTo(x + 11 * u + eyeR * 0.7, eyeY + 2 * u); ctx.arc(x + 11 * u, eyeY + 2 * u, eyeR * 0.7, -0.3, PI + 0.3, true); ctx.stroke(); }
   else { ctx.beginPath(); ctx.arc(x - 11 * u, eyeY, eyeR * 0.55, 0, 7); ctx.arc(x + 11 * u, eyeY, eyeR * 0.55, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 9 * u, eyeY - 2 * u, eyeR * 0.2, 0, 7); ctx.arc(x + 13 * u, eyeY - 2 * u, eyeR * 0.2, 0, 7); ctx.fill(); }
   // nose, beak or mouth
-  if (n === 'bird' || n === 'penguin' || n === 'flamingo') {
+  if (['bird', 'penguin', 'flamingo', 'chicken', 'owl', 'swan'].includes(n)) {
+    if (n === 'chicken') { ctx.fillStyle = '#e8362e'; ctx.beginPath(); ctx.ellipse(x, y + 22 * u, 5 * u, 8 * u, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = n === 'flamingo' ? '#fff1c9' : '#ff9a1f'; ctx.beginPath(); ctx.moveTo(x - 8 * u, y + 6 * u); ctx.lineTo(x + 8 * u, y + 6 * u); ctx.lineTo(x, y + (n === 'flamingo' ? 26 : 18) * u); ctx.closePath(); ctx.fill();
     if (n === 'flamingo') { ctx.fillStyle = '#2a1f45'; ctx.beginPath(); ctx.moveTo(x - 3 * u, y + 18 * u); ctx.lineTo(x + 3 * u, y + 18 * u); ctx.lineTo(x, y + 26 * u); ctx.fill(); }
+  } else if (n === 'elephant') { // belalai
+    const ayun = Math.sin(t * 2.4) * 8 * u; ctx.strokeStyle = sk.limb; ctx.lineWidth = 13 * u; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y + 6 * u); ctx.quadraticCurveTo(x, y + 30 * u, x + ayun, y + 40 * u); ctx.stroke();
+    ctx.fillStyle = '#fff'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + s * 14 * u, y + 18 * u, 4 * u, 9 * u, -s * 0.4, 0, 7); ctx.fill(); }
   } else {
+    if (n === 'shark') { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = 2 * u; ctx.beginPath(); for (let i = 0; i < 5; i++) { ctx.moveTo(x + (i * 6 - 15) * u, y + 12 * u); ctx.lineTo(x + (i * 6 - 12) * u, y + 19 * u); ctx.lineTo(x + (i * 6 - 9) * u, y + 12 * u); } ctx.stroke(); ctx.fill(); }
+    if (n === 'cat') { ctx.strokeStyle = '#7a4a3a'; ctx.lineWidth = 2 * u; ctx.beginPath(); for (const s of [-1, 1]) for (const dy of [4, 11]) { ctx.moveTo(x + s * 14 * u, y + (dy + 2) * u); ctx.lineTo(x + s * 38 * u, y + dy * u); } ctx.stroke(); }
     ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = 3 * u; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(x, y + (n === 'frog' ? 4 : 8) * u, (n === 'frog' ? 16 : 9) * u, 0.25, PI - 0.25); ctx.stroke();
-    if (n === 'bunny' || n === 'kangaroo' || n === 'giraffe') { ctx.fillStyle = '#7a4a3a'; ctx.beginPath(); ctx.ellipse(x, y + 4 * u, 4 * u, 3 * u, 0, 0, 7); ctx.fill(); }
+    if (['bunny', 'kangaroo', 'giraffe', 'cat', 'gorilla'].includes(n)) { ctx.fillStyle = '#7a4a3a'; ctx.beginPath(); ctx.ellipse(x, y + 4 * u, 4 * u, 3 * u, 0, 0, 7); ctx.fill(); }
   }
   ctx.fillStyle = 'rgba(255,110,140,.35)'; ctx.beginPath(); ctx.arc(x - 20 * u, y + 8 * u, 5 * u, 0, 7); ctx.arc(x + 20 * u, y + 8 * u, 5 * u, 0, 7); ctx.fill();
 }
@@ -552,114 +581,168 @@ function sparkle(x, y, r) {
 }
 
 /* ---------- game flow ---------- */
+const MUDA = ['giraffe', 'bird', 'frog', 'bunny', 'kangaroo', 'monkey', 'penguin', 'crab', 'gorilla', 'chicken', 'elephant', 'shark', 'cat', 'owl', 'starfish'];
 const LV = [
-  {pool: ['giraffe', 'bird', 'frog', 'bunny', 'kangaroo', 'monkey'], count: 6, hold: 1.0, limit: 14},
-  {pool: ['giraffe', 'bird', 'frog', 'bunny', 'kangaroo', 'monkey', 'penguin', 'flamingo'], count: 8, hold: 1.5, limit: 12}
+  {pool: MUDA, count: 8, hold: 1.0, limit: 14},
+  {pool: [...MUDA, 'flamingo', 'turtle', 'swan'], count: 10, hold: 1.5, limit: 12}
 ];
 const modes = [
-  {name:'Bebas', goal:4, desc:'Tiru 4 pose hewan sampai lingkaran penuh.', intro:'Tiru gerakan hewan dan tahan!'},
-  {name:'Patung Es', goal:3, desc:'Tahan 3 pose tanpa putus sampai kristal es lengkap.', intro:'Tahan posenya seperti patung es!'},
-  {name:'Kepak Sayap', goal:4, desc:'Rentangkan lalu turunkan kedua tangan 4 kali.', intro:'Rentangkan tangan, lalu turunkan!'},
-  {name:'Petak Umpet', goal:4, desc:'Ingat dan tiru 4 pose setelah hewan bersembunyi.', intro:'Ingat gerakannya!'},
-  {name:'Lampu Hijau', goal:3, desc:'Tunggu lampu hijau, lalu tiru 3 pose.', intro:'Tunggu lampu hijau untuk bergerak!'},
-  {name:'Kiri Kanan', goal:4, desc:'Tiru 4 pose monyet dan penguin ke arah yang benar.', intro:'Ikuti arah kiri atau kanan!'}
+  {name:'Bebas', goal:6, desc:'Tiru 6 hewan. Ada 15 gerakan untuk 3–4 tahun dan 18 untuk 5–7 tahun.', intro:'Tiru gerakan hewan dan tahan!'},
+  {name:'Patung Es', goal:3, desc:'Jaga keseimbangan 3 pose sulit sampai kristal es lengkap.', intro:'Tahan posenya seperti patung es!'},
+  {name:'Hewan Beraksi', goal:4, desc:'Lakukan 4 aksi berulang, seperti mengepak, menepuk dada, dan mengayun belalai.', intro:'Ikuti aksi hewan berulang-ulang!'},
+  {name:'Parade Hewan', goal:3, desc:'Ingat urutan hewan yang lewat, lalu tirukan 3 parade.', intro:'Ingat urutan hewannya!'},
+  {name:'Teka-teki', goal:4, desc:'Dengarkan petunjuk dan lihat bayangannya. Tebak 4 hewan.', intro:'Tebak hewannya dari bayangan!'},
+  {name:'Kiri Kanan', goal:5, desc:'Tiru 5 pose ke arah yang benar. Arah dan hewannya selalu diacak.', intro:'Ikuti arah kiri atau kanan!'}
 ];
 const controls = {
   camera:'Ikuti gerakan hewan seperti bercermin. Tahan pose sampai lingkaran penuh. Pastikan seluruh tubuh terlihat.',
-  other:'Tahan spasi atau sentuh layar. Untuk Petak Umpet dan Kiri Kanan, tahan panah kiri atau kanan, atau sentuh sisi yang sesuai.'
+  other:'Bebas: tahan spasi atau sentuh layar. Patung Es: tekan kiri atau kanan supaya tetap seimbang. Hewan Beraksi: tekan kiri dan kanan bergantian. Mode lain: pilih sisi yang benar.'
 };
 let state = 'menu', countT = 0, lastCount = -1, list = [], idx = 0, cur = null, phase = 'show', phaseT = 0, prog = 0, got = 0, parts = [], holdTick = 0, slide = 0;
 const coach = teman(modes, save, store, 'copy-the-animal', controls, audioOn);
-const ICE = 1, WINGS = 2, MEMORY = 3, LIGHT = 4, SIDES = 5;
+const ICE = 1, ACT = 2, MEMORY = 3, RIDDLE = 4, SIDES = 5;
+// pose: [nama, perintah, petunjuk tambahan, teka-teki]
 const guide = {
-  up: ['Jerapah','Angkat kedua tangan tinggi-tinggi!'],
-  wings: ['Burung','Rentangkan tangan seperti sayap!'],
-  crouch: ['Katak','Jongkok perlahan!'],
-  ears: ['Kelinci','Letakkan tangan di samping telinga!'],
-  oneUp: ['Monyet','Angkat satu tangan!'],
-  jump: ['Kanguru','Lompat!'],
-  tilt: ['Penguin','Miringkan badan!'],
-  oneFoot: ['Flamingo','Angkat satu kaki!']
+  up: ['Jerapah','Angkat kedua tangan tinggi-tinggi!','Kedua tangan di atas kepala!','Leherku panjang sekali. Aku makan daun di pohon tinggi.'],
+  wings: ['Burung','Rentangkan tangan seperti sayap!','Buka kedua tangan setinggi bahu!','Aku punya sayap dan suka berkicau di pagi hari.'],
+  crouch: ['Katak','Jongkok perlahan!','Tekuk lutut, lalu turun sedikit!','Aku hijau dan suka berbunyi saat hujan.'],
+  ears: ['Kelinci','Letakkan tangan di samping telinga!','Satu tangan di tiap telinga!','Telingaku panjang dan aku suka wortel.'],
+  oneUp: ['Monyet','Angkat satu tangan!','Satu tangan di atas, satu di bawah!','Aku suka pisang dan bergelantungan di pohon.'],
+  jump: ['Kanguru','Lompat!','Tekuk lutut, lalu lompat kecil!','Aku melompat jauh dan membawa anak di kantong.'],
+  tilt: ['Penguin','Miringkan badan!','Turunkan satu bahu sedikit!','Aku hidup di tempat dingin dan jalanku bergoyang.'],
+  oneFoot: ['Flamingo','Angkat satu kaki!','Rentangkan tangan, lalu angkat satu kaki!','Buluku merah muda dan aku berdiri dengan satu kaki.'],
+  crab: ['Kepiting','Tekuk siku, tangan ke atas!','Siku setinggi bahu, tangan ke atas!','Aku punya dua capit dan berjalan menyamping.'],
+  chest: ['Gorila','Tangan di dada!','Tempelkan kedua tangan di dada!','Badanku besar dan aku suka menepuk dada.'],
+  hips: ['Ayam','Tangan di pinggang!','Tangan di pinggang, siku ke samping!','Aku membangunkan orang di pagi hari. Kukuruyuk!'],
+  trunk: ['Gajah','Satukan tangan ke bawah!','Kedua tangan menyatu di depan badan!','Badanku besar dan hidungku sangat panjang.'],
+  fin: ['Hiu','Satukan tangan di atas kepala!','Kedua telapak bertemu di atas kepala!','Aku berenang di laut dan siripku terlihat dari jauh.'],
+  cheek: ['Kucing','Satu tangan di pipi!','Tempelkan satu tangan di pipi!','Aku suka ikan dan berkata meong.'],
+  eyes: ['Burung hantu','Kedua tangan di dekat mata!','Buat teropong dengan kedua tangan!','Mataku besar dan aku bangun di malam hari.'],
+  star: ['Bintang laut','Buka tangan dan kaki lebar-lebar!','Tangan ke atas menyamping, kaki dibuka!','Aku tinggal di laut dan bentukku seperti bintang.'],
+  turtle: ['Kura-kura','Jongkok dan peluk badan!','Tekuk lutut, kedua tangan di dada!','Rumahku ada di punggung dan jalanku pelan.'],
+  swan: ['Angsa','Satu tangan ke atas, satu ke samping!','Satu tangan tinggi, satu direntangkan!','Buluku putih, leherku panjang, dan aku berenang anggun.']
 };
-let dir = 0, otherAnimal, showTime, lowering, gap, hintAt, waitRelease, holdSaid;
-function isChoice() { return inputMode === 'keys' && coach.mode === MEMORY; }
-function needsSide() { return coach.mode === SIDES || isChoice(); }
+// Aksi dua gerakan yang diulang: [hewan, [pose, arah, perintah], [pose, arah, perintah]]
+const AKSI = [
+  ['bird', ['wings', 0, 'Rentangkan tangan!'], ['down', 0, 'Turunkan tangan!']],
+  ['frog', ['crouch', 0, 'Jongkok perlahan!'], ['rest', 0, 'Berdiri lagi!']],
+  ['kangaroo', ['jump', 0, 'Lompat!'], ['rest', 0, 'Mendarat!']],
+  ['monkey', ['oneUp', -1, 'Angkat tangan kiri!'], ['oneUp', 1, 'Angkat tangan kanan!']],
+  ['penguin', ['tilt', -1, 'Miring ke kiri!'], ['tilt', 1, 'Miring ke kanan!']],
+  ['elephant', ['trunk', -1, 'Ayun ke kiri!'], ['trunk', 1, 'Ayun ke kanan!']],
+  ['gorilla', ['chest', 0, 'Tangan di dada!'], ['up', 0, 'Angkat tangan!']],
+  ['giraffe', ['up', 0, 'Ambil daun di atas!'], ['down', 0, 'Turunkan tangan!']],
+  ['crab', ['crab', 0, 'Buka capitnya!'], ['chest', 0, 'Tutup capitnya!']],
+  ['chicken', ['hips', 0, 'Tangan di pinggang!'], ['wings', 0, 'Rentangkan tangan!']],
+  ['starfish', ['star', 0, 'Buka lebar-lebar!'], ['down', 0, 'Turunkan tangan!']],
+  ['cat', ['cheek', -1, 'Pipi kiri!'], ['cheek', 1, 'Pipi kanan!']]
+];
+const byName = n => ANIMALS.find(a => a.name === n);
+// Pose yang mirip tidak boleh berurutan, supaya pose lama tidak langsung dihitung.
+const MIRIP = [['up', 'fin'], ['up', 'star'], ['ears', 'eyes'], ['ears', 'cheek'], ['eyes', 'cheek'], ['chest', 'turtle'], ['crouch', 'turtle'], ['oneUp', 'swan'], ['wings', 'star'], ['wings', 'oneFoot'], ['wings', 'crab'], ['crab', 'star'], ['chest', 'hips'], ['hips', 'turtle']];
+const mirip = (a, b) => a === b || MIRIP.some(m => m.includes(a) && m.includes(b));
+const SEIMBANG = ['starfish', 'shark', 'penguin', 'crab', 'giraffe', 'owl', 'flamingo', 'turtle', 'swan', 'chicken'];
+// Satu kantong per mode, supaya ronde berikutnya melanjutkan hewan yang belum keluar.
+const undi = LV.map(({pool}, l) => [pool, pool.filter(n => SEIMBANG.includes(n)), AKSI, pool, pool,
+  ['monkey', 'penguin', 'cat', 'elephant', ...(l ? ['swan'] : [])]].map(kantong));
+const JUMLAH = [0, 5, 6, 5, 6, 8], LEWAT = 1.5;
+let job, step = 0, dir = 0, pick = 1, otherAnimal, showTime, gap, hintAt, waitRelease, holdSaid, lean = 0, wind = 1, windT = 0, animP = POSE.stand;
+const isKeys = () => inputMode === 'keys';
+function isChoice() { return isKeys() && (coach.mode === MEMORY || coach.mode === RIDDLE); }
+function isBalance() { return isKeys() && coach.mode === ICE; }
+function needsSide() { return coach.mode === SIDES || isChoice() || (isKeys() && coach.mode === ACT); }
+const wantSide = () => coach.mode === ACT ? (step % 2 ? 1 : -1) : isChoice() ? pick : dir;
+const steps = () => coach.mode === ACT ? (save.level ? 6 : 4) : coach.mode === MEMORY ? job.seq.length : 1;
 function instruction() {
-  if (lowering) return inputMode === 'keys' ? 'Lepaskan!' : 'Turunkan tangan!';
+  if (coach.mode === ACT) return job.act[1 + step % 2][2];
   if (coach.mode !== SIDES) return guide[cur.pose][1];
-  if (cur.pose === 'oneUp') return dir < 0 ? 'Angkat tangan kiri!' : 'Angkat tangan kanan!';
-  return dir < 0 ? 'Miring ke kiri!' : 'Miring ke kanan!';
+  const kiri = dir < 0;
+  return {oneUp: kiri ? 'Angkat tangan kiri!' : 'Angkat tangan kanan!', tilt: kiri ? 'Miring ke kiri!' : 'Miring ke kanan!',
+    cheek: kiri ? 'Tangan kiri di pipi!' : 'Tangan kanan di pipi!', trunk: kiri ? 'Ayun ke kiri!' : 'Ayun ke kanan!',
+    swan: kiri ? 'Tangan kiri ke atas, kanan ke samping!' : 'Tangan kanan ke atas, kiri ke samping!'}[cur.pose];
 }
 function hint() {
-  if (waitRelease) return inputMode === 'keys' ? 'Lepaskan!' : 'Berdiri tegak dulu!';
-  if (inputMode === 'keys') {
+  if (waitRelease) return isKeys() ? 'Lepaskan!' : 'Berdiri tegak dulu!';
+  if (coach.mode === RIDDLE && (isKeys() || phaseT < 6)) return guide[cur.pose][3];
+  if (isKeys()) {
+    if (isBalance()) return lean > 0 ? 'Ke kiri!' : 'Ke kanan!';
     if (isChoice()) return 'Pilih kiri atau kanan!';
-    return needsSide() || lowering ? instruction() : 'Tahan spasi atau sentuh layar!';
+    return needsSide() ? instruction() : 'Tahan spasi atau sentuh layar!';
   }
   if (!kid.ok) return 'Mundur sampai seluruh tubuhmu terlihat.';
-  if (coach.mode === SIDES || lowering || phaseT > 8) return instruction();
-  return {
-    up:'Kedua tangan di atas kepala!',
-    wings:'Buka kedua tangan setinggi bahu!',
-    crouch:'Tekuk lutut, lalu turun sedikit!',
-    ears:'Satu tangan di tiap telinga!',
-    oneUp:'Satu tangan di atas, satu di bawah!',
-    jump:'Tekuk lutut, lalu lompat kecil!',
-    tilt:'Turunkan satu bahu sedikit!',
-    oneFoot:'Rentangkan tangan, lalu angkat satu kaki!'
-  }[cur.pose];
+  if (coach.mode === SIDES || coach.mode === ACT || phaseT > 8) return instruction();
+  return guide[cur.pose][2];
 }
-function targetPose(side = dir) {
-  if (lowering) return POSE.stand;
-  const p = POSE[cur.pose];
-  if (coach.mode !== SIDES || side >= 0) return p;
-  return {...p, la:p.ra, ra:p.la, tilt:-(p.tilt || 0)};
+function poseFor(kind, side = 0) {
+  const p = POSE[kind];
+  if (kind === 'trunk' && side) return side < 0 ? {...p, la:[0.35, 0.5], ra:[-0.95, -1.1]} : {...p, la:[-0.95, -1.1], ra:[0.35, 0.5]};
+  return side >= 0 ? p : {...p, la:p.ra, ra:p.la, tilt:-(p.tilt || 0)};
+}
+function targetPose() {
+  if (coach.mode !== ACT) return poseFor(cur.pose, coach.mode === SIDES ? dir : 0);
+  const s = job.act[1 + (phase === 'show' ? Math.floor(phaseT / 0.6) : step) % 2];
+  return poseFor(s[0], s[1]);
 }
 function holdTime() {
   const L = LV[save.level];
   if (isChoice()) return 0.01;
-  if (coach.mode === WINGS) return 0.65;
-  if (coach.mode === ICE) return save.level ? 3 : 2;
+  if (coach.mode === ACT) return isKeys() ? 0.01 : 0.12;
+  if (coach.mode === MEMORY) return cur.pose === 'jump' ? 0.01 : 0.6;
+  if (coach.mode === ICE) return save.level ? 3.4 : 2.2;
   return cur.pose === 'jump' ? 0.01 : cur.pose === 'oneFoot' ? L.hold + 0.5 : L.hold;
 }
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function buildList() {
-  const L = LV[save.level];
-  let pool = L.pool.filter(n => n !== 'flamingo' || kid.legs || inputMode === 'keys');
-  if (coach.mode === ICE) pool = pool.filter(n => n !== 'kangaroo' && n !== 'flamingo');
-  if (coach.mode === WINGS) pool = Array(6).fill('bird');
-  if (coach.mode === SIDES) pool = ['monkey', 'penguin', 'monkey', 'penguin', 'monkey', 'penguin'];
-  if (coach.mode !== SIDES) shuffle(pool);
-  list = pool.slice(0, L.count).map(n => ANIMALS.find(a => a.name === n));
-  $('starRow').innerHTML = list.map(() => '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="#e6e1d6" stroke="#cfc8b8" stroke-width="6" stroke-linejoin="round"/></svg>').join('');
+  const m = coach.mode, ambil = undi[save.level][m];
+  let lama = null, arah = R() < 0.5 ? -1 : 1, sama = 0;
+  const hewan = (tolak = []) => lama = byName(ambil(n => (n !== 'flamingo' || kid.legs || isKeys())
+    && !(lama && mirip(byName(n).pose, lama.pose)) && !tolak.some(a => a.name === n)));
+  list = Array.from({length: JUMLAH[m] || LV[save.level].count}, () => {
+    if (m === ACT) { const act = ambil(); return {act, a:byName(act[0])}; }
+    if (m === MEMORY) { const seq = []; while (seq.length < (save.level ? 3 : 2)) seq.push(hewan(seq)); return {seq, a:seq[0]}; }
+    // Arahnya acak, tetapi paling banyak dua kali berturut-turut.
+    if (sama < 2 && R() < 0.5) sama++; else { arah = -arah; sama = 1; }
+    return {a:hewan(), dir:m === SIDES ? arah : 0};
+  });
+  $('starRow').replaceChildren(...list.map(() => {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('aria-hidden', 'true');
+    for (const [k, v] of Object.entries({d:'M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z', fill:'#e6e1d6', stroke:'#cfc8b8', 'stroke-width':6, 'stroke-linejoin':'round'})) path.setAttribute(k, v);
+    svg.append(path); return svg;
+  }));
 }
 function fillStar(i) {
   const s = $('starRow').children[i]; if (!s) return;
   const p = s.querySelector('path'); p.setAttribute('fill', '#ffc533'); p.setAttribute('stroke', '#e09a00'); s.classList.add('got');
   $('starRow').setAttribute('aria-label', got + ' dari ' + list.length + ' bintang');
 }
+function newChoice() {
+  if (!isChoice()) return;
+  pick = R() < 0.5 ? -1 : 1;
+  // Dalam parade, pengecohnya hewan lain dari parade yang sama, jadi urutannya memang harus diingat.
+  const lain = coach.mode === MEMORY ? job.seq.filter(a => a !== cur) : ANIMALS.filter(a => a !== cur && LV[save.level].pool.includes(a.name));
+  otherAnimal = lain[Math.floor(R() * lain.length)];
+}
 function nextAnimal() {
   if (idx >= list.length) { goEnd(); return; }
-  cur = list[idx]; phase = 'show'; phaseT = prog = gap = holdTick = 0; slide = reduced.matches ? 0 : 1;
-  lowering = holdSaid = false; waitRelease = spaceDown; hintAt = 4;
-  if (coach.mode === SIDES) dir = [-1,1,1,-1][idx % 4];
-  if (isChoice()) {
-    dir = R() < 0.5 ? -1 : 1;
-    otherAnimal = list[(idx + 1) % list.length];
-  }
-  showTime = coach.mode === MEMORY ? 3 : coach.mode === LIGHT ? 2 + R() * 2 : 0.9;
+  job = list[idx]; cur = job.a; dir = job.dir || 0; phase = 'show'; step = phaseT = prog = gap = holdTick = lean = windT = 0; slide = reduced.matches ? 0 : 1;
+  holdSaid = false; waitRelease = spaceDown; hintAt = 4; animP = POSE.stand;
+  const m = coach.mode;
+  newChoice();
+  showTime = m === MEMORY ? job.seq.length * LEWAT : m === ACT ? 1.9 : m === RIDDLE ? 2.4 : 0.9;
   sfx.flutter(); VOICE[cur.name]();
-  coach.say(coach.mode === LIGHT ? 'Tunggu dulu!' : instruction(), {priority:2, ttl:coach.mode === MEMORY ? 2800 : 2250});
+  if (m === RIDDLE) coach.say(guide[cur.pose][3], {priority:2, ttl:5200});
+  else if (m === MEMORY) coach.say(guide[cur.pose][0] + '!', {priority:2, ttl:LEWAT * 900});
+  else coach.say(instruction(), {priority:2, ttl:2250});
 }
 function burst(x, y, n) { for (let i = 0; i < n; i++) { const a = R() * PI * 2, v = (140 + R() * 260) * S; parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * S, life: 0.8 + R() * 0.5, t: 0, col: `hsl(${R() * 360},90%,62%)`, r: (4 + R() * 6) * S, sq: R() < 0.5}); } }
 
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function goMenu() {
   coach.menu();
-  state = 'menu'; show('start'); startMsg(''); stopCamera(); inputMode = 'none'; cur = null; $('starRow').innerHTML = '';
+  state = 'menu'; show('start'); trk.pesan(''); stopCamera(); inputMode = 'none'; cur = null; $('starRow').innerHTML = '';
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; kid.baseY = null; kid.legsN = 0; kid.legs = false; }
+function goFind() { inputMode = 'camera'; coach.find(); state = 'find'; show('find'); kid.baseY = null; kid.legsN = 0; kid.legs = false; }
 function goCount() {
   state = 'count'; show(null); countT = 3.99; lastCount = -1; got = idx = keyMix = 0; cur = null;
   parts = []; release(); buildList(); coach.reset();
@@ -678,7 +761,6 @@ function goEnd() {
   [...box.children].forEach((s, i) => setTimeout(() => { if (state !== 'end') return; s.classList.add('show'); if (i < n) sfx.star(i); }, 350 + i * 420));
   if (!reduced.matches) for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, 22); }, k * 200);
 }
-$('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
 $('keyBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'keys'; goCount(); };
 $('findKeys').onclick = () => { stopCamera(); inputMode = 'keys'; goCount(); };
 $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
@@ -691,11 +773,10 @@ function release() { spaceDown = waitRelease = false; keySide = 0; }
 function press(side) {
   if (state !== 'play' || inputMode !== 'keys' || coach.paused) return;
   keySide = side; spaceDown = true;
-  if (phase === 'show' && (coach.mode === LIGHT || isChoice())) waitRelease = true;
-  if (phase === 'copy' && isChoice() && side === dir && !waitRelease) prog = holdTime();
-  if (phase === 'copy' && needsSide() && side !== dir) {
-    sfx.miss(); coach.say(isChoice() ? 'Coba lagi!' : instruction(), {priority:2, ttl:2300});
-  }
+  if (phase !== 'copy' || !needsSide()) return;
+  waitRelease = false;
+  if (side === wantSide()) { if (isChoice() || coach.mode === ACT) prog = holdTime(); }
+  else { sfx.miss(); coach.say(isChoice() ? 'Coba lagi!' : instruction(), {priority:2, ttl:2300}); }
 }
 addEventListener('keydown', e => {
   if (inputMode !== 'keys' || state !== 'play' || coach.paused || e.target instanceof HTMLButtonElement) return;
@@ -709,7 +790,6 @@ addEventListener('pointerup', release);
 addEventListener('pointercancel', release);
 addEventListener('blur', release);
 window.addEventListener('resize', resize);
-window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
 let last = performance.now(), keyMix = 0;
@@ -725,17 +805,29 @@ function label(text, x, y, color, width) {
 function drawChoice() {
   const size = Math.min(W / 5.7, H / 4.4), y = Math.max(H * 0.62, 135 + 1.5 * size);
   ctx.fillStyle = '#29144c80'; ctx.fillRect(0,0,W,H);
+  label(coach.mode === MEMORY ? 'Hewan ke-' + (step + 1) + '?' : 'Siapa aku?', W / 2, y + size * 1.15, '#562e9c', W * 0.8);
   for (const side of [-1,1]) {
-    const x = W * (0.5 + side * 0.24), animal = dir === side ? cur : otherAnimal;
-    ctx.fillStyle = '#fff8e9'; ctx.strokeStyle = keySide === side ? '#f66c4c' : '#fff'; ctx.lineWidth = 5;
+    const x = W * (0.5 + side * 0.24), animal = pick === side ? cur : otherAnimal;
+    ctx.fillStyle = '#fff8e9'; ctx.strokeStyle = spaceDown && keySide === side ? '#f66c4c' : '#fff'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.roundRect(x - W * 0.21, y - size * 2.35, W * 0.42, size * 3.15, size * 0.24);
     ctx.fill(); ctx.stroke();
-    drawCritter(animal, mixPose(POSE.stand, POSE[animal.pose], 1), x, y, size, now, false);
-    label(side === -1 ? '← Kiri' : 'Kanan →', x, y + size * 0.39, '#5a37a7', W * 0.39);
-    if (phaseT > 4 && dir === side) {
+    drawCritter(animal, mixPose(POSE.stand, POSE[animal.pose], 1), x, y, size * 0.9, now, false);
+    label(side === -1 ? '← ' + guide[animal.pose][0] : guide[animal.pose][0] + ' →', x, y + size * 0.39, '#5a37a7', W * 0.39);
+    if (phaseT > 6 && pick === side) {
       ctx.fillStyle = '#e89a06'; sparkle(x + 0.79 * size, y - size * 1.76, size * 0.2);
     }
   }
+}
+// Bayangan hewan untuk Teka-teki: digambar di kanvas kecil, lalu diwarnai gelap.
+let bayang = null;
+function drawShadow(sk, P, x, ground, size) {
+  bayang ??= document.createElement('canvas');
+  const w = Math.ceil(size * 3), h = Math.ceil(size * 3.2), k = DPR;
+  if (bayang.width !== w * k || bayang.height !== h * k) { bayang.width = w * k; bayang.height = h * k; }
+  const c = bayang.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h);
+  ctx = c; drawCritter(sk, P, w / 2, h - size * 0.2, size, now, false); ctx = layar;
+  c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#3b2470'; c.fillRect(0, 0, w, h);
+  ctx.drawImage(bayang, x - w / 2, ground - h + size * 0.2, w, h);
 }
 function drawProgress(x, y, r, p) {
   const ice = coach.mode === ICE, a = -PI / 2 + p * PI * 2;
@@ -773,52 +865,56 @@ function updatePose(dt, st) {
     if (phaseT > 1.7) { idx++; nextAnimal(); }
     return false;
   }
-  const mode = coach.mode, keys = inputMode === 'keys';
+  const mode = coach.mode, keys = isKeys();
   if (!keys && performance.now() - kid.lastPose > 650) kid.ok = false;
-  const same = keys ? (lowering ? !spaceDown : spaceDown && (!needsSide() || keySide === dir))
-                    : kid.ok && check(lowering ? 'down' : cur.pose, kid.L, mode === SIDES ? dir : 0);
   if (phase === 'show') {
+    if (mode === MEMORY) {
+      const a = job.seq[Math.min(job.seq.length - 1, Math.floor(phaseT / LEWAT))];
+      if (cur !== a) { cur = a; animP = POSE.stand; slide = reduced.matches ? 0 : 1; sfx.flutter(); VOICE[cur.name](); coach.say(guide[cur.pose][0] + '!', {priority:2, ttl:LEWAT * 900}); }
+    }
     if (phaseT < showTime) return false;
     phase = 'copy'; phaseT = 0;
-    if (mode === LIGHT || mode === MEMORY) {
-      waitRelease = keys ? spaceDown : same;
-      sfx.tick(0);
-      coach.say(waitRelease ? (keys ? 'Lepaskan!' : 'Berdiri tegak dulu!') :
-        mode === LIGHT ? instruction() : keys ? 'Pilih kiri atau kanan!' : 'Giliranmu!', {priority:2, ttl:3000});
-    }
+    if (mode === MEMORY) { cur = job.seq[0]; newChoice(); sfx.tick(0); coach.say(keys ? 'Pilih kiri atau kanan!' : 'Giliranmu!', {priority:2, ttl:3000}); }
+    if (keys && needsSide()) spaceDown = waitRelease = false; // harus ditekan baru
   }
-  if (waitRelease && !same && (!keys || !spaceDown)) {
-    waitRelease = false;
-    coach.say(mode === MEMORY ? 'Giliranmu!' : instruction(), {priority:2, ttl:3000});
+  if (isBalance()) {
+    if ((windT -= dt) <= 0) { windT = 1.1 + R() * 1.1; wind = R() < 0.25 ? wind : -wind; }
+    lean = clamp(lean + (wind * (save.level ? 0.5 : 0.34) + (spaceDown ? keySide * 1.25 : 0) + lean * 0.25) * dt, -1, 1);
   }
-  const match = same && !waitRelease, need = holdTime();
+  const act = mode === ACT ? job.act[1 + step % 2] : null;
+  const same = isBalance() ? Math.abs(lean) < 0.6 :
+    keys ? spaceDown && (!needsSide() || keySide === wantSide())
+         : kid.ok && check(act ? act[0] : cur.pose, kid.L, act ? act[1] : mode === SIDES ? dir : 0);
+  if (waitRelease && !spaceDown) waitRelease = false;
+  const match = same && (!waitRelease || isBalance()), need = holdTime();
   if (match) {
     gap = 0; prog += dt; holdTick -= dt;
-    if (holdTick <= 0 && need > 0.1) { holdTick = 0.21; sfx.hold(prog / need); }
+    if (holdTick <= 0 && need > 0.2) { holdTick = 0.21; sfx.hold(prog / need); }
     if (!holdSaid && ((mode === ICE && prog >= need / 2) || (phaseT > 2 && need - prog >= 0.9))) {
       holdSaid = true; coach.say('Tahan!', {priority:1, ttl:900});
     }
   } else if (mode === ICE) {
     gap += dt;
     if (gap > 0.25 && prog > 0) {
-      if (prog > 0.6) { sfx.flutter(); coach.say('Coba lagi!', {ttl:1600}); }
+      if (prog > 0.6) { sfx.flutter(); coach.say(isBalance() ? hint() : 'Coba lagi!', {ttl:1600}); }
       prog = 0; holdSaid = false;
     }
-  } else if (!isChoice()) prog = Math.max(0, prog - dt * 0.6);
+  } else prog = Math.max(0, prog - dt * 0.6);
 
   if (prog >= need) {
-    if (mode === WINGS && !lowering) {
-      lowering = true; prog = phaseT = holdTick = 0; hintAt = 4;
-      sfx.flutter(); coach.say(instruction(), {priority:2, ttl:3300});
+    if (step + 1 < steps()) {
+      step++; prog = phaseT = holdTick = 0; hintAt = 4; if (keys) spaceDown = false;
+      if (mode === MEMORY) { cur = job.seq[step]; newChoice(); sfx.win(); coach.fx(st.kx, (st.kground || st.ground) - st.size, '#ffc533'); }
+      else { sfx.tick(step % 2); coach.say(instruction(), {priority:2, ttl:1800}); }
       return false;
     }
-    phase = 'yay'; phaseT = 0; got++; fillStar(idx); coach.progress(got); sfx.win();
+    phase = 'yay'; phaseT = 0; got++; fillStar(idx); coach.progress(got); sfx.win(); if (mode === RIDDLE) VOICE[cur.name]();
     if (!reduced.matches) {
       const y = (st.kground || st.ground) - st.size;
       coach.fx(st.kx, y, '#ffc533');
       burst(st.kx, y, 40); burst(st.ax, st.ground - st.size, 20);
     }
-  } else if (phaseT > LV[save.level].limit) {
+  } else if (phaseT > LV[save.level].limit + (mode === ICE || mode === RIDDLE ? 4 : 0)) {
     phase = 'oops'; phaseT = 0; sfx.miss();
     coach.say('Coba lagi!', {ttl:1500});
   } else if (phaseT >= hintAt && !match) {
@@ -834,9 +930,7 @@ function frame(t) {
   if (world) draw3d(dt, st); else { ctx.drawImage(bg, 0, 0, W, H); drawLights(); }
 
   if (state === 'find') {
-    const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'Sudah terlihat! Berdiri tegak sebentar…' : 'Mundur sampai seluruh tubuhmu terlihat di kamera.';
-    if (since > 1500) goCount();
+    if (trk.cari('Mundur sampai seluruh tubuhmu terlihat di kamera.', 'Sudah terlihat! Berdiri tegak sebentar…', 1500)) goCount();
   }
   if (state === 'count') {
     countT -= dt; const n = Math.floor(countT);
@@ -845,14 +939,14 @@ function frame(t) {
   }
   const match = state === 'play' && cur && updatePose(dt, st);
   const choosing = state === 'play' && isChoice() && phase === 'copy';
-  const hidden = coach.mode === MEMORY && phase === 'copy' && phaseT < 4;
+  const riddle = coach.mode === RIDDLE && (phase === 'show' || phase === 'copy') && phaseT < 6;
+  const hidden = coach.mode === MEMORY && phase === 'copy' && phaseT < 6;
 
   // the animal on its stage
   const ag = st.ground;
   if (choosing) drawChoice();
   else if (cur && state !== 'end') {
-    const k = phase === 'show' ? clamp(phaseT / 0.6, 0, 1) : 1;
-    const P = mixPose(POSE.stand, targetPose(), k * k * (3 - 2 * k));
+    const P = animP = mixPose(animP, targetPose(), Math.min(1, dt * 8));
     const ax = st.ax - slide * W * 0.6;
     // spotlight
     const g = ctx.createRadialGradient(ax, ag - st.size, 10, ax, ag - st.size, st.size * 1.8);
@@ -862,17 +956,13 @@ function frame(t) {
       ctx.fillStyle = '#5d3d98'; ctx.beginPath(); ctx.arc(ax, ag - st.size, st.size * 0.75, 0, 7); ctx.fill();
       ctx.fillStyle = '#fff2c1'; ctx.font = '700 ' + st.size + 'px Fredoka, sans-serif';
       ctx.textAlign = 'center'; ctx.fillText('?', ax, ag - st.size * 0.68);
-    } else drawCritter(cur, P, ax, ag, st.size, now, phase === 'yay');
-    const light = coach.mode === LIGHT, stop = light && phase === 'show';
-    const name = guide[cur.pose][0], title = stop ? 'Tunggu' : light ? 'Ayo tiru!' : hidden ? 'Siapa tadi?' :
+    } else if (riddle) drawShadow(cur, P, ax, ag, st.size);
+    else drawCritter(cur, P, ax, ag, st.size, now, phase === 'yay');
+    const name = guide[cur.pose][0], title = riddle ? 'Siapa aku?' : hidden ? 'Hewan ke-' + (step + 1) + '?' :
+      coach.mode === MEMORY && phase === 'show' ? (job.seq.indexOf(cur) + 1) + '. ' + name :
+      coach.mode === ACT && phase === 'copy' ? name + '  ' + (Math.floor(step / 2) + 1) + '/' + steps() / 2 :
       coach.mode === SIDES ? (dir < 0 ? '← ' + name : name + ' →') : name;
-    label(title, ax, ag + st.size * 0.34, stop ? '#ab263e' : light ? '#007649' : '#794628', st.kground ? W * 0.72 : W * 0.43);
-    if (light) {
-      ctx.save(); ctx.fillStyle = stop ? '#f23653' : '#14c870'; ctx.shadowColor = ctx.fillStyle;
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.shadowBlur = 24;
-      ctx.beginPath(); ctx.arc(ax - st.size, ag - st.size * 1.75, st.size * 0.23, 0, 7); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
+    label(title, ax, ag + st.size * 0.34, riddle || hidden ? '#5a37a7' : '#794628', st.kground ? W * 0.72 : W * 0.43);
     // a soft ring shows how much time is left for this animal
     if (phase === 'copy') {
       const left = 1 - phaseT / LV[save.level].limit;
@@ -893,9 +983,13 @@ function frame(t) {
     let hp;
     if (inputMode === 'camera' && kid.L && kid.ok) hp = drawBuddy(kid.L, st.kx, kg, st.size, match || phase === 'yay');
     else if (inputMode === 'keys') {
-      keyMix = lerp(keyMix, spaceDown || (phase === 'yay' && !lowering) ? 1 : 0, Math.min(1, dt * 10));
-      const target = cur && !isChoice() ? (lowering ? POSE.wings : targetPose(keySide || dir)) : POSE.stand;
-      drawCritter(KID, mixPose(POSE.stand, target, keyMix), st.kx, kg, st.size, now, phase === 'yay');
+      keyMix = lerp(keyMix, spaceDown || phase === 'yay' || phase === 'copy' && (isBalance() || coach.mode === ACT && step) ? 1 : 0, Math.min(1, dt * 10));
+      const target = !cur || state !== 'play' || isChoice() && phase !== 'yay' ? POSE.stand :
+        coach.mode === ACT ? poseFor(...job.act[2 - step % 2]) : // gerakan terakhir yang sudah dilakukan
+        poseFor(cur.pose, coach.mode === SIDES ? (spaceDown && keySide || dir) : 0);
+      const kidP = mixPose(POSE.stand, target, keyMix);
+      if (isBalance() && phase === 'copy') kidP.tilt += lean * 0.55;
+      drawCritter(KID, kidP, st.kx, kg, st.size, now, phase === 'yay');
       hp = {x: st.kx, y: kg - st.size * 2};
     } else {
       ctx.font = `700 ${80 * S}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(123,63,228,.5)';
@@ -904,18 +998,26 @@ function frame(t) {
     if (state === 'play') {
       if (hp && phase === 'copy') {
         const p = clamp(prog / holdTime(), 0, 1);
-        drawProgress(st.kx, kg - st.size * 1.1, st.size * 1.55, coach.mode === WINGS ? (Number(lowering) + p) / 2 : p);
+        drawProgress(st.kx, kg - st.size * 1.1, st.size * 1.55, (step + p) / steps());
+        if (isBalance()) for (const s of [-1, 1]) if (lean * -s > 0.25) { // panah penyeimbang
+          const x = st.kx + s * st.size * 1.15, r = st.size * 0.2, y = kg - st.size * 1.1;
+          ctx.fillStyle = Math.abs(lean) > 0.6 ? '#e8362e' : '#0b7fc2'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(x + s * r, y); ctx.lineTo(x - s * r * 0.7, y - r); ctx.lineTo(x - s * r * 0.7, y + r); ctx.closePath(); ctx.stroke(); ctx.fill();
+        }
       }
       const keys = inputMode === 'keys';
       const msg = phase === 'yay' ? 'Berhasil!' : phase === 'oops' ? 'Coba lagi!' :
-        phase === 'show' && coach.mode === MEMORY ? 'Ingat posenya!' :
-        phase === 'show' && coach.mode === LIGHT ? 'Tunggu hijau' :
+        phase === 'show' && coach.mode === MEMORY ? 'Ingat urutannya!' :
+        phase === 'show' && coach.mode === ACT ? 'Lihat aksinya!' :
+        phase === 'show' && isChoice() ? 'Lihat bayangannya!' :
         waitRelease ? (keys ? 'Lepaskan!' : 'Berdiri tegak') :
         !hp ? 'Masuk ke kamera' :
-        match ? 'Tahan!' :
-        hidden ? 'Giliranmu!' :
+        isBalance() ? (lean > 0.25 ? '← Tekan kiri' : lean < -0.25 ? 'Tekan kanan →' : 'Seimbang! Tahan!') :
+        keys && coach.mode === ACT ? (step % 2 ? 'Kanan →  ' : '←  Kiri  ') + instruction() :
+        match && coach.mode !== ACT ? 'Tahan!' :
+        hidden ? 'Giliranmu!' : riddle ? 'Tirukan jawabannya!' :
         keys && coach.mode === SIDES ? (dir < 0 ? '← Tahan kiri' : 'Tahan kanan →') :
-        keys && lowering ? 'Lepaskan!' : keys ? 'Tahan spasi / layar' : instruction();
+        keys ? 'Tahan spasi / layar' : instruction();
       label(msg, st.kx, kg + st.size * 0.34, match || phase === 'yay' ? '#046547' : '#562e9c', st.kground ? W * 0.76 : W * 0.45);
     }
   }
@@ -925,7 +1027,7 @@ function frame(t) {
     ctx.save(); ctx.font = `700 ${sz}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 14 * S; ctx.strokeStyle = '#fff'; ctx.fillStyle = n ? '#7b3fe4' : '#ff5fa2';
     const txt = n ? String(n) : 'Ayo!'; ctx.strokeText(txt, W / 2, H * 0.4); ctx.fillText(txt, W / 2, H * 0.4); ctx.restore();
-    if (inputMode === 'keys') label(needsSide() ? 'Panah kiri / kanan atau sentuh sisinya' : 'Tahan spasi atau sentuh layar', W / 2, H * 0.61, '#562e9c', W * 0.92);
+    if (inputMode === 'keys') label(needsSide() || isBalance() ? 'Panah kiri / kanan atau sentuh sisinya' : 'Tahan spasi atau sentuh layar', W / 2, H * 0.61, '#562e9c', W * 0.92);
   }
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
@@ -944,6 +1046,7 @@ function start(data) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 bukaDunia('lapang', d => { dn = d; layout3d(); });
+if (location.search === '?uji') window.__uji = {check, kid, POSE, ANIMALS, LV, AKSI, guide, save, coach, poseFor, get s() { return {state, phase, phaseT, step, idx, got, list, job, cur, dir, pick, lean, prog, want:cur && wantSide()}; }};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

@@ -1,0 +1,35 @@
+/* Gaya bersama untuk Sehati dan Tebak Gaya. Warung Berdua masih memakai gayanya sendiri. */
+@font-face{font-family:Fredoka;src:url(Fredoka.woff2) format('woff2');font-weight:500 700;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--teal:#0d5f5f;--merah:#b3261b;--hijau:#2f7a35;--krim:#fff6e3;--tinta:#3a2114;--pasir:#efdfbd}
+html,body{margin:0;height:100%;overflow:hidden;background:#24403e;font:500 16px/1.35 Fredoka,system-ui,sans-serif;color:var(--tinta);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#layar{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px var(--teal)}
+#atas{position:fixed;z-index:1;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+.angka{background:var(--teal);color:#fff;border-radius:14px;padding:7px 14px;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums;min-width:78px;text-align:center}
+.angka small{display:block;font-size:12px;font-weight:500;line-height:1}
+#kanan-atas{display:flex;gap:8px;pointer-events:auto}
+#jeda{width:46px;height:46px;border-radius:14px;background:var(--krim);font-size:18px}
+.panel{position:fixed;z-index:3;display:none;background:var(--krim);border-radius:24px;padding:20px 22px;box-shadow:0 12px 40px #0005;width:min(430px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+h1,h2{margin:0 0 4px;font-weight:700;line-height:1.1;text-wrap:balance}
+h1{font-size:32px;color:var(--merah)}
+h2{font-size:26px}
+p{margin:4px 0 12px;text-wrap:pretty}
+.pasang{display:flex;gap:8px;margin:8px 0}
+.pasang button{flex:1;min-height:44px;border-radius:14px;background:var(--pasir);padding:6px 10px}
+.pasang button[aria-pressed=true]{background:var(--teal);color:#fff}
+.besar{display:block;width:100%;min-height:52px;border-radius:16px;font-size:19px;background:var(--merah);color:#fff;margin-top:9px;padding:8px 16px}
+.besar.dua{background:var(--teal)}
+.besar:disabled{opacity:.6;cursor:wait}
+.tipis{display:inline-block;color:inherit;font-weight:600;background:none;text-decoration:underline;min-height:44px;padding:6px 12px;font-size:15px}
+.isian{font:inherit;color:inherit;width:100%;min-width:0;min-height:44px;border-radius:12px;border:2px solid #d9c294;background:#fff;padding:6px 12px;text-align:center;-webkit-user-select:text;user-select:text}
+.galat{color:var(--merah);font-weight:600;margin:8px 0 0}
+.galat:empty{display:none}
+#hitung-angka{position:fixed;inset:0;z-index:2;display:grid;place-items:center;font-weight:700;font-size:min(28vw,180px);color:#fff;-webkit-text-stroke:14px var(--merah);paint-order:stroke fill;pointer-events:none}
+#hilang{position:fixed;z-index:2;left:50%;top:30%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);background:var(--merah);color:#fff;border-radius:16px;padding:12px 20px;font-size:19px;text-align:center;text-wrap:balance;pointer-events:none}
+#cam{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+#pesan{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;background:#dcebe4;transition:opacity .4s}
+#pesan.selesai{opacity:0;pointer-events:none}
+@media (max-height:520px){.panel{padding:12px 18px}h1{font-size:25px}.besar{min-height:46px;margin-top:6px}p{margin:2px 0 6px}}

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tebak Gaya</title>
+<link rel="modulepreload" href="tebak.js">
+<link rel="modulepreload" href="tebak-adegan.js">
+<link rel="modulepreload" href="tebak-aturan.js">
+<link rel="modulepreload" href="tebak-kata.js">
+<link rel="modulepreload" href="tebak-contoh.js">
+<link rel="modulepreload" href="bunyi.js">
+<link rel="modulepreload" href="panggung.js">
+<link rel="modulepreload" href="tubuh.js">
+<link rel="modulepreload" href="three-0.188.0/three.module.js">
+<link rel="modulepreload" href="three-0.188.0/three.core.js">
+<link rel="modulepreload" href="three-0.188.0/GLTFLoader.js">
+<link rel="modulepreload" href="three-0.188.0/BufferGeometryUtils.js">
+<link rel="modulepreload" href="three-0.188.0/SkeletonUtils.js">
+<link rel="stylesheet" href="bersama.css">
+<style>
+/* kata besar di atas, supaya terbaca dari seberang ruangan */
+#papan{position:fixed;z-index:1;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(860px,calc(100% - 320px));background:var(--krim);border-radius:22px;padding:8px 20px 12px;text-align:center;box-shadow:0 6px 20px #0004}
+#kategori{font-size:16px;color:#6d4c2f}
+#kata{font-weight:700;font-size:80px;line-height:1.05;white-space:nowrap;color:var(--tinta)}
+#papan.masuk{animation:masuk .28s ease-out}
+@keyframes masuk{from{transform:translateX(-50%) scale(.86)}}
+.tegak #papan.masuk{animation:none}
+#waktu{font-size:40px;line-height:1.05;min-width:96px}
+#waktu small,#kotak-skor small{font-size:13px}
+#waktu.tipis-waktu{background:var(--merah)}
+#aksi{position:fixed;z-index:1;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:12px;pointer-events:none}
+#aksi button{pointer-events:auto;min-height:76px;min-width:min(230px,42vw);border-radius:22px;font-size:24px;font-weight:700;color:#fff;box-shadow:0 5px 16px #0005;padding:6px 18px}
+#aksi button:active{transform:translateY(2px)}
+#aksi button:disabled{opacity:.45;cursor:default}
+#lewat{background:#7a4a21}
+#benar{background:var(--hijau)}
+#aksi kbd{font:inherit;font-size:14px;font-weight:600;background:#0003;border-radius:7px;padding:2px 8px;margin-left:8px;vertical-align:3px}
+#aksi small{display:block;font-size:14px;font-weight:500}
+#kilat{position:fixed;inset:0;z-index:2;display:grid;place-items:center;font-weight:700;font-size:min(16vw,130px);color:#fff;pointer-events:none;opacity:0}
+#kilat.benar{background:#2f7a35e6;animation:kilat .62s}
+#kilat.lewat{background:#7a4a21e6;animation:kilat .62s}
+@keyframes kilat{0%,60%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#papan.masuk{animation:none}#kilat.benar,#kilat.lewat{background:none;color:#fff;-webkit-text-stroke:12px #24403e;paint-order:stroke fill}}
+
+/* kamera */
+#cermin{display:none;position:fixed;z-index:1;border-radius:16px;border:3px solid var(--krim);background:#000;width:186px;left:max(12px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 86px)}
+body.kamera[data-layar=main] #cermin{display:block}
+#p-cari .ruang{width:min(300px,60vw);margin:6px auto}
+#p-cari .ruang #cermin{display:block;position:static;width:100%}
+#isyarat{position:fixed;z-index:2;left:50%;bottom:112px;transform:translateX(-50%);background:#1d2f2ee6;color:#fff;border-radius:16px;padding:9px 20px 12px;font-size:19px;font-weight:600;text-align:center;min-width:210px}
+body[data-layar=siap] #isyarat,body[data-layar=rekap] #isyarat{bottom:14px;z-index:4}
+#isyarat i{display:block;height:8px;border-radius:4px;background:#fff3;margin-top:6px;overflow:hidden}
+#isyarat i::after{content:'';display:block;height:100%;width:calc(var(--n,0)*100%);background:#ffd36b}
+#cara-isyarat{display:none;position:fixed;z-index:1;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2f2ed9;color:#fff;border-radius:14px;padding:7px 16px;font-size:15px;text-align:center;text-wrap:balance;width:max-content;max-width:min(420px,calc(100% - 520px))}
+body.kamera[data-layar=main] #cara-isyarat{display:block}
+
+/* panel */
+#main{position:sticky;bottom:0;box-shadow:0 0 0 14px var(--krim)}
+#nama{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#cara-teks{font-size:14.5px;margin:6px 0 12px;padding:9px 14px;background:#f6e8c8;border-radius:14px}
+.baris{display:flex;align-items:center;gap:10px;text-align:left}
+.baris>span{font-size:14.5px;flex:0 0 58px}
+.baris .pasang{flex:1;margin:4px 0}
+.langkah{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:7px;text-align:left}
+.langkah li{background:#f6e8c8;border-radius:12px;padding:8px 13px;text-wrap:pretty}
+#rekap-daftar{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0}
+#rekap-daftar button{min-height:44px;border-radius:12px;background:var(--pasir);padding:6px 13px;font-size:16px;color:#5b4028}
+#rekap-daftar button[aria-pressed=true]{background:var(--hijau);color:#fff}
+#rekap-skor,#akhir-skor{font-size:54px;font-weight:700;line-height:1;color:var(--merah);font-variant-numeric:tabular-nums}
+#akhir-daftar{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+#akhir-daftar li{background:#f6e8c8;border-radius:12px;padding:7px 14px;display:flex;justify-content:space-between;gap:10px}
+#album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 0}
+#album figure{margin:0;background:#fff;border-radius:8px;padding:4px 4px 2px;font-size:12.5px;line-height:1.2}
+#album canvas{width:100%;display:block;border-radius:5px;margin-bottom:2px}
+#album-kotak p{font-size:13.5px;margin:6px 0 0}
+[data-layar=menu] #p-menu,[data-layar=cari] #p-cari,[data-layar=siap] #p-siap,[data-layar=rekap] #p-rekap,[data-layar=akhir] #p-akhir,body.jeda #p-jeda{display:block}
+body:not([data-layar=main]):not([data-layar=hitung]) #atas,body:not([data-layar=main]) :is(#papan,#aksi,#hilang),body:not([data-layar=hitung]) #aba{display:none}
+#aba{position:fixed;z-index:2;left:50%;top:22%;transform:translate(-50%,-50%);background:var(--krim);border-radius:18px;padding:10px 22px;font-size:22px;font-weight:600;text-align:center;width:max-content;max-width:calc(100% - 32px);text-wrap:balance}
+#menunggu{position:fixed;z-index:1;pointer-events:none;background:var(--krim);border-radius:10px;padding:2px 11px;font-size:15px;font-weight:600;transform:translate(-50%,-100%)}
+
+/* layar tegak: kata dan tombol di bawah, adegan di atas */
+.tegak #papan{top:54%;left:0;right:0;width:100%;transform:none;border-radius:0;box-shadow:none;height:24%;display:flex;flex-direction:column;justify-content:center;padding:8px 14px}
+.tegak[data-layar=main]::after{content:'';position:fixed;left:0;right:0;top:54%;bottom:0;background:var(--krim)}
+.tegak .panel{top:auto;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%)}
+.tegak #aksi button{min-height:96px;flex:1}
+.tegak #waktu{font-size:32px;min-width:80px}
+.tegak #cermin{width:120px;top:auto;bottom:calc(46% + 10px)}
+.tegak #isyarat{bottom:calc(46% + 12px)}
+.tegak #cara-isyarat{bottom:126px;max-width:calc(100% - 28px);font-size:13.5px}
+.tegak.kamera #papan{height:20%}
+@media (max-height:520px){#papan{padding:3px 16px 6px}#kategori{font-size:13px;line-height:1.1}#waktu{font-size:30px;min-width:78px}#aksi button{min-height:62px;min-width:150px;font-size:20px}#cermin{width:120px;top:78px}#cara-isyarat{bottom:14px;font-size:13px;max-width:calc(100% - 360px)}#isyarat{bottom:74px}.langkah{margin:4px 0;gap:4px}.langkah li{padding:5px 12px;font-size:15px}#rekap-skor,#akhir-skor{font-size:36px}#cara-teks{font-size:13px;padding:5px 12px;margin-bottom:6px}#opsi{display:grid;grid-template-columns:1fr 1fr;gap:14px}#opsi .baris>span{flex-basis:50px}#p-menu,#p-akhir,#p-rekap{width:min(640px,calc(100% - 24px))}#album{grid-template-columns:repeat(4,1fr)}#rekap-daftar button{min-height:40px}}
+</style>
+</head>
+<body data-layar="muat">
+<canvas id="layar" aria-label="Raka dan Sari di ruang tamu, memperagakan contoh gaya untuk kata yang sedang ditebak"></canvas>
+<div id="atas">
+  <div class="angka" id="waktu" role="timer"><small>detik</small><span id="sisa">60</span></div>
+  <div id="kanan-atas"><div class="angka" id="kotak-skor"><small id="skor-label">target 18</small><span id="skor">0</span></div><button id="jeda" aria-label="Jeda">II</button></div>
+</div>
+<div id="papan"><div id="kategori"></div><div id="kata"></div></div>
+<div id="aba"></div>
+<div id="aksi"><button id="lewat">Lewat<kbd>←</kbd><small id="lewat-sisa"></small></button><button id="benar">Benar<kbd>spasi</kbd></button></div>
+<div id="cara-isyarat">Dua tangan lurus ke atas = benar. Tangan menyilang di dada = lewat.</div>
+<div id="isyarat" hidden><span id="isyarat-teks"></span><i></i></div>
+<div id="menunggu" hidden>Contoh</div>
+<div id="hitung-angka" aria-live="polite"></div>
+<div id="kilat" aria-live="assertive"></div>
+<div id="hilang" role="status" hidden></div>
+<video id="cam" playsinline muted></video>
+<canvas id="cermin" width="640" height="480" aria-label="Gambar kamera"></canvas>
+
+<section class="panel" id="p-menu">
+  <h1>Tebak Gaya</h1>
+  <p id="mode-teks"></p>
+  <div class="pasang" role="group" aria-label="Mode"><button data-pilih="mode:couple">Pasangan</button><button data-pilih="mode:keluarga">Keluarga</button></div>
+  <div id="nama"></div>
+  <div id="opsi"><div class="baris"><span>Kata</span><div class="pasang" role="group" aria-label="Tingkat kata"><button data-pilih="tingkat:mudah">Mudah</button><button data-pilih="tingkat:campur">Campur</button></div></div>
+  <div class="baris"><span>Contoh</span><div class="pasang" role="group" aria-label="Contoh gaya"><button data-pilih="contoh:ya">Tampil</button><button data-pilih="contoh:tidak">Tanpa</button></div></div></div>
+  <div class="pasang" role="group" aria-label="Cara main"><button data-pilih="cara:dahi" id="cara-dahi">HP di dahi</button><button data-pilih="cara:layar">Di layar</button><button data-pilih="cara:kamera">Kamera</button></div>
+  <p id="cara-teks"></p>
+  <p class="galat" id="galat" role="alert"></p>
+  <button class="besar" id="main">Main</button>
+  <button class="tipis" id="suara"></button><a class="tipis" href="../games" target="_top">Semua game</a>
+</section>
+<section class="panel" id="p-cari">
+  <h2>Siap di depan kamera</h2>
+  <div class="ruang"></div>
+  <p id="cari-teks" role="status"></p>
+  <button class="tipis" id="tanpa">Main tanpa kamera</button><button class="tipis ke-menu">Kembali</button><a class="tipis" href="../games" target="_top">Semua game</a>
+</section>
+<section class="panel" id="p-siap">
+  <p id="siap-giliran"></p>
+  <h2 id="siap-judul"></h2>
+  <ul class="langkah" id="siap-langkah"></ul>
+  <button class="besar" id="siap">Siap</button>
+</section>
+<section class="panel" id="p-rekap">
+  <div id="rekap-skor"></div>
+  <h2 id="rekap-judul"></h2>
+  <p>Ada yang salah hitung? Ketuk katanya.</p>
+  <div id="rekap-daftar"></div>
+  <button class="besar" id="lanjut"></button>
+</section>
+<section class="panel" id="p-akhir">
+  <div id="akhir-skor"></div>
+  <h2 id="akhir-judul"></h2>
+  <p id="akhir-teks"></p>
+  <ul id="akhir-daftar"></ul>
+  <div id="album-kotak" hidden><div id="album"></div><p>Foto ini hanya ada di layar ini dan hilang saat halaman ditutup.</p><button class="tipis" id="simpan">Simpan album</button></div>
+  <button class="besar" id="lagi">Main lagi</button><button class="tipis ke-menu">Kembali ke menu</button><a class="tipis" href="../games" target="_top">Semua game</a>
+</section>
+<section class="panel" id="p-jeda">
+  <h2>Istirahat dulu</h2>
+  <button class="besar" id="terus">Lanjut</button><button class="tipis ke-menu">Kembali ke menu</button>
+</section>
+<div id="pesan" role="status"><span id="pesan-teks">Menggelar karpet…</span></div>
+<script type="module" src="tebak.js"></script>
+</body>
+</html>

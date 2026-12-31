@@ -79,7 +79,7 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pi
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Bubble Garden</h1>
+    <h1>Bubble Garden <small>Taman Gelembung</small></h1>
     <p class="sub">Lambaikan tangan untuk memecahkan gelembung di atas bunga.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -120,7 +120,6 @@ h1{font-size:clamp(40px,7vw,58px);line-height:1.05;margin:0 0 6px;color:var(--pi
 <script src="aset.js"></script>
 <script>
 {
-const MP = 'mediapipe/0.5.1675469404/';
 const $ = id => document.getElementById(id);
 const cv = $('game'), ctx = cv.getContext('2d');
 const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
@@ -135,21 +134,21 @@ function store() {
 }
 
 const modes = [
-  {name:'Bebas',goal:12,desc:'Kumpulkan 12 poin. Gelembung pelangi bernilai 3 poin.',intro:'Sentuh gelembung sebelum menyentuh bunga.'},
-  {name:'Tabur Bintang',goal:8,desc:'Pecahkan 8 gelembung berbintang. Yang polos hanya memberi poin.',intro:'Pecahkan gelembung yang berbintang.'},
-  {name:'Satu Dua Tiga',goal:4,desc:'Pecahkan angka 1, 2, lalu 3. Selesaikan 4 urutan.',intro:'Ikuti angka satu, dua, tiga.'},
-  {name:'Bekukan',goal:7,desc:'Tahan sentuhan di 7 gelembung sampai esnya retak.',intro:'Tahan tangan sampai lingkaran penuh.'},
-  {name:'Dua Sahabat',goal:5,desc:'Pecahkan 5 pasang. Sentuh keduanya sebelum waktu habis.',intro:'Pecahkan dua gelembung yang terhubung.'},
-  {name:'Lampu Hijau',goal:7,desc:'Pecahkan 7 gelembung saat hijau. Lepas dulu saat merah.',intro:'Tunggu hijau, lalu pecahkan gelembung.'}
+  {name:'Bebas',goal:15,desc:'Kumpulkan 15 poin. Ada gelembung pelangi, bintang peledak, gelembung beranak, si lincah, dan raksasa.',intro:'Sentuh gelembung sebelum menyentuh bunga.'},
+  {name:'Rasi Bintang',goal:3,desc:'Sambungkan bintang sesuai urutan cahayanya. Lengkapi 3 gambar dari 10 gambar.',intro:'Sambungkan bintang yang bercahaya!'},
+  {name:'Urutan Ajaib',goal:4,desc:'Selesaikan 4 urutan: angka, hitung mundur, huruf, jumlah titik, atau ukuran.',intro:'Pecahkan sesuai urutannya!'},
+  {name:'Bebaskan Hewan',goal:6,desc:'Tahan sentuhan sampai esnya retak dan bebaskan 6 hewan. Gerak tiap hewan berbeda.',intro:'Tahan tangan sampai lingkaran penuh.'},
+  {name:'Cari Kembar',goal:5,desc:'Temukan 5 pasang gambar yang sama di antara gambar lain.',intro:'Temukan dua gambar yang sama!'},
+  {name:'Lampu Hijau',goal:14,desc:'Pecahkan 14 gelembung saat hijau. Barisannya berganti bentuk, dan lepas dulu saat merah.',intro:'Tunggu hijau, lalu pecahkan gelembung.'}
 ];
 const coach = teman(modes,save,store,'bubble-garden',{
   camera:'Raih gelembung dengan tangan atau kepala. Ikuti kilau putih di tepinya.',
   other:'Geser mouse atau sentuh gelembung dengan jari. Untuk membekukan, tetap sentuh sampai lingkaran penuh.'
 }, audioOn);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let made, wave, next, pairTime, hintIn, lastPop, clock, green;
+let made, wave, next, hintIn, lastPop, clock, green;
 function resetGoal(){
-  made=wave=pairTime=lastPop=clock=0; next=1; hintIn=3;
+  made=wave=lastPop=clock=0; gambar=null; lepas=[]; next=1; hintIn=3;
   green=false; mouse.in=false; mouse.tap=null; parts=[]; floats=[];
   hands.forEach(h=>h.trail=[]);
 }
@@ -194,7 +193,7 @@ function music(dt) {
 }
 
 /* ---------- body tracking (camera stays on this device) ---------- */
-const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0, lm: null};
+const trk = kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu});
 const hands = [
   {x: 0, y: 0, vis: false, col: '#ff5fa2', trail: []},
   {x: 0, y: 0, vis: false, col: '#11b5a4', trail: []}
@@ -203,93 +202,16 @@ const head = {x: 0, y: 0, vis: false};
 let mouse = {x: -999, y: -999, in: false};
 let inputMode = 'none'; // 'camera' | 'mouse'
 
-function loadScript(src) {
-  return new Promise((ok, no) => {
-    const s = document.createElement('script');
-    s.src = src; s.crossOrigin = 'anonymous';
-    s.onload = ok; s.onerror = () => no(new Error('load'));
-    document.head.appendChild(s);
-  });
-}
-function withTimeout(p, ms) {
-  return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
-}
-function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
-
-async function startCamera() {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    startMsg('Kamera tidak tersedia di sini. Gunakan mouse atau layar sentuh.');
-    return false;
-  }
-  if ($('camBtn').disabled) return false;
-  const request = trk.request = {};
-  $('camBtn').disabled = true;
-  $('camLabel').textContent = 'Membuka kamera…';
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-    if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-    trk.stream = stream;
-  } catch (e) {
-    if (request !== trk.request) return false;
-    stopCamera();
-    if (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') startMsg('Kamera tidak ditemukan. Gunakan mouse atau layar sentuh.');
-    else startMsg('Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai mouse atau layar sentuh.');
-    return false;
-  }
-  let p;
-  try {
-    video.srcObject = trk.stream;
-    await video.play();
-    if (request !== trk.request) return false;
-    $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
-    if (!trk.pose) {
-      if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-      if (request !== trk.request) return false;
-      p = new window.Pose({locateFile: f => MP + f});
-      p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-      p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r); });
-      await withTimeout(p.initialize(), 45000);
-      if (request !== trk.request) { p.close?.(); return false; }
-      trk.pose = p;
-    }
-  } catch (e) {
-    p?.close?.();
-    if (request !== trk.request) return false;
-    stopCamera();
-    startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan mouse atau layar sentuh.');
-    return false;
-  }
-  $('camLabel').textContent = 'Main dengan kamera';
-  $('camBtn').disabled = false;
-  trk.on = true; inputMode = 'camera'; $('mirror').classList.remove('hidden');
-  feed(request); return true;
-}
 function stopCamera() {
-  trk.request = null;
-  $('camBtn').disabled = false;
-  $('camLabel').textContent = 'Main dengan kamera';
-  trk.on = false;
-  if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-  trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
+  trk.stop();
   hands.forEach(h => h.vis = false); head.vis = false;
-}
-async function feed(request) {
-  if (!trk.on || request !== trk.request) return;
-  if (!trk.busy && video.readyState >= 2) {
-    trk.busy = request;
-    try { await trk.pose.send({image: video}); } catch (e) {}
-    trk.busy = false;
-  }
-  if (request === trk.request) requestAnimationFrame(() => feed(request));
 }
 /* map a camera point to the screen, mirrored like a mirror, with a little reach help */
 function toScreen(l) {
   const x = clamp((0.5 - l.x) * 1.35 + 0.5, 0, 1), y = clamp((l.y - 0.5) * 1.25 + 0.5, 0, 1);
   return [x * W, y * H];
 }
-function onPose(r) {
-  const L = r.poseLandmarks;
-  trk.lm = L || null;
+function onPose(L) {
   drawMirror(L);
   if (!L) { hands.forEach(h => h.vis = false); head.vis = false; return; }
   // index 15/19 = person's left wrist/finger, 16/20 = right. Mirrored, left shows on the left of the screen.
@@ -308,8 +230,7 @@ function onPose(r) {
     if (!head.vis) { head.x = x; head.y = y; }
     head.x += (x - head.x) * 0.6; head.y += (y - head.y) * 0.6; head.vis = true;
   } else head.vis = false;
-  const seen = head.vis && (hands[0].vis || hands[1].vis);
-  if (seen) { if (!trk.seen || performance.now()-trk.seen>400) trk.seenSince = performance.now(); trk.seen = performance.now(); }
+  return head.vis && (hands[0].vis || hands[1].vis);
 }
 function drawMirror(L) {
   const w = mcv.width, h = mcv.height;
@@ -331,9 +252,10 @@ function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight; S = Math.min(W, H) / 800;
   if (width && height) for (const b of bubbles) {
-    b.x0 *= W/width; b.y *= H/height; b.vy *= H/height;
+    b.x0 *= W/width; b.x *= W/width; b.y *= H/height; b.y0 *= H/height; b.vy *= H/height;
     b.r = Math.max(23, b.radius*S);
   }
+  if (width && height) for (const g of [gambar?.g, bubbles.garis]) if (g) new Set(g).forEach(p => { p[0] *= W/width; p[1] *= H/height; });
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   buildScene();
@@ -435,34 +357,94 @@ const LV = [
   {every: 0.95, max: 9, r: [38, 58], v: [50, 80], time: 60, stars: [15, 30, 45]}
 ];
 let bubbles = [], parts = [], floats = [], spawnT = 0, score = 0, tLeft = 0, state = 'menu', countT = 0, lastCount = -1, nextCheer = 10;
-function numberTip(){
-  const b=bubbles.find(b=>b.num===next);
-  if(!b) return;
-  const cue=b.x<W/3?'Ke kiri!':b.x>W*2/3?'Ke kanan!':'Ke tengah!';
-  coach.say(['','Cari angka satu!','Sekarang dua!','Terakhir tiga!'][next],{cue,priority:2,ttl:1500});
+const BEBAS = 0, RASI = 1, URUT = 2, HEWAN = 3, KEMBAR = 4, LAMPU = 5;
+// Titik gambar dalam kotak -1 sampai 1, urut sesuai garisnya.
+const RASI_BINTANG = [
+  ['Layang-layang', [[0,-1],[.7,-.2],[0,1],[-.7,-.2],[0,-1]]], ['Rumah', [[-.7,1],[-.7,-.1],[0,-1],[.7,-.1],[.7,1],[-.7,1]]],
+  ['Ikan', [[1,-.6],[.3,0],[-.4,-.6],[-1,0],[-.4,.6],[.3,0.02],[1,.6]]], ['Hati', [[0,1],[-.9,0],[-.5,-.8],[0,-.35],[.5,-.8],[.9,0],[0,1]]],
+  ['Perahu', [[-1,.3],[-.5,1],[.5,1],[1,.3],[0,.3],[0,-1],[.7,-.1]]], ['Mahkota', [[-.9,.7],[-1,-.6],[-.4,0],[0,-.9],[.4,0],[1,-.6],[.9,.7]]],
+  ['Pohon', [[0,-1],[.8,.4],[.2,.4],[.2,1],[-.2,1],[-.2,.4],[-.8,.4],[0,-1]]], ['Panah', [[-1,0],[.3,0],[.1,-.7],[1,0],[.1,.7],[.3,.02]]],
+  ['Gunung', [[-1,.8],[-.4,-.5],[0,.1],[.4,-.9],[1,.8]]], ['Petir', [[.4,-1],[-.5,.1],[.1,.1],[-.4,1],[.6,-.2],[0,-.2],[.4,-1]]]
+];
+const URUTAN = [
+  ['Mulai dari angka satu!', n => Array.from({length:n}, (_, i) => ({teks:String(i + 1)}))],
+  ['Hitung mundur!', n => Array.from({length:n}, (_, i) => ({teks:String(n - i)}))],
+  ['Mulai dari huruf A!', n => Array.from({length:n}, (_, i) => ({teks:'ABCD'[i]}))],
+  ['Dari titik paling sedikit!', n => Array.from({length:n}, (_, i) => ({titik:i + 1}))],
+  ['Dari yang paling kecil!', n => Array.from({length:n}, (_, i) => ({besar:.55 + i * .75 / n}))],
+  ['Dari yang paling besar!', n => Array.from({length:n}, (_, i) => ({besar:1.3 - i * .75 / n}))]
+];
+// Barisan untuk Lampu Hijau: titik dalam kotak -1 sampai 1
+const BARIS = [
+  Array.from({length:5}, (_, i) => [i / 2 - 1, 0]), Array.from({length:6}, (_, i) => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)]),
+  [[-1,-.8],[-.5,0],[0,.8],[.5,0],[1,-.8]], [[-1,-.4],[-.5,.4],[0,-.4],[.5,.4],[1,-.4]],
+  [[-.8,-.8],[.8,-.8],[0,0],[-.8,.8],[.8,.8]], [[-1,.8],[-.5,.3],[0,-.2],[.5,-.7],[1,-1]], [[0,-1],[-.5,0],[.5,0],[-1,.9],[0,.9],[1,.9]]
+];
+const GERAK = ['ayun', 'zigzag', 'lingkar', 'lompat', 'naik', 'pindah'];
+const ambilRasi = kantong(RASI_BINTANG), ambilUrut = kantong(URUTAN), ambilBaris = kantong(BARIS), ambilHewan = kantong([0,1,2,3,4,5,6,7]), ambilGerak = kantong(GERAK), ambilIkon = kantong([0,1,2,3,4,5,6,7,8,9]);
+// Gelembung biasa lebih sering, dan yang istimewa bergantian.
+const ambilJenis = kantong(['biasa','biasa','biasa','pelangi','ledak','anak','lincah','raksasa']);
+let gambar = null, tugas = '', kembar = 0, lepas = [];
+const besarLayar = () => Math.min(W * .74, (H - Math.max(H * .25, 130)) * .92);
+function letak([u, v], skala = 1) { // dari kotak -1..1 ke layar, di bawah papan nilai dan di atas bunga
+  const k = besarLayar() / 2 * skala, atas = Math.max(H * .25, 130);
+  return [W / 2 + u * Math.min(k * 1.25, W * .4), atas + (groundY() - 60 * S - atas) / 2 + v * k * .74];
+}
+function kocok(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function buat(x, y, radius, lain = {}) {
+  const r = Math.max(23, radius * S);
+  const b = {x, y, x0:x, y0:y, r, radius, vy:0, ph:R() * 6, hue:R() * 360, wob:0, age:0, hold:0, gerak:'ayun', ...lain};
+  bubbles.push(b); return b;
+}
+function numberTip() {
+  const b = bubbles.find(b => b.num === next);
+  if (b) coach.say(coach.mode === RASI ? 'Pecahkan yang bercahaya!' : tugas, {cue:coach.mode === URUT ? undefined : b.x < W / 3 ? 'Ke kiri!' : b.x > W * 2 / 3 ? 'Ke kanan!' : 'Ke tengah!', priority:2, ttl:1700});
 }
 function spawn() {
-  const L=LV[save.level], m=coach.mode, group=m===2 || m===4;
-  if (bubbles.length >= L.max || (group && bubbles.length)) return;
-  const n=m===2?3:m===4?2:1;
-  const start= Math.max(H*.245,Math.min(165,H*.39));
-  const order = [[1,3,2],[2,1,3],[3,2,1],[2,3,1]][wave%4];
-  for(let j=0;j<n;j++) {
-    const rainbow = m===1 ? wave%2===0 : m===0 && R()<.12;
-    const radius=(group?L.r[1]:L.r[0]+R()*(L.r[1]-L.r[0]))*(rainbow?1.1:1);
-    const r=Math.max(23,radius*S);
-    let x= W*(j+.5)/n, y=start+(group?H*(.045+.09*((j+wave)%2)):0);
-    if (!group) for(let t=0;t<10;t++){
-      x=W*(.1+R()*.8);
-      if (bubbles.every(b=>Math.hypot(b.x-x,b.y-y)>b.r+r+25)) break;
-    }
-    const vy=(group?.038:(.048+R()*.029)*(save.level?1.27:1))*H;
-    bubbles.push({x,y,r,radius,vy,ph:R()*6,hue:R()*360,rainbow,wob:group?19:37,x0:x,age:0,hold:0,num:order[j]});
+  const L = LV[save.level], m = coach.mode, rapat = m !== BEBAS && m !== HEWAN;
+  if (gambar || (rapat ? bubbles.length : bubbles.length >= (m === HEWAN ? 2 + save.level : L.max))) return;
+  const start = Math.max(H * .245, Math.min(165, H * .39)), sedang = (L.r[0] + L.r[1]) / 2;
+  if (m === RASI) {
+    const [nama, titik] = ambilRasi(), n = titik.length, tutup = titik[0].join() === titik[n - 1].join();
+    gambar = null; next = 1; tugas = nama;
+    (tutup ? titik.slice(0, -1) : titik).forEach((p, i) => { const [x, y] = letak(p); buat(x, y, Math.min(sedang * .72, besarLayar() / S * .085), {num:i + 1, bintang:true}); });
+    bubbles.tutup = tutup; bubbles.garis = [];
+    numberTip();
+  } else if (m === URUT) {
+    const n = save.level ? 4 : 3, [kata, isi] = ambilUrut(), kolom = kocok(Array.from({length:n}, (_, i) => i));
+    tugas = kata; next = 1;
+    isi(n).forEach((q, i) => buat(W * (kolom[i] + .5) / n, start + H * (.05 + .1 * ((kolom[i] + wave) % 2)), Math.min(L.r[1] * (q.besar || 1), W / n / S * .42), {...q, num:i + 1, vy:.03 * H, wob:14}));
+    coach.say(kata, {priority:2, ttl:2600});
+  } else if (m === HEWAN) {
+    const gerak = ambilGerak();
+    buat(W * (.18 + R() * .64), gerak === 'naik' ? groundY() - 90 * S : start + H * .05, L.r[1], {hewan:ambilHewan(), gerak, vy:(gerak === 'naik' ? -.045 : gerak === 'pindah' ? .018 : .04) * H, wob:30, pindahT:2.2});
+  } else if (m === KEMBAR) {
+    const n = save.level ? 6 : 4, isi = [ambilIkon()]; kembar = isi[0]; isi.push(kembar);
+    while (isi.length < n) isi.push(ambilIkon(k => !isi.includes(k)));
+    kocok(isi); const kol = W < H ? 2 : n / 2, baris = n / kol;
+    isi.forEach((ikon, i) => buat(W * (.5 + ((i % kol) - (kol - 1) / 2) * (W < H ? .42 : .24)), start + H * .06 + Math.floor(i / kol) * (H * .5 / baris), Math.min(L.r[1], H * .5 / baris / S * .44), {ikon, vy:.016 * H, wob:10}));
+    coach.say('Temukan dua gambar yang sama!', {priority:2, ttl:2000});
+  } else if (m === LAMPU) {
+    const arah = R() < .5 ? -1 : 1;
+    ambilBaris().forEach(p => { const [x, y] = letak([p[0] * arah, p[1] * .7 - .25], .92); buat(x, y, sedang * .82, {vy:.014 * H, wob:24, ph:wave}); });
+  } else {
+    const jenis = wave < 2 ? 'biasa' : ambilJenis(), radius = (L.r[0] + R() * (L.r[1] - L.r[0])) * ({pelangi:1.1, lincah:.68, raksasa:1.7}[jenis] || 1), r = Math.max(23, radius * S);
+    let x = W / 2;
+    for (let t = 0; t < 10; t++) { x = W * (.1 + R() * .8); if (bubbles.every(b => Math.hypot(b.x - x, b.y - start) > b.r + r + 25)) break; }
+    buat(clamp(x, r, W - r), start, radius, {jenis, rainbow:jenis === 'pelangi', gerak:jenis === 'lincah' ? 'zigzag' : 'ayun', sisa:jenis === 'raksasa' ? 3 : 1,
+      vy:(.048 + R() * .029) * (save.level ? 1.27 : 1) * ({lincah:1.35, raksasa:.6}[jenis] || 1) * H, wob:jenis === 'lincah' ? 120 : 37});
   }
   wave++;
-  if(m===2) numberTip();
-  if(m===1 && wave%6===1) coach.say('Pecahkan yang bercahaya!',{ttl:2000});
-  if(m===4 && wave===1) coach.say('Sentuh pasangannya!');
+}
+function geser(b, dt) { // gerak tiap gelembung
+  const lambat = b.hold > 0 ? .16 : 1, t = clock * 1.2 + b.ph;
+  b.y0 += b.vy * dt * lambat; let dx = Math.sin(t) * b.wob, dy = 0;
+  if (b.gerak === 'zigzag') dx = (Math.abs((t * .55) % 2 - 1) * 2 - 1) * b.wob * 1.4;
+  if (b.gerak === 'lingkar') { dx = Math.cos(t * 1.5) * 75; dy = Math.sin(t * 1.5) * 55; }
+  if (b.gerak === 'lompat') { dx = Math.sin(t * .6) * 60; dy = -Math.abs(Math.sin(t * 1.9)) * 95; }
+  if (b.gerak === 'pindah' && !b.hold && (b.pindahT -= dt) <= 0) { b.pindahT = 2.4; b.x0 = W * (.15 + R() * .7); b.y0 = H * (.32 + R() * .28); coach.fx(b.x, b.y, '#bfefff'); if (ac) tone(500, ac.currentTime, .2, 'sine', .1, 1100); }
+  const k = b.gerak === 'ayun' ? 1 : Math.min(1, dt * 7); // gerak khusus dihaluskan supaya tidak meloncat setelah ditahan
+  b.x += (clamp(b.x0 + dx * S, b.r, W - b.r) - b.x) * k; b.y += (Math.max(b.y0 + dy * S, Math.min(150, H * .3)) - b.y) * k;
 }
 function burst(x, y, col, n, big) {
   if(calm.matches) return;
@@ -471,76 +453,134 @@ function burst(x, y, col, n, big) {
     parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60 * S, life: 0.7 + R() * 0.4, t: 0, col: col || `hsl(${R() * 360},90%,70%)`, r: (4 + R() * 6) * S});
   }
 }
+function selesai(kata) {
+  coach.progress(++made);
+  if (kata) coach.say(kata, {priority:2, ttl:1500}); else if (made % 3 === 0) coach.say(made % 2 ? 'Hebat!' : 'Bagus!', {priority:0, ttl:950});
+}
 function popBubble(b, i) {
+  const m = coach.mode;
+  if (b.sisa > 1) { // gelembung raksasa mengecil dulu
+    b.sisa--; b.block = true; b.lagi = .55; b.radius *= .78; b.r = Math.max(23, b.radius * S); sfx.pop(b.r); coach.fx(b.x, b.y, '#fff'); burst(b.x, b.y, 'rgba(190,235,255,.95)', 8); return;
+  }
   bubbles.splice(i, 1);
-  const m=coach.mode;
-  lastPop=clock;hintIn=4;
-  coach.fx(b.x,b.y,b.rainbow?'#ffdf4d':'#fff');
-  if (m===2) {
-    next=next%3+1;
-    if(next!==1) numberTip();
-  }
-  if (m===4) {
-    pairTime=bubbles.length?(save.level?2.5:3.8):0;
-    if (pairTime) coach.say('Sentuh pasangannya!',{priority:2,ttl:1400});
-  }
-  if ((m===1 && b.rainbow) || m===3 || m===5 || ((m===4||m===2) && bubbles.length===0)) {
-    coach.progress(++made);
-    if (!bubbles.length || made%3===0) coach.say(made%2?'Hebat!':'Bagus!',{priority:0,ttl:950});
-  }
-  if (!bubbles.length && (m===4||m===2)) spawnT=1.15;
-  const pts = b.rainbow ? 3 : 1;
+  lastPop = clock; hintIn = 4;
+  coach.fx(b.x, b.y, b.rainbow || b.bintang ? '#ffdf4d' : '#fff');
+  if (m === RASI) {
+    bubbles.garis.push([b.x, b.y]); next++;
+    if (ac) tone(440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][bubbles.garis.length % 8] / 12), ac.currentTime, .4, 'triangle', .16);
+    if (!bubbles.length) { const g = bubbles.garis; if (bubbles.tutup) g.push(g[0]); gambar = {g, nama:tugas, t:0}; sfx.cheer(); selesai(tugas + '!'); }
+  } else if (m === URUT) { next++; if (!bubbles.length) { selesai(made % 2 ? 'Hebat!' : 'Bagus!'); spawnT = 1; } }
+  else if (m === HEWAN) { lepas.push({k:b.hewan, x:b.x, y:b.y, r:b.r * .8, t:0}); sfx.cheer(); selesai(); }
+  else if (m === KEMBAR) {
+    if (!bubbles.some(q => q.ikon === kembar)) { selesai(made % 2 ? 'Hebat!' : 'Bagus!'); bubbles.forEach(q => burst(q.x, q.y, 'rgba(190,235,255,.8)', 5)); bubbles = []; spawnT = 1; }
+    else coach.say('Sentuh pasangannya!', {priority:2, ttl:1400});
+  } else if (m === LAMPU) { selesai(); if (!bubbles.length) spawnT = .7; }
+  const pts = b.rainbow ? 3 : b.jenis === 'lincah' || b.radius && b.sisa === 1 && b.jenis === 'raksasa' ? 2 : 1;
   score += pts; $('scoreN').textContent = score;
-  if (!m) {
-    coach.progress(score);
-    if (score%5===0) coach.say('Bagus!',{priority:0,ttl:1200});
-  }
   sfx.pop(b.r);
   if (b.rainbow) { sfx.rainbow(); burst(b.x, b.y, null, 34, true); } else burst(b.x, b.y, 'rgba(190,235,255,.95)', 14);
-  floats.push({x: b.x, y: b.y, t: 0, txt: '+' + pts, col: b.rainbow ? '#ff5fa2' : '#1d3557'});
+  floats.push({x:b.x, y:b.y, t:0, txt:'+' + pts, col:b.rainbow ? '#ff5fa2' : '#1d3557'});
+  if (b.jenis === 'anak') for (const s of [-1, 1]) buat(clamp(b.x + s * b.r, 30, W - 30), b.y, b.radius * .62, {jenis:'biasa', vy:.045 * H, wob:30, ph:s < 0 ? 3 : 0});
+  if (b.jenis === 'ledak') { // memecahkan tetangga terdekat
+    burst(b.x, b.y, '#ffdf4d', 24, true);
+    bubbles.filter(q => q.jenis !== 'ledak' && Math.hypot(q.x - b.x, q.y - b.y) < 250 * S + q.r).forEach(q => { q.sisa = 1; popBubble(q, bubbles.indexOf(q)); });
+  }
+  if (m === BEBAS) { coach.progress(score); if (score % 5 === 0) coach.say('Bagus!', {priority:0, ttl:1200}); }
   if (score >= nextCheer) { nextCheer += 10; sfx.cheer(); flies.forEach(f => { f.tx = b.x + (R() - 0.5) * 200; f.ty = b.y; }); for (let k = 0; k < 3; k++) burst(R() * W, H * 0.3 * R(), null, 10); }
+}
+const bulat = (x, y, rx, ry = rx, a = 0) => { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), a, 0, 7); };
+// Sepuluh gambar untuk Cari Kembar. Bentuk dan warnanya berbeda supaya mudah dikenali.
+function ikon(k, x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(r, r); ctx.lineCap = ctx.lineJoin = 'round';
+  const isi = c => { ctx.fillStyle = c; ctx.fill(); };
+  if (k === 0) star(0, 0, .95, -1.57, '#ffb300');
+  else if (k === 1) { ctx.beginPath(); ctx.moveTo(0, .85); ctx.bezierCurveTo(-1.5, -.2, -.7, -1.1, 0, -.35); ctx.bezierCurveTo(.7, -1.1, 1.5, -.2, 0, .85); isi('#e8355f'); }
+  else if (k === 2) { ctx.beginPath(); ctx.arc(0, 0, .85, .9, 5.4); ctx.quadraticCurveTo(-.3, -.1, .53, .66); isi('#5b57c9'); }
+  else if (k === 3) { for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; bulat(Math.cos(a) * .5, Math.sin(a) * .5, .36); isi('#ff7ac0'); } bulat(0, 0, .28); isi('#ffd23f'); }
+  else if (k === 4) { bulat(-.15, 0, .68, .45); isi('#ff8a2a'); ctx.beginPath(); ctx.moveTo(.4, 0); ctx.lineTo(.98, -.45); ctx.lineTo(.98, .45); isi('#ff8a2a'); bulat(-.5, -.1, .09); isi('#222'); }
+  else if (k === 5) { bulat(-.24, .12, .48, .58); isi('#d92f2f'); bulat(.24, .12, .48, .58); isi('#d92f2f'); ctx.strokeStyle = '#6b4423'; ctx.lineWidth = .13; ctx.beginPath(); ctx.moveTo(0, -.35); ctx.lineTo(.08, -.85); ctx.stroke(); bulat(.33, -.68, .27, .13, -.4); isi('#3c9d3c'); }
+  else if (k === 6) { ctx.strokeStyle = '#f6a400'; ctx.lineWidth = .15; for (let i = 0; i < 8; i++) { const a = i * .785; ctx.beginPath(); ctx.moveTo(Math.cos(a) * .68, Math.sin(a) * .68); ctx.lineTo(Math.cos(a) * .95, Math.sin(a) * .95); ctx.stroke(); } bulat(0, 0, .5); isi('#ffc928'); }
+  else if (k === 7) { ctx.beginPath(); ctx.moveTo(0, -.95); ctx.bezierCurveTo(1.1, .2, .6, .85, 0, .85); ctx.bezierCurveTo(-.6, .85, -1.1, .2, 0, -.95); isi('#1f8fe0'); }
+  else if (k === 8) { ctx.beginPath(); ctx.moveTo(-.8, .75); ctx.quadraticCurveTo(-.9, -.8, .85, -.85); ctx.quadraticCurveTo(.85, .75, -.8, .75); isi('#3aa648'); ctx.strokeStyle = '#d4f5bf'; ctx.lineWidth = .09; ctx.beginPath(); ctx.moveTo(-.7, .65); ctx.lineTo(.5, -.5); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(-.3, -.75); ctx.lineTo(.8, -.95); ctx.lineTo(.8, .4); ctx.moveTo(-.3, -.75); ctx.lineTo(-.3, .6); ctx.strokeStyle = '#7a2bbf'; ctx.lineWidth = .2; ctx.stroke(); bulat(-.5, .62, .3, .23); isi('#7a2bbf'); bulat(.6, .43, .3, .23); isi('#7a2bbf'); }
+  ctx.restore();
+}
+// Delapan hewan kecil di dalam es: [warna, muka, telinga]
+const SATWA = [['#ff9d3c','#ffe3bd','lancip'],['#c98d55','#ffe0b8','bulat'],['#f4f1ec','#fff','panjang'],['#5cc957','#c9f2b5','mata'],['#2b2f3a','#fff','paruh'],['#ffd23f','#fff1a8','paruh'],['#8fa5bd','#c5d3e0','lebar'],['#ffb3c8','#ffd9e4','hidung']];
+function hewan(k, x, y, r) {
+  const [warna, muka, jenis] = SATWA[k], isi = c => { ctx.fillStyle = c; ctx.fill(); };
+  for (const s of [-1, 1]) {
+    if (jenis === 'lancip' || jenis === 'hidung') { ctx.beginPath(); ctx.moveTo(x + s * r * .85, y - r * .2); ctx.lineTo(x + s * r * .8, y - r * 1.2); ctx.lineTo(x + s * r * .15, y - r * .8); isi(warna); }
+    if (jenis === 'bulat') { bulat(x + s * r * .7, y - r * .7, r * .34); isi(warna); }
+    if (jenis === 'panjang') { bulat(x + s * r * .36, y - r * 1.2, r * .22, r * .65, s * .15); isi(warna); bulat(x + s * r * .36, y - r * 1.2, r * .1, r * .45, s * .15); isi('#ffb3c8'); }
+    if (jenis === 'lebar') { bulat(x + s * r * 1.05, y, r * .52, r * .66); isi(warna); }
+    if (jenis === 'mata') { bulat(x + s * r * .45, y - r * .75, r * .38); isi(warna); }
+  }
+  bulat(x, y, r); isi(warna); bulat(x, y + r * .25, r * .68, r * .58); isi(muka);
+  const ey = jenis === 'mata' ? y - r * .75 : y - r * .1; for (const s of [-1, 1]) { bulat(x + s * r * .4, ey, r * .13, r * .17); isi('#2a1f45'); bulat(x + s * r * .37, ey - r * .06, r * .05); isi('#fff'); }
+  if (jenis === 'paruh') { ctx.beginPath(); ctx.moveTo(x - r * .24, y + r * .1); ctx.lineTo(x + r * .24, y + r * .1); ctx.lineTo(x, y + r * .48); isi('#ff9a1f'); }
+  else if (jenis === 'lebar') { ctx.strokeStyle = warna; ctx.lineWidth = r * .28; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y + r * .15); ctx.quadraticCurveTo(x, y + r * .8, x + r * .35, y + r * .85); ctx.stroke(); }
+  else { if (jenis === 'hidung') { bulat(x, y + r * .22, r * .3, r * .21); isi('#ff8fae'); } ctx.strokeStyle = '#2a1f45'; ctx.lineWidth = r * .08; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y + r * .3, r * .27, .3, 2.84); ctx.stroke(); }
 }
 function drawBubble(b) {
   const x = b.x, y = b.y, r = b.r * (1 + Math.sin(clock * 3 + b.ph) * 0.03);
-  const m=coach.mode;
+  const m = coach.mode;
   ctx.save();
-  ctx.globalAlpha=clamp(b.age*4,.1,1);
-  const lit=m===2?next===b.num:m===1?b.rainbow:m===5?green:clock-lastPop>3 || m===4;
-  if(lit) { ctx.shadowColor='#fffdcb';ctx.shadowBlur=r*.48; }
+  ctx.globalAlpha = clamp(b.age * 4, .1, 1);
+  const lit = m === RASI ? next === b.num : m === URUT ? next === b.num && hintIn < 1 : m === LAMPU ? green : m === KEMBAR ? hintIn < 0 && b.ikon === kembar : clock - lastPop > 3 || b.rainbow;
+  if (lit) { ctx.shadowColor = '#fffdcb'; ctx.shadowBlur = r * .48; }
   const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, r * 0.1, x, y, r);
-  if(m===5 || m===3) {
-    g.addColorStop(0,'#edffff'); g.addColorStop(.65,m===3?'#74d9ff':green?'#60ef97':'#ff947e');g.addColorStop(1,m===3?'#3985da':green?'#11b369':'#e9494e');
+  if (m === LAMPU || m === HEWAN) {
+    g.addColorStop(0, '#edffff'); g.addColorStop(.65, m === HEWAN ? '#a9e6ff' : green ? '#60ef97' : '#ff947e'); g.addColorStop(1, m === HEWAN ? '#4d9be6' : green ? '#11b369' : '#e9494e');
   } else if (b.rainbow) {
     const h = (now * 120 + b.hue) % 360;
     g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.5, `hsla(${h},95%,75%,.55)`); g.addColorStop(1, `hsla(${(h + 120) % 360},95%,65%,.85)`);
   } else {
-    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.7, 'rgba(200,240,255,.18)'); g.addColorStop(0.95, `hsla(${(b.hue + now * 40) % 360},90%,75%,.6)`); g.addColorStop(1, 'rgba(255,255,255,.9)');
+    const putih = b.ikon !== undefined || b.teks || b.titik ? .62 : .18, hue = b.jenis === 'ledak' ? 45 : b.jenis === 'anak' ? 150 : b.jenis === 'lincah' ? 330 : b.jenis === 'raksasa' ? 265 : (b.hue + now * 40) % 360;
+    g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.7, `rgba(215,243,255,${putih})`); g.addColorStop(0.95, `hsla(${hue},90%,${b.jenis && b.jenis !== 'biasa' ? 62 : 75}%,.7)`); g.addColorStop(1, 'rgba(255,255,255,.9)');
   }
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.5 * S; ctx.stroke();
+  ctx.shadowBlur = 0;
+  if (b.ikon !== undefined) ikon(b.ikon, x, y, r * .6);
+  if (b.hewan !== undefined) hewan(b.hewan, x, y + r * .12, r * .5);
+  if (b.jenis === 'anak') for (const s of [-1, 1]) { bulat(x + s * r * .34, y + r * .1, r * .3); ctx.strokeStyle = '#1f9d6a'; ctx.lineWidth = Math.max(2, r * .07); ctx.stroke(); }
+  if (b.jenis === 'ledak') star(x, y, r * .6, now * 2, '#ff9f1c');
+  if (b.jenis === 'lincah') { ctx.strokeStyle = '#d81b72'; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = r * .16; ctx.beginPath(); ctx.moveTo(x + r * .15, y - r * .5); ctx.lineTo(x - r * .25, y + r * .05); ctx.lineTo(x + r * .2, y + r * .02); ctx.lineTo(x - r * .15, y + r * .55); ctx.stroke(); }
+  if (b.jenis === 'raksasa') for (let i = 0; i < b.sisa; i++) { bulat(x + (i - (b.sisa - 1) / 2) * r * .38, y, r * .13); ctx.fillStyle = '#6a3fc0'; ctx.fill(); }
   ctx.fillStyle = 'rgba(255,255,255,.95)';
-  ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.4, r * 0.2, r * 0.11, -0.7, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + r * 0.42, y + r * 0.38, r * 0.06, 0, 7); ctx.fill();
-  ctx.shadowBlur=0;
-  ctx.strokeStyle=lit?'#fff':'#ffffff80';ctx.lineWidth=Math.max(2,r*.055);
-  ctx.beginPath();ctx.arc(x,y,r*.86,.24,1.64);ctx.stroke();
-  if(lit) star(x+Math.cos(clock+b.ph)*r,y+Math.sin(clock+b.ph)*r,r*.19,clock,'#fff');
-  if (m===2 || m===5) {
-    ctx.fillStyle=m===2?(lit?'#133570':'#475772'):green?'#005335':'#931730';
-    ctx.font='700 '+r*1.04+'px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(m===2?b.num:green?'✓':'×',x,y+r*.06);
-    if(m===2 && lit) {ctx.strokeStyle='#ffbc0b';ctx.beginPath();ctx.arc(x,y,r*1.08,0,7);ctx.stroke();}
+  ctx.beginPath(); ctx.ellipse(x - r * 0.48, y - r * 0.5, r * 0.2, r * 0.1, -0.7, 0, 7); ctx.fill();
+  ctx.strokeStyle = lit ? '#fff' : '#ffffff80'; ctx.lineWidth = Math.max(2, r * .055);
+  ctx.beginPath(); ctx.arc(x, y, r * .86, .24, 1.64); ctx.stroke();
+  if (lit) star(x + Math.cos(clock + b.ph) * r, y + Math.sin(clock + b.ph) * r, r * .19, clock, '#fff');
+  if (b.teks || m === LAMPU) {
+    ctx.fillStyle = m === URUT ? '#133570' : green ? '#005335' : '#931730';
+    ctx.font = '700 ' + r * 1.04 + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.teks || (green ? '✓' : '×'), x, y + r * .06);
   }
-  if(b.rainbow){ star(x,y,r*.63,-1.57,'#ca6725');star(x,y,r*.52,-1.57,'#ffeb67'); }
-  if(m===3){
-    ctx.strokeStyle='#fff';ctx.lineCap='round';
-    for(let k=0;k<6;k++) { const a=k*Math.PI/3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r*.5*Math.cos(a),y+r*.5*Math.sin(a));ctx.stroke(); }
-  }
-  if (b.hold>0 || pairTime>0) {
-    ctx.lineWidth=r*.14;ctx.strokeStyle='#6348b8';ctx.beginPath();
-    ctx.arc(x,y,r*1.08,-1.57,Math.PI*2*(pairTime?pairTime/(save.level?2.5:3.8):b.hold)-1.57);ctx.stroke();
-  }
+  if (b.titik) for (let i = 0; i < b.titik; i++) { const a = i * Math.PI * 2 / b.titik - 1.57, d = b.titik > 1 ? r * .38 : 0; bulat(x + Math.cos(a) * d, y + Math.sin(a) * d, r * .16); ctx.fillStyle = '#133570'; ctx.fill(); }
+  if (lit && b.num) { ctx.strokeStyle = '#ffbc0b'; ctx.lineWidth = Math.max(3, r * .1); ctx.beginPath(); ctx.arc(x, y, r * (1.12 + .06 * Math.sin(now * 6)), 0, 7); ctx.stroke(); }
+  if (b.rainbow || b.bintang) { star(x, y, r * .63, -1.57, '#ca6725'); star(x, y, r * .52, -1.57, lit || b.rainbow ? '#ffeb67' : '#f6f0d8'); }
+  if (b.hold > 0) { ctx.lineWidth = r * .14; ctx.strokeStyle = '#6348b8'; ctx.beginPath(); ctx.arc(x, y, r * 1.08, -1.57, Math.PI * 2 * b.hold - 1.57); ctx.stroke(); }
   ctx.restore();
+}
+// Garis rasi bintang dan hewan yang baru bebas
+function drawTambahan(dt) {
+  const g = gambar ? gambar.g : coach.mode === RASI && bubbles.garis;
+  if (g && g.length) {
+    ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.shadowColor = '#ffe45c'; ctx.shadowBlur = gambar ? 26 * S : 8;
+    for (const [w, c] of [[14, '#ffbf1f'], [6, '#fffbe0']]) { ctx.lineWidth = Math.max(3, w * S); ctx.strokeStyle = c; ctx.beginPath(); g.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+    g.forEach(([x, y]) => star(x, y, 22 * S + 4, -1.57, '#fff')); ctx.restore();
+  }
+  if (gambar && (gambar.t += dt) > 1.7) { gambar = null; bubbles = []; spawnT = .1; }
+  lepas = lepas.filter(q => (q.t += dt) < 1.5);
+  lepas.forEach(q => { ctx.save(); ctx.globalAlpha = Math.min(1, (1.5 - q.t) * 2); hewan(q.k, q.x + Math.sin(q.t * 7) * 24 * S, q.y - q.t * 170 * S, q.r * .8); ctx.restore(); });
+}
+function drawNama() { // di atas bunga supaya terbaca
+  if (gambar) {
+    ctx.save(); ctx.font = `700 ${Math.max(26, 60 * S)}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 9 * S + 3; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#ac3068';
+    ctx.strokeText(gambar.nama + '!', W / 2, groundY() + 10 * S); ctx.fillText(gambar.nama + '!', W / 2, groundY() + 10 * S); ctx.restore();
+  }
 }
 
 /* ---------- what touches the bubbles ---------- */
@@ -585,10 +625,10 @@ function star(x, y, r, rot, col) {
 function show(id) { ['start', 'find', 'end'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
 function goMenu() {
   coach.menu();
-  state = 'menu'; show('start'); bubbles = []; startMsg(''); stopCamera(); inputMode = 'none';
+  state = 'menu'; show('start'); bubbles = []; trk.pesan(''); stopCamera(); inputMode = 'none';
   $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
 }
-function goFind() { coach.find(); state = 'find'; show('find'); trk.seen = 0; }
+function goFind() { inputMode = 'camera'; coach.find(); state = 'find'; show('find'); }
 function goCount() { coach.reset(); resetGoal(); state = 'count'; show(null); countT = 3.99; lastCount = -1; bubbles = []; score = 0; $('scoreN').textContent = 0; $('seconds').textContent = LV[save.level].time + ' dtk'; }
 function goPlay() { state = 'play'; tLeft = LV[save.level].time; spawnT = 0.3; nextCheer = 10; }
 function goEnd() {
@@ -605,10 +645,6 @@ function goEnd() {
   for (let k = 0; k < 5; k++) setTimeout(() => { if (state === 'end') burst(R() * W, R() * H * 0.5, null, 22, true); }, k * 200);
 }
 
-$('camBtn').onclick = async () => {
-  audioOn(); startMsg('');
-  if (trk.on || await startCamera()) goFind();
-};
 $('mouseBtn').onclick = () => { audioOn(); stopCamera(); inputMode = 'mouse'; goCount(); };
 $('findMouse').onclick = () => { stopCamera(); inputMode = 'mouse'; goCount(); };
 $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
@@ -628,7 +664,6 @@ cv.addEventListener('pointerup', e=>{ if (e.pointerType!=='mouse') mouse.in=fals
 cv.addEventListener('pointercancel', ()=>{ mouse.in=false;mouse.tap=null; });
 cv.addEventListener('pointerleave', () => { mouse.in = false; });
 window.addEventListener('resize', resize);
-window.addEventListener('pagehide', stopCamera);
 
 /* ---------- main loop ---------- */
 let last = performance.now();
@@ -647,9 +682,7 @@ function frame(t) {
 
   if(mouse.tap) { if(!mouse.in)ptrs.push(mouse.tap); mouse.tap=null; }
   if (state === 'find') {
-    const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-    $('findMsg').textContent = since > 0 ? 'Terlihat! Tahan sebentar…' : 'Mundur sampai kepala dan kedua tangan terlihat.';
-    if (since > 1200) goCount();
+    if (trk.cari('Mundur sampai kepala dan kedua tangan terlihat.', 'Terlihat! Tahan sebentar…', 1200)) goCount();
   }
   if (state === 'count') {
     countT -= dt;
@@ -667,7 +700,7 @@ function frame(t) {
     const m=coach.mode;
     tLeft -= dt; clock+=dt; hintIn-=dt; music(dt);
     if (Math.ceil(tLeft) !== Math.ceil(tLeft+dt)) $('seconds').textContent = Math.ceil(tLeft) + ' dtk';
-    if(m===5) {
+    if(m===LAMPU) {
       const go=clock%(save.level?4:5.4)>1.9;
       if (go!==green || clock<=dt) {
         green=go;
@@ -675,14 +708,12 @@ function frame(t) {
         if(ac) tone(go?750:300,ac.currentTime,.18,'sine',.18,go?1200:180);
       }
     }
-    if (pairTime>0 && (pairTime-=dt)<=0) {
-      bubbles=[];pairTime=0;spawnT=.5;sfx.splash();coach.say('Coba lagi!',{ttl:1050});
-    }
     if (hintIn<=0 && bubbles.length) {
-      const aim=bubbles.find(b=>m===2?b.num===next:m===1?b.rainbow:true);
+      const aim=bubbles.find(b=>b.num?b.num===next:m===KEMBAR?b.ikon===kembar:true);
       if (inputMode==='camera'&&!ptrs.length) coach.say('Kembali ke tengah kamera.');
-      else if (m===3) coach.say('Tahan sampai penuh!');
-      else if (aim && m!==5) coach.say(aim.x<W*.38?'Ke kiri!':aim.x>W*.62?'Ke kanan!':'Ke tengah!',{ttl:1600});
+      else if (m===HEWAN) coach.say('Tahan sampai penuh!');
+      else if (m===URUT || m===RASI) numberTip();
+      else if (aim && m!==LAMPU) coach.say(aim.x<W*.38?'Ke kiri!':aim.x>W*.62?'Ke kanan!':'Ke tengah!',{ttl:1600});
       hintIn=3.6;
     }
     spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = LV[save.level].every * (0.7 + R() * 0.6); }
@@ -693,21 +724,20 @@ function frame(t) {
       const b = bubbles[i];
       const m=coach.mode;
       b.age+=dt;
-      b.y += b.vy * dt * (b.hold>0?.16:1);
-      b.x = clamp(b.x0 + Math.sin(clock*1.2+b.ph)*b.wob*S,b.r,W-b.r);
+      geser(b,dt);
       const hit = b.age>.2 && ptrs.some(q=>Math.hypot(q.x-b.x,q.y-b.y)<b.r+q.r);
-      if(m===3) b.hold=hit?b.hold+dt/(save.level?.92:.69):0;
-      if(!hit) b.block=false;
-      else if ((m===2 && b.num!==next) || (m===5 && !green)) {
+      if(m===HEWAN) b.hold=hit?b.hold+dt/(save.level?.92:.69):0;
+      if(!hit || b.lagi && (b.lagi -= dt) <= 0) { b.block=false; b.lagi = 0; } // raksasa: tangan yang diam di tempat tetap dihitung
+      else if ((b.num && b.num!==next) || (m===KEMBAR && b.ikon!==kembar) || (m===LAMPU && !green)) {
         if (!b.block) {
-          sfx.splash(); coach.fx(b.x,b.y,'#ff7257');
-          if(m===5) coach.say('Tunggu dulu!',{ttl:1250}); else numberTip();
+          if(m!==RASI) { sfx.splash(); coach.fx(b.x,b.y,'#ff7257'); }
+          if(m===LAMPU) coach.say('Tunggu dulu!',{ttl:1250}); else if(m===KEMBAR) coach.say('Temukan yang kembar!',{ttl:1250}); else if(m===URUT) numberTip();
         }
         b.block=true;
-      } else if(!b.block && (m!==3 || b.hold>=1)) { popBubble(b,i); continue; }
-      if (b.y - b.r > groundY() - 40 * S) {
-        if (m===2 || m===4) {
-          next=1; bubbles=[]; pairTime=0; spawnT=.8; sfx.splash(); coach.say('Coba lagi!'); break;
+      } else if(!b.block && (m!==HEWAN || b.hold>=1)) { popBubble(b,i); if (m===BEBAS) i=Math.min(i,bubbles.length); if (!bubbles.length) break; continue; }
+      if (b.y - b.r > groundY() - 40 * S || (b.gerak==='naik' && b.y0 < Math.min(150, H*.3) - b.r)) {
+        if (m===URUT || m===KEMBAR || m===LAMPU) {
+          next=1; bubbles=[]; spawnT=.8; sfx.splash(); if(m!==LAMPU) coach.say('Coba lagi!'); break;
         }
         bubbles.splice(i, 1); sfx.splash(); burst(b.x, b.y, 'rgba(190,235,255,.8)', 8);
         let near = null, d = 1e9; flowers.forEach(f => { const dd = Math.abs(f.x - b.x); if (dd < d) { d = dd; near = f; } });
@@ -715,13 +745,10 @@ function frame(t) {
       }
     }
   }
-  if (coach.mode===4 && bubbles.length===2) {
-    const [a,b]=bubbles;
-    ctx.save();ctx.setLineDash([4,12]);ctx.lineWidth=6;ctx.lineCap='round';
-    ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.restore();
-  }
+  if (state === 'play') drawTambahan(dt);
   bubbles.forEach(drawBubble);
   if (live3d()) dn.gambarDepan(ctx); else drawFlowers();
+  if (state === 'play') drawNama();
   for (let i = parts.length - 1; i >= 0; i--) {
     const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; }
     q.vy += 500 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt;
@@ -748,6 +775,7 @@ function start(data) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 bukaDunia('taman', d => { dn = d; layout3d(); });
+if (location.search === '?uji') window.__uji = {coach, save, get s() { return {state, bubbles, next, kembar, green, tugas, gambar, made, score}; }};
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

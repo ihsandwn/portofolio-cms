@@ -20,7 +20,9 @@
 #songs button[aria-pressed=true]{border-color:var(--accent);background:var(--pastel)}
 #songs button:last-of-type{grid-column:1/-1;border-style:dashed}
 #songs button:disabled{opacity:.65;cursor:progress}
-#pads [data-move=left]{--pad:#e8437a}#pads [data-move=down]{--pad:#1f9d55}#pads [data-move=up]{--pad:#c98500}#pads [data-move=right]{--pad:#1b84d1}
+#pads [data-move=left]{--pad:#e8437a}#pads [data-move=down]{--pad:#1f9d55}#pads [data-move=up]{--pad:#c98500}#pads [data-move=right]{--pad:#1b84d1}#pads [data-move=tepuk]{--pad:#cf6410}#pads [data-move=sayap]{--pad:#14857a}#pads [data-move=satuKiri]{--pad:#c23f92}#pads [data-move=satuKanan]{--pad:#4d63cf}
+#pads [hidden]{display:none}#pads{gap:7px}
+@media(max-width:620px){#pads[data-n="8"]{flex-wrap:wrap}#pads[data-n="8"] button{flex:1 1 22%;height:clamp(50px,7.5vh,62px)}}
 @media(hover:hover){#songs button:hover{border-color:var(--accent)}}
 </style>
 </head>
@@ -44,12 +46,16 @@
   <button data-move="down" aria-label="Jongkok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 13l7 7 7-7"/></svg></button>
   <button data-move="up" aria-label="Angkat tangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M5 11l7-7 7 7"/></svg></button>
   <button data-move="right" aria-label="Kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button>
+  <button data-move="tepuk" aria-label="Tepuk tangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8v9a3 3 0 0 1-6 0v-6zM14 8v9a3 3 0 0 0 6 0v-6zM12 2v3M7 3l1 2M17 3l-1 2"/></svg></button>
+  <button data-move="sayap" aria-label="Rentangkan tangan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.6"/><path d="M2 11h20M12 11v5M8 22l4-6 4 6"/></svg></button>
+  <button data-move="satuKiri" aria-label="Angkat tangan kiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="5" r="2.6"/><path d="M5 3l8 8 5 4M13 11v5M9 22l4-6 4 6"/></svg></button>
+  <button data-move="satuKanan" aria-label="Angkat tangan kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="5" r="2.6"/><path d="M19 3l-8 8-5 4M11 11v5M7 22l4-6 4 6"/></svg></button>
 </div>
 
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Dance Party</h1>
+    <h1>Dance Party <small>Pesta Joget</small></h1>
     <p class="sub">Pilih lagunya, lalu joget mengikuti ketukan.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -95,27 +101,32 @@
 const $ = id => document.getElementById(id);
 const KOMBO = 1, BALIK = 2, PATUNG = 3, INGAT = 4, TEPAT = 5;
 const modes = [
-  {name:'Bebas',goal:15,desc:'Ikuti 15 gerakan saat kartunya masuk ke lingkaran.',intro:'Ikuti gerakannya sesuai ketukan!'},
-  {name:'Kombo',goal:10,desc:'Raih kombo 10 gerakan tanpa terlewat.',intro:'Jangan sampai ada gerakan yang terlewat!'},
-  {name:'Kebalikan',goal:10,desc:'Lakukan 10 gerakan kebalikan. Kiri jadi kanan, atas jadi bawah.',intro:'Lakukan gerakan kebalikannya!'},
-  {name:'Patung',goal:6,desc:'Diam 6 kali di kartu biru muda, setelah gerakan sebelumnya kena.',intro:'Joget, lalu diam seperti patung!'},
-  {name:'Ingat Gerakan',goal:3,desc:'Lihat contohnya, lalu ulangi 3 rangkaian tanpa petunjuk.',intro:'Ingat gerakannya!'},
-  {name:'Tepat Ketukan',goal:10,desc:'Dapatkan 10 nilai Sempurna.',intro:'Bergeraklah tepat di ketukan!'}
+  {name:'Bebas',goal:18,desc:'Ikuti 18 gerakan: geser, jongkok, angkat tangan, tepuk, dan rentang. Urutannya selalu baru.',intro:'Ikuti gerakannya sesuai ketukan!'},
+  {name:'Kombo Tangga',goal:10,desc:'Gerakannya bertambah satu demi satu: A, lalu AB, ABC, dan ABCD. Raih kombo 10.',intro:'Rangkaiannya makin panjang. Jangan terlewat!'},
+  {name:'Kebalikan',goal:10,desc:'Lakukan 10 gerakan kebalikan. Kiri jadi kanan, atas jadi bawah, tepuk jadi rentang.',intro:'Lakukan gerakan kebalikannya!'},
+  {name:'Patung',goal:6,desc:'Diam 6 kali di kartu biru muda. Saatnya tidak bisa ditebak.',intro:'Joget, lalu diam seperti patung!'},
+  {name:'Ingat Gerakan',goal:3,desc:'Lihat contohnya, lalu ulangi 3 rangkaian yang selalu berbeda tanpa petunjuk.',intro:'Ingat gerakannya!'},
+  {name:'Irama Lompat',goal:10,desc:'Jarak kartunya berubah-ubah: cepat, lambat, lalu cepat lagi. Dapatkan 10 nilai Sempurna.',intro:'Bergeraklah tepat di ketukan!'}
 ];
 const g = gerak({
   slug:'dance-party', modes, stars:[[8,20,34],[20,50,80]],
   findText:'Berdiri di tengah sampai kepala dan bahumu terlihat.',
   controls:{
-    camera:'Geser badan ke kiri atau kanan, angkat kedua tangan, atau jongkok saat kartu masuk ke lingkaran.',
-    other:'Tekan panah atau W A S D, atau sentuh tombol di bawah, saat kartu masuk ke lingkaran.'
+    camera:'Tirukan gerakan di kartu saat masuk ke lingkaran: geser badan, jongkok, angkat tangan, tepuk, atau rentangkan tangan.',
+    other:'Tekan panah untuk bergerak, spasi untuk tepuk, F untuk merentang, Q dan E untuk satu tangan. Di HP, sentuh tombol di bawah.'
   },
+  keys:{Space:'tepuk', KeyF:'sayap', KeyQ:'satuKiri', KeyE:'satuKanan'},
   reset, begin(){ putar(0); }, play, draw, resize, move,
-  left:() => trek().durasi - pos(), stop:henti, hold:jeda, release:lanjut
+  left:() => trek().durasi - pos(), stop(){ henti(); aturTombol(); }, hold:jeda, release:lanjut
 });
 const {ctx, body, save, coach, clamp, lerp} = g;
-const DIRS = ['left', 'right', 'up', 'down'];
-const KEBALIKAN = {left:'right', right:'left', up:'down', down:'up'};
-const WARNA = {left:'#ff5c8a', right:'#37b6ff', up:'#ffc62e', down:'#3fcf7f', diam:'#a8ecff', tanya:'#b48cff'};
+const DIRS = ['left', 'right', 'up', 'down', 'tepuk', 'sayap', 'satuKiri', 'satuKanan'];
+const KEBALIKAN = {left:'right', right:'left', up:'down', down:'up', tepuk:'sayap', sayap:'tepuk', satuKiri:'satuKanan', satuKanan:'satuKiri'};
+const WARNA = {left:'#ff5c8a', right:'#37b6ff', up:'#ffc62e', down:'#3fcf7f', tepuk:'#ff9f45', sayap:'#7fe0d2', satuKiri:'#ff9ad5', satuKanan:'#9db8ff', diam:'#a8ecff', tanya:'#b48cff'};
+const NAMA = {left:'Geser kiri', right:'Geser kanan', up:'Tangan ke atas', down:'Jongkok', tepuk:'Tepuk', sayap:'Rentangkan', satuKiri:'Tangan kiri', satuKanan:'Tangan kanan'}, HURUF = {tepuk:'Spasi', sayap:'F', satuKiri:'Q', satuKanan:'E'};
+// Usia 3-4 memakai enam gerakan, usia 5-7 memakai delapan.
+const gerakan = () => save.level ? DIRS : DIRS.slice(0, 6);
+function aturTombol() { const n = gerakan(); $('pads').dataset.n = n.length; for (const b of $('pads').children) b.hidden = !n.includes(b.dataset.move); }
 
 /* ---------- lagu ---------- */
 // Lagu dari perangkat hanya disimpan di memori halaman ini.
@@ -243,44 +254,46 @@ sempit.addEventListener('change', tempatkan); tempatkan();
 labelSendiri(); pilih(pilihan);
 
 /* ---------- koreografi ---------- */
-const POLA = ['LRLR', 'UDUD', 'LLRR', 'LURU', 'LDRD', 'UUDD', 'RLUD', 'LRUU', 'RDLU', 'LRDD'];
-const HURUF = {L:'left', R:'right', U:'up', D:'down'};
+const ambilPola = kantong(['ABAB', 'AABB', 'ABCB', 'ABAC', 'ABCA', 'AAAB', 'ABBA', 'ABCD', 'ABCC', 'AABC']), ambilGerak = [kantong(DIRS.slice(0, 6)), kantong(DIRS)], ambilRitme = kantong([[1,1,2], [2,1,1], [1,2,1], [1,1,1,1], [2,2], [1,1,1,3]]);
 let notes = [], jarak = 1, kombo = 0, made = 0, hitungGrup = {};
-// Acak berbenih: lagu yang sama selalu punya koreografi yang sama, jadi bisa dihafal.
-function acak(benih) { return () => { benih = benih * 16807 % 2147483647; return benih / 2147483647; }; }
+// Koreografi disusun baru di setiap ronde.
 function susun() {
   const l = trek(), spb = 60 / l.bpm, minimal = save.level ? .85 : 1.6, m = coach.mode;
   let langkah = 1; while (langkah * spb < minimal) langkah *= 2;
   jarak = langkah * spb; notes = []; hitungGrup = {};
-  const r = acak(Math.round(l.bpm * 100) + save.level * 7 + 11), akhir = l.durasi - 1.2;
-  let beat = 8, grup = 0;
-  const frasa = () => [...POLA[Math.floor(r() * POLA.length)]].map(c => HURUF[c]);
+  const akhir = l.durasi - 1.2, beda = (n, boleh) => { const a = []; while (a.length < n) a.push(ambilGerak[save.level](d => !a.includes(d) && (!boleh || boleh.includes(d)))); return a; };
+  let beat = 8, grup = 0, sejak = 0, patung = 2;
+  const frasa = boleh => { const a = beda(4, boleh); return [...ambilPola()].map(c => a['ABCD'.indexOf(c)]); };
   const tambah = n => { if (n.t < akhir) notes.push({need:n.show, status:0, ...n}); };
   while (beat * spb < akhir) {
-    const f = frasa();
     if (m === INGAT) {
-      const n = save.level ? 4 : 3, cepat = save.level ? langkah : Math.max(1, langkah / 2), habis = (beat + n * cepat + (n + 1) * langkah) * spb;
+      const n = (save.level ? 4 : 3) + (grup > 1 ? 1 : 0), cepat = save.level ? langkah : Math.max(1, langkah / 2), habis = (beat + n * cepat + (n + 1) * langkah) * spb;
       if (habis > akhir) break;
-      f.slice(0, n).forEach((d, i) => tambah({t:(beat + i * cepat) * spb, show:d, contoh:true, grup}));
+      const f = beda(n);
+      f.forEach((d, i) => tambah({t:(beat + i * cepat) * spb, show:d, contoh:true, grup}));
       beat += n * cepat + (save.level ? 0 : langkah - cepat);
-      f.slice(0, n).forEach((d, i) => tambah({t:(beat + i * langkah) * spb, show:d, tanya:true, grup}));
-      beat += (n + 1) * langkah; grup++;
-    } else for (let ulang = 0; ulang < 2; ulang++) f.forEach((d, i) => {
-      const diam = m === PATUNG && notes.length % 3 === 2;
-      tambah({t:beat * spb, show:diam ? 'diam' : d, need:diam ? 'diam' : m === BALIK ? KEBALIKAN[d] : d, diam}); beat += langkah;
-    });
+      f.forEach((d, i) => tambah({t:(beat + i * langkah) * spb, show:d, tanya:true, grup}));
+      beat += (n + 1) * langkah; grup++; continue;
+    }
+    if (m === KOMBO) { const a = beda(4); for (let n = 1; n <= 4; n++) for (const d of a.slice(0, n)) { tambah({t:beat * spb, show:d}); beat += langkah; } continue; }
+    const f = frasa(m === 0 && notes.length < 6 ? DIRS.slice(0, 4) : null);
+    if (m === TEPAT) { let i = 0; for (const jeda of ambilRitme()) { tambah({t:beat * spb, show:f[i++]}); beat += jeda * langkah; } continue; }
+    for (const d of f) {
+      if (m === PATUNG && sejak >= patung) { tambah({t:beat * spb, show:'diam', need:'diam', diam:true}); beat += langkah; sejak = 0; patung = 1 + Math.floor(Math.random() * 3); }
+      tambah({t:beat * spb, show:d, need:m === BALIK ? KEBALIKAN[d] : d}); beat += langkah; sejak++;
+    }
   }
 }
 
 /* ---------- penilaian ---------- */
-let aku = {side:0, up:0, duck:0}, tombolTurun = {}, terakhir = null, masuk = {}, hintT = 3, nilai = null;
+let aku = {side:0, up:0, duck:0, satuKiri:0, satuKanan:0, sayap:0, tepuk:0}, tombolTurun = {}, terakhir = null, masuk = {}, hintT = 3, nilai = null;
 const jendela = () => {
   const kam = g.input === 'camera', muda = !save.level;
   return {pas:kam ? (muda ? .28 : .2) : muda ? .16 : .1, bagus:Math.min(jarak * .47, kam ? (muda ? .55 : .38) : muda ? .34 : .22)};
 };
 const JEDA_KAMERA = .12;
 function reset() {
-  musik.lanjut = false; henti(); musik.pos = 0; susun(); kombo = made = 0; aku = {side:0, up:0, duck:0}; tombolTurun = {}; terakhir = null; masuk = {}; hintT = 3; nilai = null;
+  musik.lanjut = false; henti(); musik.pos = 0; susun(); kombo = made = 0; aku = {...BADAN}; tombolTurun = {}; terakhir = null; masuk = {}; hintT = 3; nilai = null;
 }
 function kena(n, selisih) {
   const w = jendela(), pas = Math.abs(selisih) <= w.pas, warna = WARNA[n.need];
@@ -315,7 +328,7 @@ function move(dir, down) {
   else if (n.need === dir) kena(n, p - n.t);
   else { kombo = 0; nilai = {txt:'Bukan itu', col:'#ffb3c4', t:0}; }
 }
-const pose = dir => dir === 'left' ? body.side < 0 : dir === 'right' ? body.side > 0 : dir === 'up' ? body.up : body.duck;
+const pose = dir => dir === 'left' ? body.side < 0 : dir === 'right' ? body.side > 0 : dir === 'up' ? body.up : dir === 'down' ? body.duck : dir === 'tepuk' ? !!body.clap && performance.now() - body.clap.t < 260 : dir === 'sayap' ? body.lebar : body.satu === (dir === 'satuKiri' ? -1 : 1);
 function nilaiKamera(p) {
   p -= JEDA_KAMERA;
   const w = jendela(); let baru = false;
@@ -401,8 +414,18 @@ function latar(ketuk, denyut) {
   }
 }
 function panah(dir, r) {
+  ctx.lineCap = ctx.lineJoin = 'round';
+  if (dir === 'tepuk') { // dua telapak yang bertemu
+    ctx.lineWidth = r * .15; for (const s of [-1, 1]) { ctx.save(); ctx.scale(s, 1); ctx.rotate(-.18); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(r * .07, -r * .42, r * .36, r * .82, r * .17); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    ctx.beginPath(); for (const [a, b] of [[-.5, -.62], [0, -.62], [.5, -.62]]) { ctx.moveTo(a * r, b * r); ctx.lineTo(a * 1.35 * r, b * 1.3 * r); } ctx.stroke(); return;
+  }
+  if (HURUF[dir]) { // orang dengan tangan sesuai gerakannya
+    const t = (s, naik) => { ctx.moveTo(0, -r * .1); ctx.lineTo(s * r * (naik ? .5 : dir === 'sayap' ? .72 : .4), naik ? -r * .68 : dir === 'sayap' ? -r * .1 : r * .3); };
+    ctx.lineWidth = r * .17; ctx.beginPath(); ctx.arc(0, -r * .45, r * .19, 0, 7); ctx.moveTo(0, -r * .1); ctx.lineTo(0, r * .3); ctx.moveTo(-r * .27, r * .72); ctx.lineTo(0, r * .3); ctx.lineTo(r * .27, r * .72);
+    t(-1, dir === 'satuKiri'); t(1, dir === 'satuKanan'); ctx.stroke(); return;
+  }
   ctx.rotate({right:0, down:Math.PI / 2, left:Math.PI, up:-Math.PI / 2}[dir]);
-  ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-r * .5, 0); ctx.lineTo(r * .48, 0); ctx.moveTo(r * .06, -r * .42); ctx.lineTo(r * .5, 0); ctx.lineTo(r * .06, r * .42); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r * .5, 0); ctx.lineTo(r * .48, 0); ctx.moveTo(r * .06, -r * .42); ctx.lineTo(r * .5, 0); ctx.lineTo(r * .06, r * .42); ctx.stroke();
 }
 function gambarKartu(n, x, r) {
   const jenis = n.diam ? 'diam' : n.tanya && !n.status ? 'tanya' : n.show;
@@ -413,6 +436,7 @@ function gambarKartu(n, x, r) {
   else if (jenis === 'diam') { ctx.fillStyle = '#14506b'; ctx.fillRect(-r * .4, -r * .48, r * .28, r * .96); ctx.fillRect(r * .12, -r * .48, r * .28, r * .96); }
   else {
     ctx.save(); ctx.strokeStyle = '#2b1140'; ctx.lineWidth = r * .26; panah(n.show, r); ctx.restore();
+    if (HURUF[n.show] && g.input === 'keys' && !document.body.classList.contains('sentuh') && coach.mode !== BALIK) { ctx.fillStyle = '#2b1140'; ctx.beginPath(); ctx.roundRect(r * (HURUF[n.show].length > 1 ? -.1 : .45), r * .55, r * (HURUF[n.show].length > 1 ? 1.15 : .6), r * .52, r * .16); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `600 ${r * .42}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(HURUF[n.show], r * (HURUF[n.show].length > 1 ? .475 : .75), r * .83); }
     if (coach.mode === BALIK) { ctx.fillStyle = '#2b1140'; ctx.beginPath(); ctx.arc(r * .82, -r * .82, r * .42, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * .1; ctx.beginPath(); ctx.moveTo(r * .62, -r * .92); ctx.lineTo(r * 1.0, -r * .92); ctx.lineTo(r * .9, -r * 1.04); ctx.moveTo(r * 1.02, -r * .7); ctx.lineTo(r * .64, -r * .7); ctx.lineTo(r * .74, -r * .58); ctx.stroke(); }
   }
   ctx.restore();
@@ -432,9 +456,11 @@ function lintasan(p, denyut) {
   ctx.restore();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = r * .15; ctx.beginPath(); ctx.roundRect(ringX - r * (1.16 + .07 * denyut), trackY - r * (1.16 + .07 * denyut), r * (2.32 + .14 * denyut), r * (2.32 + .14 * denyut), r * .62); ctx.stroke();
 }
-let guru = {side:0, up:0, duck:0};
+const BADAN = {side:0, up:0, duck:0, satuKiri:0, satuKanan:0, sayap:0, tepuk:0};
+let guru = {...BADAN};
 function keArah(o, dir, k) {
-  o.side = lerp(o.side, dir === 'left' ? -1 : dir === 'right' ? 1 : 0, k); o.up = lerp(o.up, dir === 'up' ? 1 : 0, k); o.duck = lerp(o.duck, dir === 'down' ? 1 : 0, k);
+  o.side = lerp(o.side, dir === 'left' ? -1 : dir === 'right' ? 1 : 0, k); o.duck = lerp(o.duck, dir === 'down' ? 1 : 0, k);
+  for (const d of ['up', 'satuKiri', 'satuKanan', 'sayap', 'tepuk']) o[d] = lerp(o[d], dir === d ? 1 : 0, k);
 }
 function draw(dt) {
   if (g.state === 'menu') jadwal();
@@ -447,6 +473,7 @@ function draw(dt) {
   keArah(guru, dekat && !diam && !dekat.tanya ? dekat.show : null, k);
   if (g.input === 'camera') {
     aku.side = lerp(aku.side, clamp(body.dx / .8, -1, 1), k); aku.up = lerp(aku.up, body.up ? 1 : 0, k); aku.duck = lerp(aku.duck, body.duck ? 1 : 0, k);
+    for (const d of ['satuKiri', 'satuKanan', 'sayap', 'tepuk']) aku[d] = lerp(aku[d], body.ok && pose(d) ? 1 : 0, k);
   } else keArah(aku, DIRS.find(d => tombolTurun[d]) || (terakhir && g.now < terakhir.sampai ? terakhir.dir : null), k);
   if (g.state === 'end') { aku.up = guru.up = .5 + .5 * Math.sin(g.now * 8); }
   const goyangKu = g.input === 'camera' && main ? 0 : goyang;
@@ -456,7 +483,7 @@ function draw(dt) {
   if (diam) for (const x of [contohX, akuX]) { ctx.fillStyle = '#a8ecff40'; ctx.beginPath(); ctx.roundRect(x - 62 * u, ground - 200 * u, 124 * u, 206 * u, 24 * u); ctx.fill(); ctx.strokeStyle = '#d8f8ff'; ctx.lineWidth = 3; ctx.stroke(); }
   if (g.state === 'play' || g.state === 'count') {
     const f = clamp(19 * u, 14, 26), giliran = coach.mode === INGAT && dekat ? (dekat.contoh ? 'Lihat!' : 'Giliranmu!') : '';
-    g.label(coach.mode === INGAT && dekat?.contoh ? 'Lihat!' : 'Contoh', contohX, ground + 22, f, '#c9f5ff', '#12052e'); g.label(giliran === 'Giliranmu!' ? giliran : 'Kamu', akuX, ground + 22, f, '#ffd3e8', '#12052e');
+    g.label(coach.mode === INGAT && dekat?.contoh ? 'Lihat!' : dekat && !diam && !dekat.tanya ? NAMA[dekat.show] : 'Contoh', contohX, ground + 22, f, '#c9f5ff', '#12052e'); g.label(giliran === 'Giliranmu!' ? giliran : 'Kamu', akuX, ground + 22, f, '#ffd3e8', '#12052e');
     lintasan(main ? p : -1, denyut);
     if (nilai && (nilai.t += dt) < .7) { ctx.globalAlpha = Math.min(1, (.7 - nilai.t) * 4); g.label(nilai.txt, akuX, ground - (222 + 20 * nilai.t) * u, clamp(34 * u, 18, Math.min(46, g.W * .065)), nilai.col, '#2b0d52'); ctx.globalAlpha = 1; }
     if (kombo > 1) g.label(kombo + '×', g.W / 2, ground - 110 * u, clamp(46 * u, 24, 64) * (1 + .08 * denyut), '#fff', '#e0218a');
@@ -464,6 +491,7 @@ function draw(dt) {
 }
 g.start();
 bukaDunia('panggung', d => { dn = d; tata3d(); });
+if (location.search === '?uji') window.__uji = {coach, save, move, pos, susun, body, nilaiKamera, get s() { return {state:g.state, notes, kombo, made, jarak}; }};
 }
 </script>
 </body>

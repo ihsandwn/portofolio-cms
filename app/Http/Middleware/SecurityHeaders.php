@@ -25,7 +25,8 @@ class SecurityHeaders
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
-        $response->headers->set('X-XSS-Protection', '1; mode=block');
+        // OWASP: the old XSS filter can itself be abused, so it is switched off.
+        $response->headers->set('X-XSS-Protection', '0');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         // Games run in a same-origin iframe; its allow="camera" only works if this page may use the camera.
         $camera = $request->routeIs('games.play', 'games.file') ? '(self)' : '()';

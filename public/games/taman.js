@@ -8,6 +8,24 @@ const games = {
   'dance-party':['Dance Party','#a12bd0','#f8e0ff','Joget ikuti ketukan']
 };
 
+// Pengundi tanpa ulangan: semua isi keluar sekali sebelum ada yang muncul lagi, dan
+// yang baru saja keluar tidak langsung diulang. Urutannya berlanjut ke ronde berikutnya.
+function kantong(isi) {
+  let sisa = [], akhir;
+  return (boleh = () => true) => {
+    for (let putaran = 0; putaran < 2; putaran++) {
+      const pilihan = sisa.filter(x => x !== akhir && boleh(x));
+      if (pilihan.length) {
+        akhir = pilihan[Math.floor(Math.random() * pilihan.length)];
+        sisa.splice(sisa.indexOf(akhir), 1);
+        return akhir;
+      }
+      sisa = [...isi];
+    }
+    return akhir = isi.find(boleh) ?? isi[0];
+  };
+}
+
 function mascot(n) {
   const art = [
     `<path fill="#ef9627" d="M82 177l6-101 45 4 9 97"/><path fill="#ffd35e" d="M89 177l4-99h29l7 99"/>
@@ -68,4 +86,27 @@ if (shelf) {
       <div class="hero">${mascot(i)}</div><div><h2>${name}</h2><span>${action}</span></div>
       <b>${count ? count+' / 5 selesai' : 'Main'} <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 3v14q0 2 2 1l11-7q2-1 0-2L6 2Q4 1 4 3Z" fill="currentColor"/></svg></b></a>`);
   });
+}
+
+/* Sepuluh buah yang dipakai Jungle Run dan Fruit Tumble. r = jari-jari kira-kira. */
+const BUAH = ['apel', 'pisang', 'jeruk', 'stroberi', 'anggur', 'semangka', 'nanas', 'ceri', 'manggis', 'lemon'];
+function gambarBuah(c, nama, x, y, r) {
+  c.save(); c.translate(x, y); c.scale(r, r); c.lineCap = c.lineJoin = 'round';
+  const oval = (x, y, a, b = a, putar = 0) => { c.beginPath(); c.ellipse(x, y, a, b, putar, 0, 7); };
+  const isi = (terang, gelap) => { const g = c.createRadialGradient(-.35, -.4, .1, 0, 0, 1.25); g.addColorStop(0, terang); g.addColorStop(1, gelap); c.fillStyle = g; c.fill(); };
+  const polos = warna => { c.fillStyle = warna; c.fill(); };
+  const garis = (warna, tebal) => { c.strokeStyle = warna; c.lineWidth = tebal; c.stroke(); };
+  const daun = (x, y, putar = -.5) => { oval(x, y, .34, .15, putar); polos('#2f9e4f'); };
+  const kilau = (x = -.4, y = -.4) => { oval(x, y, .2, .11, -.7); polos('rgba(255,255,255,.65)'); };
+  if (nama === 'apel') { oval(-.33, .08, .62, .82); isi('#ff7b6b', '#c81e2c'); oval(.33, .08, .62, .82); isi('#ff6a5c', '#c81e2c'); c.beginPath(); c.moveTo(0, -.6); c.quadraticCurveTo(.02, -.9, .14, -1.05); garis('#6b4423', .13); daun(.42, -.88); kilau(-.5, -.3); }
+  else if (nama === 'pisang') { c.beginPath(); c.moveTo(-.82, -.62); c.quadraticCurveTo(-.7, .75, .85, .55); c.quadraticCurveTo(1, .42, .86, .28); c.quadraticCurveTo(-.05, .3, -.46, -.72); c.closePath(); isi('#fff08a', '#f2b90f'); c.beginPath(); c.moveTo(-.62, -.5); c.quadraticCurveTo(-.4, .5, .74, .46); garis('#d99a0b', .06); oval(-.65, -.74, .16, .12, .3); polos('#6b4f1d'); oval(.9, .41, .09, .11); polos('#6b4f1d'); }
+  else if (nama === 'jeruk') { oval(0, .05, .92); isi('#ffc25c', '#f07c0a'); c.fillStyle = '#d9690077'; for (const [a, b] of [[.3, .3], [.5, -.05], [.1, .55], [-.2, .35], [.35, -.4]]) { c.beginPath(); c.arc(a, b, .045, 0, 7); c.fill(); } daun(.24, -.86); oval(0, -.82, .09); polos('#5a7a2a'); kilau(); }
+  else if (nama === 'stroberi') { c.beginPath(); c.moveTo(0, 1); c.bezierCurveTo(-1.15, .2, -.95, -.75, 0, -.55); c.bezierCurveTo(.95, -.75, 1.15, .2, 0, 1); isi('#ff7d86', '#d3132f'); c.fillStyle = '#ffe9a6'; for (const [a, b] of [[-.45, -.1], [0, -.15], [.45, -.1], [-.25, .25], [.25, .25], [0, .6]]) { c.beginPath(); c.ellipse(a, b, .045, .08, 0, 0, 7); c.fill(); } for (let i = -2; i <= 2; i++) { oval(i * .2, -.62, .11, .28, i * .5); polos('#36a552'); } }
+  else if (nama === 'anggur') { for (const [a, b] of [[-.55, -.3], [0, -.35], [.55, -.3], [-.3, .15], [.3, .15], [0, .6]]) { oval(a, b, .36); isi('#c58cf5', '#6a28b0'); oval(a - .1, b - .12, .09, .06); polos('#ffffffaa'); } c.beginPath(); c.moveTo(0, -.65); c.lineTo(.06, -1.02); garis('#6b4423', .12); daun(.36, -.85); }
+  else if (nama === 'semangka') { c.beginPath(); c.arc(0, -.35, 1.05, 0, Math.PI); c.closePath(); polos('#1f8a45'); c.beginPath(); c.arc(0, -.35, .92, 0, Math.PI); c.closePath(); polos('#e9f7cf'); c.beginPath(); c.arc(0, -.35, .82, 0, Math.PI); c.closePath(); isi('#ff8087', '#ea2f49'); for (const [a, b] of [[-.42, -.08], [0, 0], [.42, -.08], [-.2, .22], [.2, .22]]) { oval(a, b, .05, .09); polos('#2a1f1f'); } }
+  else if (nama === 'nanas') { for (let i = -3; i <= 3; i++) { oval(i * .14, -.78 + Math.abs(i) * .06, .1, .4, i * .28); polos(i % 2 ? '#2f9e4f' : '#54bd5c'); } oval(0, .22, .62, .78); isi('#ffd95a', '#e08a12'); c.save(); oval(0, .22, .62, .78); c.clip(); c.beginPath(); for (let i = -4; i < 5; i++) { c.moveTo(i * .32 - .8, -.6); c.lineTo(i * .32 + .8, 1.05); c.moveTo(i * .32 + .8, -.6); c.lineTo(i * .32 - .8, 1.05); } garis('#b9660d88', .05); c.restore(); }
+  else if (nama === 'ceri') { c.beginPath(); c.moveTo(-.42, .3); c.quadraticCurveTo(-.2, -.6, .25, -.95); c.quadraticCurveTo(.45, -.3, .48, .25); garis('#4d8a35', .09); oval(-.42, .45, .46); isi('#ff6b7e', '#b30c2d'); oval(.48, .42, .46); isi('#ff6b7e', '#b30c2d'); kilau(-.56, .28); kilau(.34, .25); daun(.5, -.88, -.2); }
+  else if (nama === 'manggis') { oval(0, .15, .86, .8); isi('#9a4a86', '#4a1545'); for (let i = -1; i <= 1; i++) { oval(i * .36, -.55, .28, .17, i * .5); polos('#6fae4a'); } c.beginPath(); c.moveTo(0, -.6); c.lineTo(0, -.95); garis('#6b4423', .15); kilau(-.42, -.1); }
+  else { oval(0, .05, .95, .68, -.2); isi('#fff79a', '#f0c810'); oval(.93, -.14, .15, .12); polos('#f0c810'); oval(-.93, .24, .13, .1); polos('#e2b90c'); daun(-.6, -.62, .5); kilau(-.35, -.2); }
+  c.restore();
 }

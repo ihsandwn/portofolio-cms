@@ -12,3 +12,5 @@ CHANGELOG.md export-ignore
 
 # Vendored files: keep them byte for byte.
 /public/games/mediapipe/** -text
+/public/games/three-*/** -text
+/public/games/aset-*/** -text
