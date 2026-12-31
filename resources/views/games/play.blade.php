@@ -3,7 +3,13 @@
         <a href="{{ route('games.index') }}" class="back"><x-icon name="ArrowLeft" /> {{ __('Games') }}</a>
     </nav>
     <header class="tool-heading !my-5">
-        <h1 class="!mt-0">{{ $name }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <div>
+                <h1 class="!mt-0">{{ $name }}</h1>
+                @if(isset($meaning) && app()->getLocale() === 'id')<p class="!mt-1">{{ $meaning }}</p>@endif
+            </div>
+            <x-game-audience :audience="$audience" />
+        </div>
         {{-- Opens the game file itself, which also works on iPhones, where pages cannot go fullscreen. --}}
         <div class="flex flex-wrap items-center gap-3">
             <x-saweria-button />

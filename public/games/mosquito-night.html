@@ -35,7 +35,7 @@ body[data-screen=round]:not(.sentuh) canvas#game{cursor:none}
 <section id="start" class="panel">
   <div class="card">
     <a class="back" href="../games" target="_top">Semua game</a>
-    <h1>Mosquito Night</h1>
+    <h1>Mosquito Night <small>Malam Nyamuk</small></h1>
     <p class="sub">Tepok nyamuk di kamar tidur dan hindari serangannya.</p>
     <p class="msg hidden" id="startMsg" role="alert"></p>
     <button class="big" id="camBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="14" height="11" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3z" fill="#fff"/></svg><span id="camLabel">Main dengan kamera</span></button>
@@ -80,13 +80,23 @@ body[data-screen=round]:not(.sentuh) canvas#game{cursor:none}
 const R = Math.random;
 const BEBAS = 0, KILAT = 1, GELAP = 2, KUNANG = 3, KAWANAN = 4, RAJA = 5;
 const modes = [
-  {name:'Bebas',goal:15,desc:'Kumpulkan 15 poin. Nyamuk yang sedang menyerang bernilai 2 poin.',intro:'Tepok nyamuknya dan hindari serangannya!'},
-  {name:'Serangan Kilat',goal:8,desc:'Hindari atau tepok 8 nyamuk yang menyerang.',intro:'Saat nyamuk memerah, cepat menghindar!'},
-  {name:'Lampu Mati',goal:8,desc:'Kamar gelap. Cari dan tepok 8 nyamuk dengan sentermu.',intro:'Gerakkan sentermu untuk mencari nyamuk!'},
-  {name:'Kunang-kunang',goal:10,desc:'Tepok 10 nyamuk. Jangan kena kunang-kunang yang menyala.',intro:'Tepok nyamuk, tetapi jaga kunang-kunangnya!'},
-  {name:'Kawanan',goal:4,desc:'Habiskan 4 kawanan sebelum mereka kabur.',intro:'Tepok semua nyamuk sebelum mereka kabur!'},
-  {name:'Raja Nyamuk',goal:10,desc:'Kenai Raja Nyamuk 10 kali. Hati-hati, dia sering menyerang.',intro:'Hindari Raja Nyamuk, lalu tepok saat dia pusing!'}
+  {name:'Bebas',goal:15,desc:'Kumpulkan 15 poin. Ada nyamuk, lalat kilat, kumbang keras, dan ngengat besar.',intro:'Tepok serangganya dan hindari serangannya!'},
+  {name:'Serangan Kilat',goal:8,desc:'Hindari 8 serangan: menukik, menyapu, serangan ganda, tipuan, dan bolak-balik.',intro:'Saat nyamuk memerah, cepat menghindar!'},
+  {name:'Lampu Mati',goal:8,desc:'Kamar gelap. Cari 8 serangga dengan sentermu. Ngengat justru mendekati cahaya.',intro:'Gerakkan sentermu untuk mencari serangga!'},
+  {name:'Jaga Teman',goal:10,desc:'Tepok 10 serangga nakal. Jangan kena kunang-kunang, kupu-kupu, dan kepik.',intro:'Tepok nyamuk, tetapi jaga teman kita!'},
+  {name:'Kawanan',goal:4,desc:'Habiskan 4 kawanan. Formasinya bisa lingkaran, barisan, ular, hujan, atau kincir.',intro:'Tepok semuanya sebelum mereka kabur!'},
+  {name:'Raja Nyamuk',goal:10,desc:'Kenai Raja Nyamuk 10 kali. Dia bisa mengecil, memanggil pengawal, atau membuat bayangan.',intro:'Hindari Raja Nyamuk, lalu tepok saat dia pusing!'}
 ];
+// v: kecepatan, r: ukuran, hp: jumlah tepukan
+const SIFAT = {nyamuk:{v:1, r:1}, lalat:{v:1.8, r:.84}, kumbang:{v:.6, r:1.22, hp:2}, ngengat:{v:.75, r:1.3}, raja:{v:.7, r:1}, bayang:{v:.95, r:1}, kunang:{v:.55, r:1, teman:1}, kupu:{v:.75, r:1.1, teman:1}, kepik:{v:.45, r:1, teman:1}};
+const teman3 = kantong(['kunang', 'kupu', 'kepik']), ambilNakal = kantong(['nyamuk', 'nyamuk', 'lalat', 'kumbang', 'ngengat']), ambilSerang = kantong(['dive', 'sweep', 'ganda', 'tipu', 'bolak']), ambilFase = kantong(['kecil', 'pengawal', 'bayangan']);
+// Letak anggota ke-i dari n dalam kawanan, dalam kotak -1 sampai 1
+const BARIS = {
+  lingkar:(i, n, t) => [Math.cos(t * .7 + i / n * 6.283) * .5, Math.sin(t * .7 + i / n * 6.283) * .85], barisan:(i, n, t) => [(i / (n - 1) * 2 - 1) * .82 + Math.sin(t * .5) * .15, Math.sin(t * 1.3 + i) * .55],
+  ular:(i, n, t) => [Math.sin(t * .6 - i * .3) * .88, Math.sin(t * 1.2 - i * .6) * .75], dua:(i, n, t) => [(i % 2 ? .55 : -.55) + Math.cos(t * 1.2 + i * 1.7) * .24, Math.sin(t * 1.2 + i * 1.7) * .6],
+  hujan:(i, n, t) => [(i / (n - 1) * 2 - 1) * .82, ((t * .2 + i * .37) % 1) * 2 - 1], kincir:(i, n, t) => { const d = (i / (n - 1) * 2 - 1) * .9; return [Math.cos(t * .6) * d * .8, Math.sin(t * .6) * d]; }
+};
+const ambilBaris = kantong(Object.keys(BARIS));
 // max: jumlah nyamuk, every: jeda muncul, aim: waktu peringatan, gap: jeda serangan, hand: kecepatan ayunan minimal
 const LV = [
   {max:4, every:1.3, speed:.17, aim:2, gap:4.4, big:1.25, dizzy:2.4, hand:.3, swarm:4, swarmTime:11},
@@ -116,38 +126,72 @@ const attacking = b => b.st === 'aim' || b.st === 'dive' || b.st === 'sweep';
 function reset() {
   bugs = []; made = clock = wave = 0; me = {side:0, x:g.W / 2, duck:0, down:false, hearts:5, hurt:0};
   spawnT = .2; attackT = coach.mode === KILAT ? 1.5 : 3.5; swarmT = 0; hintT = 3; slap = null;
-  if (coach.mode === KUNANG) for (let i = 0; i < 3; i++) spawn('kunang');
+  if (coach.mode === KUNANG) for (let i = 0; i < 3; i++) spawn(teman3());
 }
+const jahat = b => !SIFAT[b.kind].teman;
 function spawn(kind = 'nyamuk') {
-  const L = lv(), king = kind === 'raja', left = R() < .5;
-  const r = Math.max(king ? 46 : 23, (king ? 78 : 36) * g.S * L.big);
-  const b = {kind, r, x:left ? -r : g.W + r, y:lerp(area.top, area.bottom, R()), vx:0, vy:0, ph:R() * 6, st:'fly', t:0, age:0, safe:0, side:0};
+  const L = lv(), king = kind === 'raja' || kind === 'bayang', left = R() < .5;
+  const r = Math.max(king ? 46 : 23, (king ? 78 : 36) * g.S * L.big) * SIFAT[kind].r;
+  const b = {kind, r, x:left ? -r : g.W + r, y:lerp(area.top, area.bottom, R()), vx:0, vy:0, ph:R() * 6, st:'fly', t:0, age:0, safe:0, side:0, hp:SIFAT[kind].hp || 1};
   aimAt(b); bugs.push(b);
   return b;
 }
 function aimAt(b) { b.tx = lerp(b.r * 1.3, g.W - b.r * 1.3, R()); b.ty = lerp(area.top, area.bottom, R()); b.turn = 1.2 + R() * 1.8; }
-function fly(b, dt, boost = 1) {
+function fly(b, dt) {
+  const x0 = b.x, k = Math.min(1, dt * 3);
+  if (b.baris) { // terbang dalam formasi
+    const [p, q] = BARIS[b.baris](b.i, b.n, (clock - b.mulai) * (g.save.level ? 1.35 : 1)), cy = (area.top + area.bottom) / 2;
+    b.x = lerp(b.x, g.W / 2 + p * (g.W / 2 - b.r * 1.3), k); b.y = lerp(b.y, cy + q * (area.bottom - area.top) / 2, k); b.vx = (b.x - x0) / Math.max(dt, .001) * .5; return;
+  }
+  if (b.tuan) { // pengawal berputar mengelilingi Raja
+    if (!bugs.includes(b.tuan)) b.tuan = null;
+    else { const a = clock * 1.7 + b.ph; b.x = lerp(b.x, b.tuan.x + Math.cos(a) * b.tuan.r * 1.75, k); b.y = lerp(b.y, b.tuan.y + Math.sin(a) * b.tuan.r * 1.35, k); return; }
+  }
   if ((b.turn -= dt) < 0 || Math.hypot(b.tx - b.x, b.ty - b.y) < b.r) aimAt(b);
-  const a = Math.atan2(b.ty - b.y, b.tx - b.x), v = lv().speed * g.Q * boost * (b.kind === 'kunang' ? .55 : b.kind === 'raja' ? .7 : 1);
-  const k = Math.min(1, dt * 3);
-  b.vx = lerp(b.vx, Math.cos(a) * v, k); b.vy = lerp(b.vy, Math.sin(a) * v, k);
-  b.x += (b.vx + Math.sin(clock * 7 + b.ph) * v * .5) * dt; b.y += (b.vy + Math.cos(clock * 9 + b.ph) * v * .5) * dt;
+  if (b.kind === 'ngengat' && coach.mode === GELAP) { const h = g.input === 'camera' ? body.hands.find(h => h.vis) : mouse; if (h) { b.tx = h.x + Math.cos(clock + b.ph) * b.r * 2; b.ty = clamp(h.y + Math.sin(clock * 1.3 + b.ph) * b.r * 2, area.top, area.bottom); } }
+  // Lalat melesat lalu hinggap sebentar, jadi tetap bisa ditepok.
+  const boost = b.kind === 'lalat' ? (clock * .65 + b.ph) % 1 < .42 ? .1 : 1 : b.kecil ? 1.9 : 1;
+  const a = Math.atan2(b.ty - b.y, b.tx - b.x), v = lv().speed * g.Q * boost * SIFAT[b.kind].v;
+  b.vx = lerp(b.vx, Math.cos(a) * v, b.kind === 'lalat' ? k * 2 : k); b.vy = lerp(b.vy, Math.sin(a) * v, b.kind === 'lalat' ? k * 2 : k);
+  const goyang = b.kind === 'ngengat' || b.kind === 'kupu' ? 1.1 : .5;
+  b.x += (b.vx + Math.sin(clock * (goyang > 1 ? 4 : 7) + b.ph) * v * goyang) * dt; b.y += (b.vy + Math.cos(clock * (goyang > 1 ? 5 : 9) + b.ph) * v * goyang) * dt;
+}
+const kena = (b, x) => Math.abs(x - laneX(b.side)) < laneW * .5 || b.side2 !== undefined && Math.abs(x - laneX(b.side2)) < laneW * .5;
+function arahAman(b) { // jalur aman terdekat dari pemain: -1 kiri, 1 kanan
+  if (b.side2 === undefined) return me.side ? -me.side : R() < .5 ? -1 : 1;
+  return Math.sign(-b.side - b.side2 - me.side) || 1;
+}
+function sebutArah(b) {
+  const s = arahAman(b), cue = me.side ? 'Ke tengah!' : s < 0 ? 'Ke kiri!' : 'Ke kanan!';
+  b.hint = me.side ? 0 : s; coach.say(cue, {priority:2, ttl:1500});
 }
 function startAttack() {
   if (bugs.some(attacking)) return false;
-  const ready = bugs.filter(b => b.st === 'fly' && b.kind !== 'kunang');
+  const ready = bugs.filter(b => b.st === 'fly' && jahat(b) && b.kind !== 'bayang' && !b.tuan);
   // Pemain yang cepat bisa mengosongkan kamar, jadi datangkan penyerang baru.
   const b = ready.find(b => b.kind === 'raja') || ready[Math.floor(R() * ready.length)] || (coach.mode !== KAWANAN && spawn());
   if (!b) return false;
-  b.st = 'aim'; b.t = lv().aim + (g.input === 'camera' ? .35 : 0);
-  b.type = R() < (g.save.level ? .35 : .2) ? 'sweep' : 'dive';
-  if (b.type === 'dive') b.side = me.side;
-  else b.from = b.x < g.W / 2 ? -1 : 1;
-  const cue = b.type === 'sweep' ? 'Menunduk!' : me.side ? 'Ke tengah!' : R() < .5 ? 'Ke kiri!' : 'Ke kanan!';
-  b.hint = cue === 'Ke kiri!' ? -1 : cue === 'Ke kanan!' ? 1 : 0;
-  coach.say(cue, {priority:2, ttl:1500});
+  const m = coach.mode, jenis = m === KILAT || m === RAJA || clock > 14 ? ambilSerang() : R() < (g.save.level ? .35 : .2) ? 'sweep' : 'dive';
+  b.st = 'aim'; b.t = lv().aim + (g.input === 'camera' ? .35 : 0); b.jenis = jenis; b.side2 = undefined; b.tipu = false; b.pulang = jenis === 'bolak';
+  b.type = jenis === 'sweep' || jenis === 'bolak' ? 'sweep' : 'dive';
+  if (b.type === 'dive') {
+    b.side = me.side;
+    if (jenis === 'ganda') b.side2 = me.side ? -me.side : R() < .5 ? -1 : 1;
+    if (jenis === 'tipu') { b.tipu = true; b.t += .7; b.side = me.side ? 0 : R() < .5 ? -1 : 1; coach.say('Awas tipuan!', {priority:2, ttl:1300}); }
+    else sebutArah(b);
+  } else {
+    b.from = b.x < g.W / 2 ? -1 : 1;
+    coach.say(b.pulang ? 'Terus menunduk!' : 'Menunduk!', {priority:2, ttl:b.pulang ? 2600 : 1500});
+  }
   tone(420, 0, b.t * .8, 'sawtooth', .045, 980);
   return true;
+}
+function gantiFase(b) {
+  const f = ambilFase(); b.kecil = f === 'kecil'; b.r = Math.max(46, 78 * g.S * lv().big) * (b.kecil ? .62 : 1);
+  coach.say(b.kecil ? 'Raja Nyamuk mengecil!' : f === 'pengawal' ? 'Pengawalnya datang!' : 'Temukan Raja yang asli!', {priority:1, ttl:1800});
+  tone(300, 0, .5, 'sawtooth', .07, 900); g.burst(b.x, b.y, '#a874f0', 24);
+  if (f === 'pengawal') for (let i = 0; i < 2; i++) { const p = spawn('kumbang'); p.tuan = b; p.ph = i * 3.14; p.x = b.x; p.y = b.y; }
+  if (f === 'bayangan') for (let i = 0; i < 2; i++) { const p = spawn('bayang'); p.r = b.r; p.x = b.x; p.y = b.y; }
 }
 function dodged(b) {
   b.st = 'dizzy'; b.t = lv().dizzy; b.vy = 0;
@@ -165,13 +209,18 @@ function bitten(b) {
 function hit(b) {
   if (g.now < b.safe) return;
   const strike = attacking(b), dizzy = b.st === 'dizzy';
-  if (b.kind === 'kunang') {
+  if (!jahat(b)) {
     b.safe = g.now + 1.2; g.addScore(-1); g.float('Jangan, itu teman!', b.x, b.y - b.r, '#a55b00', 38);
     tone(300, 0, .25, 'triangle', .14, 180); aimAt(b);
-    coach.say('Itu kunang-kunang. Cari nyamuknya!', {ttl:1900});
-    bugs.forEach(q => { if (q.kind === 'nyamuk' && q.st === 'fly') { aimAt(q); q.vx *= 3; q.vy *= 3; } });
+    coach.say('Itu teman kita. Cari nyamuknya!', {ttl:1900});
+    bugs.forEach(q => { if (jahat(q) && q.st === 'fly') { aimAt(q); q.vx *= 3; q.vy *= 3; } });
     return;
   }
+  if (b.kind === 'kumbang' && b.hp > 1) { // cangkangnya keras
+    b.hp--; b.safe = g.now + .4; tone(900, 0, .08, 'square', .08, 500); coach.fx(b.x, b.y, '#ffe08a'); g.float('Sekali lagi!', b.x, b.y - b.r, '#a55b00', 36);
+    if (attacking(b)) b.st = 'fly'; aimAt(b); return;
+  }
+  if (b.kind === 'bayang') { g.float('Itu bayangan!', b.x, b.y - b.r, '#7a3fd0', 38); g.burst(b.x, b.y, '#c9a8f5', 16); tone(700, 0, .25, 'sine', .1, 250); bugs.splice(bugs.indexOf(b), 1); return; }
   coach.noise(1900, .09, .55); tone(150, 0, .12, 'sine', .3, 60); coach.fx(b.x, b.y, '#fff3a8');
   const pts = strike || dizzy ? 2 : 1;
   g.addScore(pts);
@@ -180,6 +229,7 @@ function hit(b) {
     b.safe = g.now + .5; b.hp--; made++; coach.progress(made);
     g.float('Kena! +' + pts, b.x, b.y - b.r, '#7a3fd0', 48); g.burst(b.x, b.y, '#ffd84d', 10);
     if (b.hp > 0) {
+      if (b.hp === 7 || b.hp === 3) gantiFase(b);
       if (strike || dizzy) b.st = 'fly';
       aimAt(b); b.vx = Math.sign(b.tx - b.x) * g.Q * .6; b.vy = -g.Q * .3;
       return;
@@ -223,7 +273,7 @@ function swatWithHands() {
   for (const h of body.hands) {
     if (!h.vis) continue;
     for (const b of [...bugs]) {
-      if (h.speed < lv().hand * (b.kind === 'kunang' ? 1.5 : 1)) continue;
+      if (h.speed < lv().hand * (jahat(b) ? 1 : 1.5)) continue;
       if (fence(b, {x:h.x0, y:h.y0}, h) < b.r + 30 * Math.max(g.S, .6)) { slap = {x:b.x, y:b.y, t:0}; hit(b); }
     }
   }
@@ -240,11 +290,11 @@ function play(dt) {
 
   if ((spawnT -= dt) <= 0) {
     if (m === KAWANAN) {
-      if (!bugs.length) { wave++; swarmT = L.swarmTime; for (let i = 0; i < L.swarm; i++) spawn(); attackT = 4; }
+      if (!bugs.length) { wave++; swarmT = L.swarmTime; const baris = ambilBaris(); for (let i = 0; i < L.swarm; i++) Object.assign(spawn(wave > 1 && i % 3 === 2 ? ambilNakal() : 'nyamuk'), {baris, i, n:L.swarm, mulai:clock}); attackT = 4; }
     } else {
       if (m === RAJA && !bugs.some(b => b.kind === 'raja')) spawn('raja').hp = modes[RAJA].goal;
-      const n = bugs.filter(b => b.kind === 'nyamuk').length;
-      if (n < (m === RAJA ? 2 : L.max)) spawn();
+      const n = bugs.filter(b => jahat(b) && b.kind !== 'raja').length;
+      if (n < (m === RAJA ? 1 : L.max)) spawn(m === KILAT || clock < 4 && m === BEBAS ? 'nyamuk' : ambilNakal());
     }
     spawnT = L.every * (.7 + R() * .6);
   }
@@ -263,16 +313,17 @@ function play(dt) {
     else if (b.st === 'aim') {
       const tx = b.type === 'dive' ? laneX(b.side) : b.from < 0 ? b.r * 1.2 : g.W - b.r * 1.2, ty = b.type === 'dive' ? area.top + b.r * 1.5 : headY();
       const k = Math.min(1, dt * 4); b.x = lerp(b.x, tx, k); b.y = lerp(b.y, ty, k);
+      if (b.tipu && b.t < lv().aim * .62 + .25) { b.tipu = false; b.side = me.side; sebutArah(b); tone(800, 0, .14, 'square', .06, 1300); }
       if (b.t <= 0) { b.st = b.type; b.k = 0; b.x0 = b.x; b.y0 = b.y; tone(1100, 0, .35, 'sawtooth', .06, 420); }
     } else if (b.st === 'dive') {
       b.k = Math.min(1, b.k + dt / (g.save.level ? .34 : .45));
       b.x = lerp(b.x0, laneX(b.side), b.k); b.y = lerp(b.y0, headY(), b.k * b.k);
-      if (b.k >= 1) Math.abs(me.x - b.x) < laneW * .5 ? bitten(b) : dodged(b);
+      if (b.k >= 1) kena(b, me.x) ? bitten(b) : dodged(b);
     } else if (b.st === 'sweep') {
       const was = b.x; b.k += dt / (g.save.level ? .95 : 1.25);
       b.x = lerp(b.x0, b.from < 0 ? g.W - b.r * 1.5 : b.r * 1.5, Math.min(1, b.k)); b.y = headY() + Math.sin(b.k * 20) * 4 * u;
       if ((was - me.x) * (b.x - me.x) <= 0 && was !== b.x && me.duck < .5) bitten(b);
-      else if (b.k >= 1) dodged(b);
+      else if (b.k >= 1) { if (b.pulang) { b.pulang = false; b.k = 0; b.x0 = b.x; b.from = -b.from; } else dodged(b); }
     } else if (b.st === 'dizzy') {
       b.y = Math.min(ground - b.r, b.y + 26 * u * dt); b.x += Math.sin(clock * 5) * 20 * u * dt;
       if (b.t <= 0) { b.st = 'fly'; aimAt(b); }
@@ -368,10 +419,21 @@ function g_star(c, x, y, r, col) {
   for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
   c.fill();
 }
+const RUPA = {
+  lalat(dot, r, flap) { for (const s of [-1, 1]) dot(s * .75, -.35, .68, .3, '#dff6ffcc', s * (-.6 + flap)); dot(0, .3, .5, .62, '#2f6f6a'); dot(0, .45, .34, .1, '#7fe0c8'); dot(0, .68, .26, .08, '#7fe0c8'); dot(0, -.3, .52, .42, '#24474f'); for (const s of [-1, 1]) { dot(s * .34, -.4, .29, .31, '#e5344d'); dot(s * .28, -.48, .08, .09, '#fff'); } },
+  kumbang(dot, r, flap, b) { for (const s of [-1, 1]) { dot(s * .95, .1, .4, .18, '#cfe9ffb0', s * flap); for (const k of [-.1, .3, .65]) dot(s * .85, k, .22, .07, '#2b2135', s * .4); } dot(0, .15, .82, .85, '#8a4b16'); dot(-.3, .1, .4, .72, '#c9752a', .1); dot(.3, .1, .4, .72, '#c9752a', -.1); dot(0, .15, .05, .8, '#5a2d0a'); dot(-.42, -.2, .13, .2, '#f0b066', .4); dot(0, -.68, .42, .32, '#4a2a18'); dot(0, -1.05, .1, .3, '#4a2a18'); if (b.hp < 2) { dot(.1, .1, .3, .05, '#fff3', .7); dot(-.05, .35, .28, .05, '#3a1c06', -.8); } for (const s of [-1, 1]) { dot(s * .2, -.7, .14, .15, '#fff'); dot(s * .19, -.68, .07, .08, '#241a33'); } },
+  ngengat(dot, r, flap) { const f = .75 + flap * .7; for (const s of [-1, 1]) { dot(s * .75 * f, -.25, .78 * f, .6, '#b08d6a', s * -.35); dot(s * .55 * f, .45, .5 * f, .42, '#8f6d4d', s * .4); dot(s * .85 * f, -.3, .24 * f, .26, '#f3d9a4'); dot(s * .85 * f, -.3, .12 * f, .14, '#5c4028'); } dot(0, .1, .22, .66, '#e9d6b8'); dot(0, -.55, .3, .28, '#d9bf98'); for (const s of [-1, 1]) { dot(s * .26, -.95, .06, .26, '#7a5a3c', s * .5); dot(s * .13, -.58, .11, .13, '#2a1c14'); } },
+  kupu(dot, r, flap) { const f = .7 + flap * .8; for (const s of [-1, 1]) { dot(s * .62 * f, -.32, .62 * f, .56, '#ff7ac0', s * -.4); dot(s * .45 * f, .42, .44 * f, .42, '#4fc3f7', s * .4); dot(s * .66 * f, -.34, .24 * f, .22, '#fff0a8'); } dot(0, 0, .13, .62, '#5b3b5e'); dot(0, -.6, .2, .2, '#5b3b5e'); for (const s of [-1, 1]) dot(s * .2, -.95, .04, .24, '#5b3b5e', s * .5); },
+  kepik(dot, r, flap) { for (const s of [-1, 1]) dot(s * .85, -.1, .45, .2, '#ffffffb0', s * flap); dot(0, -.55, .42, .36, '#2b2024'); dot(0, .15, .78, .72, '#e8413c'); dot(0, .15, .04, .7, '#2b2024'); for (const [x, y] of [[-.4, -.1], [.4, -.1], [-.42, .4], [.42, .4], [-.16, .62], [.16, .62]]) dot(x, y, .13, .13, '#2b2024'); for (const s of [-1, 1]) { dot(s * .18, -.6, .14, .15, '#fff'); dot(s * .17, -.58, .07, .08, '#2b2024'); } }
+};
 function drawBug(b) {
-  const r = b.r, red = attacking(b), king = b.kind === 'raja', dizzy = b.st === 'dizzy';
+  if (b.side2 !== undefined && attacking(b)) { // kembaran untuk serangan ganda
+    const x = b.x; b.x = laneX(b.side2) + (x - laneX(b.side)); const s = b.side2; b.side2 = undefined; ctx.save(); ctx.globalAlpha = .75; drawBug(b); ctx.restore(); b.x = x; b.side2 = s;
+  }
+  const r = b.r, red = attacking(b), king = b.kind === 'raja' || b.kind === 'bayang', dizzy = b.st === 'dizzy';
   ctx.save(); ctx.translate(b.x, b.y);
   if (red) { ctx.fillStyle = 'rgba(255,60,60,' + (.24 + .12 * Math.sin(clock * 18)) + ')'; ctx.beginPath(); ctx.arc(0, 0, r * 1.5, 0, 7); ctx.fill(); }
+  if (!jahat(b)) { ctx.strokeStyle = '#fff6b0cc'; ctx.lineWidth = Math.max(2, r * .07); ctx.setLineDash([r * .25, r * .2]); ctx.beginPath(); ctx.arc(0, 0, r * 1.35, clock, clock + 6.283); ctx.stroke(); ctx.setLineDash([]); }
   if (b.kind === 'kunang') {
     const s = .75 + .25 * Math.sin(clock * 4 + b.ph), q = ctx.createRadialGradient(0, r * .3, 2, 0, r * .3, r * 2.1);
     q.addColorStop(0, `rgba(255,246,140,${s})`); q.addColorStop(1, 'rgba(255,240,120,0)'); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(0, r * .3, r * 2.1, 0, 7); ctx.fill();
@@ -379,7 +441,13 @@ function drawBug(b) {
   if (dizzy) ctx.rotate(Math.sin(clock * 6) * .3 + .5); else ctx.rotate(clamp(b.vx / g.Q, -.35, .35));
   if (g.now < b.safe && Math.sin(clock * 50) > 0) ctx.globalAlpha = .5;
   const dot = (x, y, rx, ry, col, a = 0) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x * r, y * r, rx * r, ry * r, a, 0, 7); ctx.fill(); };
-  const flap = dizzy ? .3 : Math.sin(clock * 60 + b.ph) * .35;
+  const flap = dizzy ? .3 : Math.sin(clock * (b.kind === 'ngengat' || b.kind === 'kupu' ? 14 : 60) + b.ph) * .35;
+  if (b.kind === 'bayang') ctx.globalAlpha = .5 + .1 * Math.sin(clock * 5 + b.ph);
+  if (RUPA[b.kind]) {
+    RUPA[b.kind](dot, r, flap, b);
+    if (dizzy) for (let i = 0; i < 3; i++) g.star(Math.cos(clock * 4 + i * 2.1) * r * .8, -r * 1.1 + Math.sin(clock * 4 + i * 2.1) * r * .2, r * .17, clock, '#ffe27a');
+    ctx.restore(); return;
+  }
   for (const s of [-1, 1]) dot(s * .72, -.5, .62, .27, '#e4f1ffcc', s * (-.5 + flap));
   const col = b.kind === 'kunang' ? '#6b4b2a' : red ? '#e23b45' : king ? '#7a3fd0' : '#6b5b95', light = b.kind === 'kunang' ? '#fff27a' : red ? '#ff8d86' : king ? '#a874f0' : '#9384c2';
   ctx.strokeStyle = b.kind === 'kunang' ? '#4b3319' : '#3b3157'; ctx.lineWidth = Math.max(1.5, r * .07); ctx.lineCap = 'round';
@@ -398,7 +466,7 @@ function drawBug(b) {
   if (king) {
     ctx.fillStyle = '#ffcf3d'; ctx.beginPath(); ctx.moveTo(-r * .42, -r * .55);
     [[-.5, -1.05], [-.2, -.8], [0, -1.18], [.2, -.8], [.5, -1.05], [.42, -.55]].forEach(([x, y]) => ctx.lineTo(x * r, y * r)); ctx.fill();
-    ctx.rotate(0); ctx.fillStyle = '#0006'; ctx.fillRect(-r * .7, -r * 1.45, r * 1.4, r * .15); ctx.fillStyle = '#ff5d73'; ctx.fillRect(-r * .7, -r * 1.45, r * 1.4 * b.hp / modes[RAJA].goal, r * .15);
+    if (b.kind === 'raja') { ctx.fillStyle = '#0006'; ctx.fillRect(-r * .7, -r * 1.45, r * 1.4, r * .15); ctx.fillStyle = '#ff5d73'; ctx.fillRect(-r * .7, -r * 1.45, r * 1.4 * b.hp / modes[RAJA].goal, r * .15); }
   }
   ctx.restore();
 }
@@ -406,6 +474,7 @@ function drawBug(b) {
 function drawWarning(b) {
   const p = .5 + .5 * Math.sin(clock * 12);
   ctx.save(); ctx.fillStyle = `rgba(255,70,70,${.14 + .1 * p})`; ctx.strokeStyle = '#ff5b5b'; ctx.lineWidth = Math.max(3, 5 * g.S); ctx.setLineDash([12, 10]);
+  if (b.side2 !== undefined) { const s = b.side, s2 = b.side2, x = b.x; b.side = s2; b.side2 = undefined; b.x = laneX(s2) + (x - laneX(s)); drawWarning(b); b.side = s; b.side2 = s2; b.x = x; }
   if (b.type === 'dive') {
     const x = laneX(b.side), w = laneW * .42;
     ctx.beginPath(); ctx.moveTo(b.x - 8, b.y); ctx.lineTo(b.x + 8, b.y); ctx.lineTo(x + w, ground); ctx.lineTo(x - w, ground); ctx.fill();
@@ -482,6 +551,7 @@ function draw(dt) {
 }
 g.start();
 bukaDunia('kamar', d => { dn = d; tata3d(); });
+if (location.search === '?uji') window.__uji = {coach, save:g.save, move, get s() { return {state:g.state, bugs, me, attacking, jahat, made, mouse}; }};
 }
 </script>
 </body>

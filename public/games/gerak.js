@@ -13,7 +13,6 @@
 //   stop()         ronde berhenti karena selesai atau kembali ke menu (opsional)
 //   hold(), release()  jeda dan lanjut (opsional)
 function gerak(o) {
-  const MP = 'mediapipe/0.5.1675469404/';
   const $ = id => document.getElementById(id);
   const cv = $('game'), ctx = cv.getContext('2d');
   const video = $('cam'), mcv = $('mirrorCv'), mctx = mcv.getContext('2d');
@@ -58,89 +57,15 @@ function gerak(o) {
   const body = g.body = {ok: false, side: 0, dx: 0, up: false, duck: false, clap: null,
     hands: ['#ff5fa2', '#11b5a4'].map(col => ({col, x: 0, y: 0, x0: 0, y0: 0, speed: 0, vis: false}))};
   const base = {x: 0.5, y: null, w: 0.2, duckSince: 0, apart: false, last: 0};
-  const trk = {pose: null, stream: null, busy: false, on: false, seen: 0, seenSince: 0};
+  const trk = kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu});
 
-  function loadScript(src) {
-    return new Promise((ok, no) => {
-      const s = document.createElement('script');
-      s.src = src; s.crossOrigin = 'anonymous';
-      s.onload = ok; s.onerror = () => no(new Error('load'));
-      document.head.appendChild(s);
-    });
-  }
-  function withTimeout(p, ms) { return Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]); }
-  function startMsg(t) { const m = $('startMsg'); m.textContent = t; m.classList.toggle('hidden', !t); }
-  g.startMsg = startMsg;
-
-  async function startCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      startMsg('Kamera tidak tersedia di sini. Gunakan tombol atau layar sentuh.');
-      return false;
-    }
-    if ($('camBtn').disabled) return false;
-    const request = trk.request = {};
-    $('camBtn').disabled = true;
-    $('camLabel').textContent = 'Membuka kamera…';
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 640}, height: {ideal: 480}, facingMode: 'user'}, audio: false});
-      if (request !== trk.request) { stream.getTracks().forEach(t => t.stop()); return false; }
-      trk.stream = stream;
-    } catch (e) {
-      if (request !== trk.request) return false;
-      stopCamera();
-      startMsg(e.name === 'NotFoundError' || e.name === 'OverconstrainedError'
-        ? 'Kamera tidak ditemukan. Gunakan tombol atau layar sentuh.'
-        : 'Periksa izin kamera, lalu coba lagi. Kamu juga bisa memakai tombol atau layar sentuh.');
-      return false;
-    }
-    let p;
-    try {
-      video.srcObject = trk.stream;
-      await video.play();
-      if (request !== trk.request) return false;
-      $('camLabel').textContent = 'Menyiapkan pelacak gerak…';
-      if (!trk.pose) {
-        if (!window.Pose) await withTimeout(loadScript(MP + 'pose.js'), 20000);
-        if (request !== trk.request) return false;
-        p = new window.Pose({locateFile: f => MP + f});
-        p.setOptions({modelComplexity: 0, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
-        p.onResults(r => { if (trk.on && trk.busy === trk.request) onPose(r.poseLandmarks); });
-        await withTimeout(p.initialize(), 45000);
-        if (request !== trk.request) { p.close?.(); return false; }
-        trk.pose = p;
-      }
-    } catch (e) {
-      p?.close?.();
-      if (request !== trk.request) return false;
-      stopCamera();
-      startMsg('Pelacak gerak gagal dimuat. Periksa koneksi internet atau gunakan tombol atau layar sentuh.');
-      return false;
-    }
-    $('camLabel').textContent = 'Main dengan kamera';
-    $('camBtn').disabled = false;
-    trk.on = true; g.input = 'camera'; $('mirror').classList.remove('hidden');
-    feed(request);
-    return true;
-  }
+  g.startMsg = trk.pesan;
   function stopCamera() {
-    trk.request = null; trk.on = false;
-    $('camBtn').disabled = false;
-    $('camLabel').textContent = 'Main dengan kamera';
-    if (trk.stream) trk.stream.getTracks().forEach(t => t.stop());
-    trk.stream = null; video.srcObject = null; $('mirror').classList.add('hidden');
+    trk.stop();
     lose();
   }
-  async function feed(request) {
-    if (!trk.on || request !== trk.request) return;
-    if (!trk.busy && video.readyState >= 2) {
-      trk.busy = request;
-      try { await trk.pose.send({image: video}); } catch (e) {}
-      trk.busy = false;
-    }
-    if (request === trk.request) requestAnimationFrame(() => feed(request));
-  }
   function lose() {
-    Object.assign(body, {ok: false, side: 0, dx: 0, up: false, duck: false, clap: null});
+    Object.assign(body, {ok: false, side: 0, dx: 0, up: false, duck: false, clap: null, satu: 0, lebar: false});
     body.hands.forEach(h => { h.vis = false; h.speed = 0; });
   }
   const sees = (p, v = 0.5) => p && p.visibility > v;
@@ -173,7 +98,13 @@ function gerak(o) {
       if (duck && t - base.duckSince > 3500) base.y = lerp(base.y, y, 0.08);
     }
     const lw = L[15], rw = L[16];
-    body.up = sees(lw, 0.4) && sees(rw, 0.4) && lw.y < L[0].y && rw.y < L[0].y;
+    const dua = sees(lw, 0.4) && sees(rw, 0.4), naik = p => p.y < L[0].y, turun = p => (p.y - y) * tall > base.w * 0.35;
+    body.up = dua && naik(lw) && naik(rw);
+    // Satu tangan dan rentang harus bertahan sebentar, supaya tidak terbaca saat tangan baru lewat.
+    const satu = !dua ? 0 : naik(lw) && turun(rw) ? -1 : naik(rw) && turun(lw) ? 1 : 0;
+    const lebar = dua && [[lw, L[11]], [rw, L[12]]].every(([a, b]) => Math.abs(a.y - b.y) * tall < base.w * 0.5 && Math.abs(a.x - b.x) > base.w * 0.75);
+    if (satu !== base.satu) { base.satu = satu; base.satuT = t; } if (lebar !== base.lebar) { base.lebar = lebar; base.lebarT = t; }
+    body.satu = t - base.satuT > 90 ? satu : 0; body.lebar = lebar && t - base.lebarT > 90;
     [[lw, L[19]], [rw, L[20]]].forEach(([wrist, finger], i) => {
       const h = body.hands[i];
       if (!sees(wrist, 0.45)) { h.vis = false; h.speed = 0; return; }
@@ -190,7 +121,7 @@ function gerak(o) {
       if (gap > 0.95) base.apart = true;
       else if (gap < 0.6 && base.apart) { base.apart = false; body.clap = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t}; }
     }
-    if (sees(L[0])) { if (!trk.seen || t - trk.seen > 400) trk.seenSince = t; trk.seen = t; }
+    return sees(L[0]);
   }
   function drawMirror(L) {
     const w = mcv.width, h = mcv.height;
@@ -258,10 +189,10 @@ function gerak(o) {
   function setTime() { const s = Math.max(0, Math.ceil(g.tLeft)) + ' dtk'; if ($('seconds').textContent !== s) $('seconds').textContent = s; }
   g.addScore = n => { g.score = Math.max(0, g.score + n); $('scoreN').textContent = g.score; };
   function goMenu() {
-    o.stop?.(); g.coach.menu(); g.state = 'menu'; show('start'); startMsg(''); stopCamera(); g.input = 'none'; measure();
+    o.stop?.(); g.coach.menu(); g.state = 'menu'; show('start'); trk.pesan(''); stopCamera(); g.input = 'none'; measure();
     $('lvl0').setAttribute('aria-pressed', save.level === 0); $('lvl1').setAttribute('aria-pressed', save.level === 1);
   }
-  function goFind() { g.coach.find(); g.state = 'find'; show('find'); trk.seen = 0; base.y = null; lose(); measure(); }
+  function goFind() { g.input = 'camera'; g.coach.find(); g.state = 'find'; show('find'); base.y = null; lose(); measure(); }
   function goCount() {
     g.coach.reset(); g.state = 'count'; show(null); countT = 3.99; lastCount = -1; parts = []; floats = [];
     g.score = 0; g.addScore(0); measure(); o.reset();
@@ -292,7 +223,6 @@ function gerak(o) {
     }, 350 + i * 420));
   };
   function playKeys() { audioOn(); stopCamera(); g.input = 'keys'; goCount(); }
-  $('camBtn').onclick = async () => { audioOn(); startMsg(''); if (trk.on || await startCamera()) goFind(); };
   $('keyBtn').onclick = $('findKeys').onclick = playKeys;
   $('lvl0').onclick = () => { save.level = 0; store(); goMenu(); };
   $('lvl1').onclick = () => { save.level = 1; store(); goMenu(); };
@@ -303,7 +233,7 @@ function gerak(o) {
   };
 
   /* ---------- tombol, mouse, dan sentuhan ---------- */
-  const KEYS = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down'};
+  const KEYS = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ...o.keys};
   const live = () => g.input === 'keys' && g.state === 'play' && !g.coach.paused;
   addEventListener('keydown', e => {
     const dir = KEYS[e.code];
@@ -326,7 +256,6 @@ function gerak(o) {
   cv.addEventListener('pointerdown', e => { track(e); if (live()) o.tap?.(e.clientX, e.clientY); });
   cv.addEventListener('pointerleave', () => { g.mouse.in = false; });
   addEventListener('resize', measure);
-  addEventListener('pagehide', stopCamera);
   function hold() { if (!held) { held = true; o.hold?.(); } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) hold(); });
 
@@ -338,9 +267,7 @@ function gerak(o) {
     if (held) { held = false; o.release?.(); }
     const dt = clamp((t - last) / 1000, 0, 0.05); last = t; g.now = t / 1000;
     if (g.state === 'find') {
-      const since = trk.seen && performance.now() - trk.seen < 400 ? performance.now() - trk.seenSince : 0;
-      $('findMsg').textContent = since > 0 ? 'Terlihat! Tahan sebentar…' : o.findText;
-      if (since > 1200) goCount();
+      if (trk.cari(o.findText, 'Terlihat! Tahan sebentar…', 1200)) goCount();
     } else if (g.state === 'count') {
       countT -= dt;
       const n = Math.floor(countT);
@@ -363,7 +290,7 @@ function gerak(o) {
 }
 
 // Tokoh yang bisa miring, mengangkat tangan, dan jongkok. Tingginya sekitar 185 satuan u.
-function tokoh(c, {x, ground, u, side = 0, up = 0, duck = 0, sway = 0, baju = '#5a8dee', celana = '#3c5fb5', rambut = '#4a2b23', kulit = '#ffc99b', wajah = 'senang', bentol = 0}) {
+function tokoh(c, {x, ground, u, side = 0, up = 0, duck = 0, sway = 0, satuKiri = 0, satuKanan = 0, sayap = 0, tepuk = 0, baju = '#5a8dee', celana = '#3c5fb5', rambut = '#4a2b23', kulit = '#ffc99b', wajah = 'senang', bentol = 0}) {
   const mix = (a, b, k) => a + (b - a) * k;
   const line = (pts, w, col) => {
     c.strokeStyle = col; c.lineWidth = w * u; c.lineCap = c.lineJoin = 'round';
@@ -378,15 +305,17 @@ function tokoh(c, {x, ground, u, side = 0, up = 0, duck = 0, sway = 0, baju = '#
     line([[top, hip], [(top + foot) / 2 + s * (3 + 22 * duck) * u, (hip + ground) / 2 - 4 * u], [foot, ground - 6 * u]], 19, celana);
     dot(foot + s * 6 * u, ground - 4 * u, 15, 8, '#fff');
   }
-  const hands = [-1, 1].map(s => {
-    const out = Math.max(0, s * side), a = mix(mix(mix(0.35, 1, duck), 1.55, out), 2.8, up);
-    const sx = nx + s * 23 * u, sy = neck + 17 * u, ex = sx + s * Math.sin(a) * 27 * u, ey = sy + Math.cos(a) * 27 * u;
-    const b = mix(a - 0.15, a + 0.25, Math.max(up, out));
-    const px = ex + s * Math.sin(b) * 25 * u, py = ey + Math.cos(b) * 25 * u;
-    line([[ex, ey], [px, py]], 13, kulit); line([[sx, sy], [ex, ey]], 17, baju);
+  const tangan = depan => [-1, 1].map(s => {
+    const naik = Math.max(up, s < 0 ? satuKiri : satuKanan), out = Math.max(sayap, s * side * (1 - naik)), a = mix(mix(mix(0.35, 1, duck), 1.55, out), 2.8, naik);
+    const sx = nx + s * 23 * u, sy = neck + 17 * u, ex = mix(sx + s * Math.sin(a) * 27 * u, sx + s * 15 * u, tepuk), ey = mix(sy + Math.cos(a) * 27 * u, sy + 21 * u, tepuk);
+    const b = mix(a - 0.15, a + 0.25, Math.max(naik, out));
+    const px = mix(ex + s * Math.sin(b) * 25 * u, nx + s * 6 * u, tepuk), py = mix(ey + Math.cos(b) * 25 * u, neck + 27 * u, tepuk);
+    if (depan !== undefined) line([[ex, ey], [px, py]], 13, kulit); line([[sx, sy], [ex, ey]], 17, baju);
     return [px, py];
   });
+  const hands = tangan(false);
   line([[hx, hip - 8 * u], [nx, neck + 23 * u]], 50, baju);
+  if (tepuk > .3) tangan(true);
   hands.forEach(([px, py]) => dot(px, py, 9, 9, kulit));
   const fx = nx + side * 5 * u, fy = neck - 21 * u;
   dot(fx, fy - 4 * u, 35, 34, rambut);

@@ -1,3 +1,87 @@
+// Kamera untuk game anak. Tiap game menentukan sendiri titik mana yang harus terlihat.
+function kameraAnak({audioOn, onPose, drawMirror, goFind, goMenu}) {
+  const $ = id => document.getElementById(id);
+  const tombol = $('camBtn'), label = $('camLabel'), teks = label.textContent;
+  const info = $('findMsg'), cermin = $('mirror');
+  let modul, kamera, giliran = 0, sejak = 0, terlihat = 0, batas = 0;
+  // Hanya modul kecil. Model dan izin kamera menunggu tombol kamera ditekan.
+  import('./tubuh.js').then(m => { modul = m; }).catch(() => {});
+  function pesan(t) {
+    const m = $('startMsg');
+    m.textContent = t;
+    m.classList.toggle('hidden', !t);
+  }
+  function baca(titik, lama) {
+    if (document.hidden || $('help').open) return;
+    const t = performance.now();
+    // Pelacak yang lambat tetap perlu beberapa hasil berturut-turut untuk memulai.
+    batas = Math.max(450, Math.min(2500, lama * 2.5));
+    if (!onPose(titik)) return;
+    if (!terlihat || t - terlihat > batas) sejak = t;
+    terlihat = t;
+  }
+  function putus() {
+    $('help').close();
+    goMenu();
+    pesan('Kamera terputus. Coba lagi atau main tanpa kamera.');
+  }
+  function stop() {
+    giliran++;
+    kamera?.berhenti();
+    tombol.disabled = false;
+    label.textContent = teks;
+    cermin.classList.add('hidden');
+    sejak = terlihat = 0;
+  }
+  async function mulaiKamera() {
+    pesan('');
+    const sesi = ++giliran;
+    tombol.disabled = true;
+    label.textContent = 'Membuka kamera…';
+    try {
+      modul ??= await import('./tubuh.js');
+      if (sesi !== giliran) return;
+      kamera ??= modul.pelacak($('cam'), putus, baca);
+      await kamera.mulai(1, t => { label.textContent = t; }, () => {
+        info.textContent = 'Kamera aktif. Menyiapkan pelacak gerak…';
+        drawMirror();
+        cermin.classList.remove('hidden');
+        goFind();
+      });
+    } catch (e) {
+      if (sesi !== giliran) return;
+      if (cermin.classList.contains('hidden')) stop();
+      else goMenu();
+      pesan(modul ? modul.pesanKamera(e) : 'Pelacak gerak gagal dimuat. Coba lagi atau main tanpa kamera.');
+    }
+  }
+  tombol.onclick = () => {
+    if (tombol.disabled) return;
+    // Mulai minta izin sebelum membuat AudioContext, tetap dalam ketukan yang sama.
+    const pembukaan = mulaiKamera();
+    audioOn();
+    return pembukaan;
+  };
+  addEventListener('pagehide', () => {
+    if (kamera?.hidup) putus();
+    else stop();
+  });
+  return {
+    stop, pesan,
+    cari(petunjuk, tahan, durasi) {
+      if (!kamera.siap) {
+        if (kamera.gambarBaru()) drawMirror();
+        return false;
+      }
+      const lama = performance.now() - terlihat <= batas ? terlihat - sejak : 0;
+      const t = lama > 0 ? tahan : petunjuk;
+      if (info.textContent !== t) info.textContent = t;
+      return lama > durasi;
+    },
+    get hilang() { return performance.now() - terlihat > Math.max(1100, batas); },
+  };
+}
+
 // Pendamping bermain. Status permainan tetap dikelola oleh masing-masing game.
 function teman(modes, save, store, game, controls, audioOn) {
   const $ = id => document.getElementById(id);
@@ -17,53 +101,25 @@ function teman(modes, save, store, game, controls, audioOn) {
   save.won = Number.isInteger(save.won) ? save.won : 0;
   save.voice = save.voice !== false;
   let round = false, points = 0, spoken = '', lastTip = '', lastCue, camera = false, master;
-  let expires = 0, rank = -1, lastTime = 0, clearTimer, voiceTimer, token = 0;
-  const synth = window.speechSynthesis;
-  let voice, bank, current, unduhan, siap = false;
+  let expires = 0, rank = -1, lastTime = 0, clearTimer, token = 0;
+  let current, unduhan;
+  const klip = new Map();
+  const rekam = suara[game];
   // Rekaman suara diunduh setelah menu tampil, supaya tidak menahan halaman.
   function unduh() {
-    return unduhan ??= fetch(rekaman).then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
-      .then(data=>{ siap=true; return data; }).catch(()=>{ unduhan=undefined; });
+    return unduhan ??= fetch(rekam.file).then(r=>r.ok ? r.arrayBuffer() : Promise.reject()).catch(()=>{ unduhan=undefined; });
+  }
+  // Satu file berisi banyak mp3 pendek. Yang dibuka hanya kalimat yang akan diucapkan, jadi cepat dan hemat memori.
+  function kalimat(kata) {
+    if (!klip.has(kata)) klip.set(kata, unduh().then(data=>{
+      const [mulai, panjang] = rekam.kata[kata];
+      return master.context.decodeAudioData(data.slice(mulai, mulai + panjang));
+    }).catch(()=>{ klip.delete(kata); }));
+    return klip.get(kata);
   }
   if (save.sound && save.voice) window.addEventListener('load', ()=>setTimeout(unduh, 0));
-  // Petunjuk singkat untuk perangkat tanpa suara bahasa Indonesia.
-  const short = {
-    'Mundur sedikit, lalu berdiri di tengah.':'Kembali ke tengah kamera.',
-    'Mundur sampai seluruh tubuhmu terlihat.':'Kembali ke tengah kamera.',
-    'Rentangkan tangan seperti sayap!':'Rentangkan tangan!',
-    'Tahan posenya seperti patung es!':'Tahan!',
-    'Tunggu lampu hijau untuk bergerak!':'Tunggu hijau!',
-    'Ikuti arah kiri atau kanan!':'Pilih kiri atau kanan!',
-    'Kedua tangan di atas kepala!':'Angkat kedua tangan tinggi-tinggi!',
-    'Buka kedua tangan setinggi bahu!':'Rentangkan tangan!',
-    'Tekuk lutut, lalu turun sedikit!':'Jongkok perlahan!',
-    'Satu tangan di tiap telinga!':'Letakkan tangan di samping telinga!',
-    'Satu tangan di atas, satu di bawah!':'Angkat satu tangan!',
-    'Turunkan satu bahu sedikit!':'Miringkan badan!',
-    'Rentangkan tangan, lalu angkat satu kaki!':'Angkat satu kaki!',
-    'Hindari rintangan dan kumpulkan buah.':'Hindari rintangan!',
-    'Lompati batang kayu untuk mengambil emas.':'Lompat!',
-    'Menunduklah sampai melewati daun terakhir.':'Menunduk!',
-    'Ikuti jalur hijau di antara bebatuan.':'Pilih kiri atau kanan!',
-    'Tangkap buah emas di jalur bercahaya.':'Ambil yang emas!',
-    'Lewati tiga rintangan berturut-turut.':'Hindari rintangan!',
-    'Ikuti lingkaran yang bergerak.':'Ikuti lingkarannya!',
-    'Pukul saat lingkaran berubah hijau.':'Tunggu hijau!',
-    'Geser keranjang untuk menangkap buah.':'Tangkap buahnya!',
-    'Tangkap lima buah berturut-turut.':'Tangkap buahnya!',
-    'Sentuh gelembung sebelum menyentuh bunga.':'Pecahkan gelembung!',
-    'Pecahkan gelembung yang berbintang.':'Pecahkan yang bercahaya!',
-    'Ikuti angka satu, dua, tiga.':'Pecahkan yang bercahaya!',
-    'Tahan tangan sampai lingkaran penuh.':'Tahan!',
-    'Tahan sampai penuh!':'Tahan!',
-    'Sekarang!':'Giliranmu!'
-  };
-  function selectVoice() {
-    const matches = synth?.getVoices().filter(v=>/^(id|in)(-|_|$)/i.test(v.lang)) || [];
-    voice = matches.find(v=>v.localService) || matches[0];
-  }
-  selectVoice();
-  synth?.addEventListener('voiceschanged', selectVoice);
+  // Pujian dan semangat bergantian, supaya tidak terdengar seperti mesin.
+  const puji = kantong(['Bagus!','Hebat!','Keren!','Mantap!','Pintar!','Asyik!']), ulang = kantong(['Coba lagi!','Tidak apa-apa, coba lagi!','Hampir! Coba lagi, ya!']);
   function duck(talking) {
     if (!master) return;
     const t = master.context.currentTime;
@@ -71,9 +127,9 @@ function teman(modes, save, store, game, controls, audioOn) {
     master.gain.setTargetAtTime(save.sound ? (talking ? .26 : .84) : 0, t, talking ? .025 : .11);
   }
   function stopAudio() {
-    token++; clearTimeout(voiceTimer);
+    token++;
     if (current) { current.stop(); current=null; }
-    synth?.cancel(); duck(false);
+    duck(false);
   }
   function stop() {
     stopAudio(); clearTimeout(clearTimer);
@@ -82,6 +138,7 @@ function teman(modes, save, store, game, controls, audioOn) {
   }
   async function say(text, {priority = 1, ttl = 2400, force = false, cue} = {}) {
     const now = performance.now();
+    if (text === 'Bagus!' || text === 'Hebat!') text = puji(); else if (text === 'Coba lagi!') text = ulang();
     if (!text || document.hidden || (coach.paused && !force)) return;
     if (!force && ((now < expires && priority < rank) ||
         (text === spoken && now - lastTime < (priority === 2 ? 650 : 1750)))) return;
@@ -98,46 +155,19 @@ function teman(modes, save, store, game, controls, audioOn) {
     }
     if (!save.sound || !save.voice) return;
     if (!master) audioOn();
-    const phrase = cue || short[text] || text;
-    const full = typeof suara !== 'undefined' && suara[text];
-    const clip = full || (typeof suara !== 'undefined' && suara[phrase]);
-    async function playClip() {
-      const ac = master.context;
-      bank ??= unduh().then(data=>data && ac.decodeAudioData(data)).catch(()=>null);
-      const decoded = await bank;
-      if (!decoded) bank = undefined;
-      if (mine !== token || document.hidden || performance.now()>expires) return;
-      if (decoded) {
-        const node = ac.createBufferSource();
-        current=node; node.buffer=decoded;
-        const side = /kiri!$/i.test(phrase) ? -.28 : /kanan!$/i.test(phrase) ? .28 : 0;
-        if (side && ac.createStereoPanner) {
-          const pan=ac.createStereoPanner();
-          pan.pan.value=side; node.connect(pan).connect(ac.destination);
-        } else node.connect(ac.destination);
-        node.onended=()=>{ if (mine===token) { current=null; duck(false); } };
-        duck(true);
-        node.start(0,clip[0],clip[1]);
-        return true;
-      }
-    }
-    if (clip && master && (siap ? full || !voice || cue : !voice)) {
-      if (await playClip() || mine!==token || document.hidden || performance.now()>expires) return;
-    }
-    if (!synth || !window.SpeechSynthesisUtterance) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'id-ID'; if (voice) u.voice = voice;
-    u.rate = priority === 2 ? 1.08 : .97; u.pitch = 1.08;
-    u.onstart = ()=>{ if (mine === token) duck(true); };
-    u.onend = ()=>{ if (mine === token) duck(false); };
-    function fallback(){
-      if (mine!==token) return;
-      duck(false);
-      if (clip && master && !full) playClip();
-    }
-    u.onerror=fallback;
-    try { synth.speak(u); } catch { fallback(); return; }
-    voiceTimer = setTimeout(()=>{ if (mine === token) { synth.cancel(); duck(false); } }, Math.max(ttl, 1350));
+    // Semua kalimat sudah direkam. Suara bawaan browser tidak dipakai karena terdengar seperti robot.
+    const phrase = rekam.kata[text] ? text : cue, decoded = rekam.kata[phrase] && master && await kalimat(phrase);
+    if (!decoded || mine !== token || document.hidden || performance.now()>expires) return;
+    const ac = master.context, node = ac.createBufferSource();
+    current=node; node.buffer=decoded;
+    const side = /kiri!$/i.test(phrase) ? -.28 : /kanan!$/i.test(phrase) ? .28 : 0;
+    if (side && ac.createStereoPanner) {
+      const pan=ac.createStereoPanner();
+      pan.pan.value=side; node.connect(pan).connect(ac.destination);
+    } else node.connect(ac.destination);
+    node.onended=()=>{ if (mine===token) { current=null; duck(false); } };
+    duck(true);
+    node.start();
   }
   start.insertAdjacentHTML('afterbegin', `<header id="cover">
     <div class="hero">${mascot(id)}</div>
@@ -230,8 +260,11 @@ function teman(modes, save, store, game, controls, audioOn) {
   });
   document.addEventListener('visibilitychange',()=>{ if (document.hidden) { pause(); stop(); } });
   window.addEventListener('pagehide',stop);
+  const contoh = $('find').querySelector('.who'), cermin = $('mirror');
   function screen(name) {
     stop(); body.dataset.screen = name;
+    if (name === 'find') contoh.replaceWith(cermin);
+    else if (cermin.closest('#find')) { cermin.replaceWith(contoh); body.append(cermin); }
     round = name === 'round';
     $('helpBtn').hidden = !round; $('target').hidden = !round;
     $('homeBtn').hidden = name === 'menu';

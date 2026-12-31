@@ -20,7 +20,28 @@ class GamesTest extends TestCase
             'fruit-tumble' => ['fruit-tumble', 'Fruit Tumble'],
             'mosquito-night' => ['mosquito-night', 'Mosquito Night'],
             'dance-party' => ['dance-party', 'Dance Party'],
+            ...self::adultGames(),
         ];
+    }
+
+    /** The 3D games for couples and families. They have no inline script and their own page layout. */
+    public static function adultGames(): array
+    {
+        return [
+            'warung-berdua' => ['warung-berdua', 'Warung Berdua'],
+            'sehati' => ['sehati', 'Sehati'],
+            'tebak-gaya' => ['tebak-gaya', 'Tebak Gaya'],
+        ];
+    }
+
+    public static function kidsGames(): array
+    {
+        return array_diff_key(self::games(), self::adultGames());
+    }
+
+    public function test_config_lists_exactly_the_tested_games(): void
+    {
+        $this->assertSame(array_keys(self::games()), array_keys(config('games')));
     }
 
     #[DataProvider('games')]
@@ -30,6 +51,22 @@ class GamesTest extends TestCase
             ->assertOk()
             ->assertSee($name)
             ->assertSee('href="'.route('games.play', $slug).'"', false);
+    }
+
+    /** Visitors must see which games are for kids and which are for adults, in the list and on the play page. */
+    public function test_games_are_labelled_for_kids_or_adults(): void
+    {
+        $html = $this->withSession(['locale' => 'id'])->get('/games')->assertOk()->getContent();
+        [$kids, $adults] = explode('id="games-adults"', $html);
+        $this->assertStringContainsString('Game untuk anak', $kids);
+        $this->assertStringContainsString('Game untuk dewasa', $adults);
+
+        foreach (self::games() as $slug => [, $name]) {
+            [$group, $other, $label] = isset(self::adultGames()[$slug]) ? [$adults, $kids, 'Dewasa'] : [$kids, $adults, 'Anak'];
+            $this->assertMatchesRegularExpression('#<h3>'.$name.'</h3>\s*(?:<p class="!mt-1">[^<]+</p>)?\s*</div>\s*<span class="tags"><span>'.$label.'</span>#', $group);
+            $this->assertStringNotContainsString("<h3>{$name}</h3>", $other);
+            $this->withSession(['locale' => 'id'])->get("/games/{$slug}")->assertSee('<span class="tags"><span>'.$label.'</span>', false);
+        }
     }
 
     /**
@@ -46,6 +83,20 @@ class GamesTest extends TestCase
         foreach ($links[0] as $link) {
             $this->assertStringNotContainsString('wire:navigate', $link);
         }
+    }
+
+    /** Children cannot be expected to know English, so every English name comes with its meaning. */
+    #[DataProvider('kidsGames')]
+    public function test_english_names_are_translated_for_indonesian_visitors(string $slug, string $name): void
+    {
+        $meaning = config("games.{$slug}.meaning");
+        $this->assertNotEmpty($meaning);
+
+        foreach (['/games', "/games/{$slug}"] as $url) {
+            $this->withSession(['locale' => 'id'])->get($url)->assertSee('<p class="!mt-1">'.$meaning.'</p>', false);
+            $this->withSession(['locale' => 'en'])->get($url)->assertDontSee($meaning);
+        }
+        $this->assertStringContainsString("<h1>{$name} <small>{$meaning}</small></h1>", file_get_contents(public_path("games/{$slug}.html")));
     }
 
     #[DataProvider('games')]
@@ -83,11 +134,16 @@ class GamesTest extends TestCase
         }
     }
 
-    /** The recording is a separate file, so a wrong name would only show up as silence. */
-    public function test_voice_recording_named_in_suara_js_exists(): void
+    /** The recordings are separate files, so a wrong name would only show up as silence. */
+    public function test_voice_recordings_named_in_suara_js_exist(): void
     {
-        $this->assertSame(1, preg_match("#rekaman\s*=\s*'(suara-[0-9a-f]+\.mp3)'#", file_get_contents(public_path('games/suara.js')), $name));
-        $this->assertFileExists(public_path("games/{$name[1]}"));
+        preg_match_all('#"([a-z-]+)": \{\s*"file": "(suara-[a-z0-9-]+\.mp3)"#', file_get_contents(public_path('games/suara.js')), $found);
+        $this->assertEqualsCanonicalizing(array_keys(self::kidsGames()), $found[1]);
+
+        foreach ($found[2] as $file) {
+            $this->assertFileExists(public_path("games/{$file}"));
+        }
+        $this->assertCount(count($found[2]), glob(public_path('games/suara-*.mp3')), 'Old recordings must be removed.');
     }
 
     /** A cached response with a session cookie would hand one visitor's session to another. */
@@ -110,7 +166,9 @@ class GamesTest extends TestCase
         $csp = $this->get("/games/{$slug}.html")->headers->get('Content-Security-Policy');
         preg_match('#script-src ([^;]+)#', $csp, $scripts);
 
-        $this->assertStringContainsString("'sha256-", $scripts[1]);
+        // One hash per inline script, and none for a game that has no inline script.
+        $inline = preg_match_all('#<script>#', file_get_contents(public_path("games/{$slug}.html")));
+        $this->assertSame($inline, substr_count($scripts[1], "'sha256-"));
         $this->assertStringNotContainsString("'unsafe-inline'", $scripts[1]);
         $this->assertStringNotContainsString('http', $csp);
     }
@@ -128,13 +186,62 @@ class GamesTest extends TestCase
     }
 
     /** On the start, waiting-for-camera and end cards. It must leave the frame, not load the list inside it. */
-    #[DataProvider('games')]
+    #[DataProvider('kidsGames')]
     public function test_every_card_in_a_game_links_back_to_the_games_list(string $slug): void
     {
         $html = file_get_contents(public_path("games/{$slug}.html"));
 
         $this->assertSame(3, substr_count($html, '<div class="card">'));
         $this->assertSame(3, preg_match_all('#<div class="card">\s*<a class="back" href="\.\./games" target="_top">#', $html));
+    }
+
+    /** On the menu, waiting-for-camera and end panels. */
+    #[DataProvider('adultGames')]
+    public function test_adult_games_link_back_to_the_games_list(string $slug): void
+    {
+        $html = file_get_contents(public_path("games/{$slug}.html"));
+
+        foreach (['p-menu', 'p-cari', 'p-akhir'] as $panel) {
+            $this->assertMatchesRegularExpression('#id="'.$panel.'">(?:(?!</section>).)*href="\.\./games" target="_top"#s', $html, $panel);
+        }
+    }
+
+    /** A wrong path or a file left out of a deploy would only show up as a game that never loads. */
+    #[DataProvider('adultGames')]
+    public function test_every_file_an_adult_game_asks_for_exists(string $slug): void
+    {
+        $dir = public_path('games');
+        preg_match_all('#(?:href|src)="([^":]+\.js)"#', file_get_contents("{$dir}/{$slug}.html"), $modules);
+        $this->assertNotEmpty($modules[1]);
+
+        foreach (array_unique($modules[1]) as $module) {
+            $this->assertFileExists("{$dir}/{$module}");
+            $code = file_get_contents("{$dir}/{$module}");
+            preg_match_all('#from\s*["\'](\./[^"\']+)["\']#', $code, $imports);
+            foreach ($imports[1] as $import) {
+                $path = preg_replace('#^(\./)+#', '', dirname($module).'/'.substr($import, 2));
+                $this->assertContains($path, $modules[1], "{$module} imports {$import} without a modulepreload");
+            }
+            preg_match_all("#'(aset-\d+/[^']+\.gltf)'#", $code, $models);
+            foreach ($models[1] as $model) {
+                $gltf = json_decode(file_get_contents("{$dir}/{$model}"), true);
+                foreach ([...$gltf['buffers'], ...($gltf['images'] ?? [])] as $part) {
+                    $this->assertFileExists(dirname("{$dir}/{$model}").'/'.rawurldecode($part['uri']));
+                }
+            }
+        }
+    }
+
+    /** The tracker's library reports usage to Google. A worker does not inherit the page's CSP, so it needs both guards. */
+    public function test_body_tracker_can_only_reach_this_site(): void
+    {
+        $this->assertStringContainsString('origin === location.origin', file_get_contents(public_path('games/tubuh-pekerja.js')));
+        foreach ([public_path('.htaccess'), base_path('docker/nginx/app.conf')] as $file) {
+            $this->assertMatchesRegularExpression("#tubuh-pekerja\.js(?:(?!connect-src).)*connect-src 'self'\"#s", file_get_contents($file), $file);
+        }
+        foreach (['vision_bundle.js', 'pose_landmarker_lite.task', 'wasm/vision_wasm_module_internal.js', 'wasm/vision_wasm_module_internal.wasm'] as $file) {
+            $this->assertFileExists(public_path("games/mediapipe/tasks-1.5.0/{$file}"));
+        }
     }
 
     public function test_unknown_game_returns_404(): void
