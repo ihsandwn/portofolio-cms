@@ -4,8 +4,8 @@
     'image' => null,
 ])
 @php
-    $siteName = 'Ichsan Dwi Nugraha';
-    $siteTitle = $title ? $title . ' — ' . $siteName : __('Senior Full-Stack Developer') . ' — ' . $siteName;
+    $siteName = 'Fraternity7th';
+    $siteTitle = $title ? $title . ' — ' . $siteName : $siteName;
     $siteDescription = $description ?? __('Site Description');
     $siteImage = $image ?: asset('editorial/social-'.config('app.template_type').'.jpg');
     $canonicalUrl = url()->current();
