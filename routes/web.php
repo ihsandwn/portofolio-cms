@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\WniSimulatorController;
+use App\Http\Middleware\EnsureWniSimulatorEnabled;
+use App\Http\Middleware\SessionStack;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', App\Livewire\Home::class)->name('home');
@@ -76,7 +80,10 @@ Route::get('/ai-lab/{slug}', App\Livewire\Public\AiLab\Show::class)->name('ai-la
 // Browser games: static files in public/games, listed in config/games.php
 // and switched on or off in Admin > Settings.
 Route::middleware('route.enabled:games')->group(function () {
-    Route::get('/games', fn () => view('games.index', ['games' => config('games')]))->name('games.index');
+    Route::get('/games', fn () => view('games.index', [
+        'games' => config('games'),
+        'wniSimulatorEnabled' => Setting::routeEnabled('wni-simulator'),
+    ]))->name('games.index');
 
     Route::get('/games/{slug}.html', App\Http\Controllers\GameFileController::class)
         ->withoutMiddleware(App\Http\Middleware\SessionStack::ALL)
@@ -89,6 +96,16 @@ Route::middleware('route.enabled:games')->group(function () {
         return view('games.play', ['slug' => $slug, ...$games[$slug]]);
     })->name('games.play');
 });
+
+Route::prefix('wni-simulator')
+    ->middleware(EnsureWniSimulatorEnabled::class)
+    ->withoutMiddleware(SessionStack::ALL)
+    ->group(function () {
+        Route::get('/_queue/client.js', [WniSimulatorController::class, 'client']);
+        Route::post('/_queue/join', [WniSimulatorController::class, 'join']);
+        Route::post('/_queue/heartbeat', [WniSimulatorController::class, 'heartbeat']);
+        Route::get('/{path?}', WniSimulatorController::class)->where('path', '.*');
+    });
 
 // POST handoff: consumes grant, mints a 60-second audience-bound code, redirects
 // to the app callback with ?code=... (no grant token in URL).

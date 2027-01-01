@@ -19,14 +19,15 @@ class Setting extends Model
     /** Parts of the site an admin can switch off, as name => path. */
     public const TOGGLEABLE_ROUTES = [
         'games' => '/games',
+        'wni-simulator' => '/wni-simulator/',
     ];
 
-    /** Enabled unless an admin has explicitly switched it off. */
     public static function routeEnabled(string $name): bool
     {
         $setting = static::where('key', "route_{$name}")->first();
+        $enabled = $setting?->value['enabled'] ?? null;
 
-        return (bool) ($setting?->value['enabled'] ?? true);
+        return $name === 'wni-simulator' ? $enabled === true : (bool) ($enabled ?? true);
     }
 
     public static function setRouteEnabled(string $name, bool $enabled): void

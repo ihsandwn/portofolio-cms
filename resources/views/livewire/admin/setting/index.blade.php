@@ -18,7 +18,7 @@
                         {{ $route['enabled'] ? __('Active') : __('Inactive') }}
                     </span>
                 </div>
-                <button type="button" wire:click="toggleRoute('{{ $name }}')" wire:loading.attr="disabled" aria-label="{{ ($route['enabled'] ? __('Turn off') : __('Turn on')).' '.$route['path'] }}" class="px-4 py-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint disabled:opacity-50">
+                <button type="button" wire:click="toggleRoute('{{ $name }}', {{ $route['enabled'] ? 'false' : 'true' }})" wire:loading.attr="disabled" aria-label="{{ ($route['enabled'] ? __('Turn off') : __('Turn on')).' '.$route['path'] }}" class="px-4 py-2 bg-primary text-on-primary font-label text-[10px] tracking-widest uppercase hover:bg-primary-dim transition-colors duration-blueprint disabled:opacity-50">
                     {{ $route['enabled'] ? __('Turn off') : __('Turn on') }}
                 </button>
             </div>

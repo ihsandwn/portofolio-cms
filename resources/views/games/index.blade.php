@@ -20,6 +20,12 @@
             @endforeach
         </section>
     @endforeach
+    @if($wniSimulatorEnabled)
+        <a class="link-row mb-16" href="/wni-simulator/">
+            <div><h2>WNI Simulator</h2></div>
+            <x-icon name="Play" size="30" />
+        </a>
+    @endif
     @if($saweria = \App\Models\Setting::saweriaUrl())
         <section class="mb-16 flex flex-wrap items-center justify-between gap-6" aria-labelledby="donate">
             <div>
