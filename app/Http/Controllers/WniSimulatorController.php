@@ -23,6 +23,7 @@ class WniSimulatorController extends Controller
         'mjs' => 'text/javascript; charset=UTF-8',
         'json' => 'application/json',
         'wasm' => 'application/wasm',
+        'pck' => 'application/octet-stream',
         'bin' => 'application/octet-stream',
         'data' => 'application/octet-stream',
         'glb' => 'model/gltf-binary',
