@@ -12,7 +12,7 @@
     @endphp
     <section class="hero {{ config('app.template_type') }}">
         <div class="intro">
-            <div class="label">{{ $hero['hero_badge'] ?? __('Senior full-stack engineer') }}</div>
+            <!-- <div class="label">{{ $hero['hero_badge'] ?? __('Senior full-stack engineer') }}</div> -->
             <h1>{{ $copy('hero_title_prefix', 'Hi, I’m Ichsan', 'Web systems.') }}<br><em>{{ $copy('hero_title_highlight', 'Dwi Nugraha.', 'Practical AI.') }}</em> {{ $hero['hero_title_suffix'] ?? '' }}</h1>
             @if(isset($hero['hero_subline']))<p class="mb-3">{{ $hero['hero_subline'] }}</p>@endif
             <p>{{ $copy('hero_description', 'I build web platforms for public data, hiring and logistics. Try my AI tools for everyday retail work.', 'I’m Ichsan. Try four AI tools for a growing retailer, from checking supplier terms to writing product listings.') }}</p>
