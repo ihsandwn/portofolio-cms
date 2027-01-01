@@ -56,6 +56,7 @@ class WniSimulatorTest extends TestCase
             File::delete([
                 $this->bundlePath.'/assets/game.wasm',
                 $this->bundlePath.'/index.html',
+                $this->bundlePath.'/index.pck',
                 $this->bundlePath.'/.build-info.json',
                 $this->bundlePath.'/build.php',
             ]);
@@ -160,6 +161,27 @@ class WniSimulatorTest extends TestCase
         $this->assertRedirectToPortfolio($this->get(self::URL.'assets/game.wasm', ['Range' => 'bytes=0-3']));
         $this->assertRedirectToPortfolio($this->join($ticket));
         $this->assertRedirectToPortfolio($this->heartbeat($ticket));
+    }
+
+    public function test_godot_pack_is_served_as_binary_only_to_admitted_visitors(): void
+    {
+        $packContents = "GDPC\x01\0\0\0";
+        $packUrl = self::URL.'index.pck';
+        File::put($this->bundlePath.'/index.pck', $packContents);
+
+        $this->assertRedirectToPortfolio($this->get($packUrl));
+
+        Setting::setRouteEnabled('wni-simulator', true);
+        $this->get($packUrl)->assertForbidden();
+        $this->join($this->newVisitor())->assertExactJson(['state' => 'active', 'position' => null]);
+
+        $pack = $this->get($packUrl)->assertOk()->assertHeader('Content-Type', 'application/octet-stream');
+        $this->assertSame($packContents, $pack->getFile()->getContent());
+        $this->assertPrivateNoStore($pack);
+
+        $this->get($packUrl, ['Range' => 'bytes=0-3'])
+            ->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 0-3/8');
     }
 
     public function test_game_document_provides_the_remaining_lease_for_heartbeat_scheduling(): void
