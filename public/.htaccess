@@ -17,6 +17,9 @@
     # Laravel too, so switching games off in the admin also blocks direct links...
     RewriteRule ^games(/?|/[^/]+\.html)$ index.php [L]
 
+    # The WNI switch also controls direct links to every file in its bundle.
+    RewriteRule ^wni-simulator(?:/|$) index.php [L]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

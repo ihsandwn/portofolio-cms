@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Setting;
 
+use App\Casts\TranslatableContent;
 use App\Models\Setting;
 use Livewire\Component;
 
@@ -33,34 +34,30 @@ class Index extends Component
         $this->dispatch('saweria-saved');
     }
 
-    public function update($id, $key, $value)
+    public function update($id, $key, $value): void
     {
-        $setting = Setting::find($id);
-        
-        // Handle nested array updates for JSON fields
-        // $key might be 'value.en' or 'value.id'
-        if (str_contains($key, 'value.')) {
-            $lang = explode('.', $key)[1];
-            $currentValue = $setting->value instanceof \App\Casts\TranslatableContent 
-                ? $setting->value->getArrayCopy() 
-                : (is_array($setting->value) ? $setting->value : []);
-            
-            $currentValue[$lang] = $value;
-            $setting->value = $currentValue;
-        } else {
-            $setting->$key = $value;
-        }
+        abort_unless(auth()->user()?->hasRole('super-admin'), 403);
+        abort_unless(in_array($key, ['value.en', 'value.id'], true), 422);
 
+        $setting = Setting::whereNotIn('group', ['routes', 'donation'])->findOrFail($id);
+        $currentValue = $setting->value instanceof TranslatableContent
+            ? $setting->value->getArrayCopy()
+            : (array) $setting->value;
+
+        $currentValue[substr($key, strlen('value.'))] = $value;
+        $setting->value = $currentValue;
         $setting->save();
-        
+
         $this->dispatch('saved');
     }
 
-    public function toggleRoute(string $name)
+    public function toggleRoute(string $name, ?bool $enabled = null): void
     {
         abort_unless(isset(Setting::TOGGLEABLE_ROUTES[$name]), 404);
+        abort_unless(auth()->user()?->hasRole('super-admin'), 403);
+        abort_if($name === 'wni-simulator' && $enabled === null, 422);
 
-        Setting::setRouteEnabled($name, ! Setting::routeEnabled($name));
+        Setting::setRouteEnabled($name, $enabled ?? ! Setting::routeEnabled($name));
     }
 
     public function render()
